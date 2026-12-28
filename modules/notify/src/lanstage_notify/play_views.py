@@ -148,7 +148,7 @@ def matches(items: list[dict[str, Any]]) -> str:
 def _when(iso: str, zone: str) -> str:
     try:
         return clock(datetime.fromisoformat(iso.replace("Z", "+00:00")), zone)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return ""
 
 

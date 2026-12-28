@@ -26,7 +26,7 @@ def _doors(data: dict[str, Any]) -> str:
     try:
         zone = ZoneInfo(str(data.get("time_zone") or "UTC"))
         at = datetime.fromisoformat(str(data["doors_at"])).astimezone(zone)
-    except (KeyError, ValueError):
+    except KeyError, ValueError:
         return "The doors open soon."
     day = f"{at:%a} {at.day} {at:%b}"
     return WHEN.get(str(data.get("reminder")), WHEN["day"]).format(day=day, time=f"{at:%H:%M}")

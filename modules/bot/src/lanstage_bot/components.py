@@ -73,7 +73,7 @@ class ComponentKeys:
             return None
         try:
             at = datetime.fromtimestamp(int(issued, 16), UTC)
-        except (ValueError, OverflowError):
+        except ValueError, OverflowError:
             return None
         # Another container's clock may run a little behind the one that made it.
         if now - at < -CLOCK_SKEW or (max_age is not None and now - at > max_age):

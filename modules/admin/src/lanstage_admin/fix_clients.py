@@ -23,7 +23,7 @@ def _refused(module: str, response: httpx.Response) -> KitError:
     try:
         error = response.json()["error"]
         code, message = str(error["code"]), str(error["message"])
-    except (ValueError, KeyError, TypeError):
+    except ValueError, KeyError, TypeError:
         code, message = f"{module}_unavailable", f"{module} did not answer"
     if response.status_code >= 500:
         return FixFailed(message, code=code)

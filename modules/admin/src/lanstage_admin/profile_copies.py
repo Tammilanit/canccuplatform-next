@@ -205,7 +205,7 @@ class Copies:
                 by = None if data.get("by") is None else str(data["by"])
                 of = str(data.get("of", OF_SETUP))
                 found.append(Copy(note.stem, at, by, str(data["before"]), of))
-            except (OSError, ValueError, KeyError, TypeError):
+            except OSError, ValueError, KeyError, TypeError:
                 continue
         return sorted(found, key=lambda c: c.id, reverse=True)
 
@@ -254,7 +254,7 @@ def forget_person(folder: Path, person: str) -> None:
     for note in folder.glob("*.json"):
         try:
             data = json.loads(note.read_text())
-        except (OSError, ValueError):
+        except OSError, ValueError:
             continue
         if not isinstance(data, dict) or data.get("by") != person:
             continue

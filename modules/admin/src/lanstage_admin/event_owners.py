@@ -133,5 +133,5 @@ class ScreenApi:
             )
             zones = response.json()["zones"] if response.is_success else None
             return None if zones is None else [(str(z["key"]), str(z["name"])) for z in zones]
-        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        except httpx.HTTPError, ValueError, KeyError, TypeError:
             return None

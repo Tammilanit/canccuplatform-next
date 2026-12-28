@@ -1,5 +1,5 @@
 """The IANA time zones a setting chooses from (#732), read from the image's system zone files
-(python:3.12-slim ships /usr/share/zoneinfo), so no extra package is installed."""
+(the python slim base image ships /usr/share/zoneinfo), so no extra package is installed."""
 
 from __future__ import annotations
 

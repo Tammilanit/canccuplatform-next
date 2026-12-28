@@ -128,7 +128,7 @@ class OtherParts:
             response.raise_for_status()
             body = response.json()
             return int(body["used_bytes"]), int(body["quota_bytes"])
-        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        except httpx.HTTPError, ValueError, KeyError, TypeError:
             return None
 
 

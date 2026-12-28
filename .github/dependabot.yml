@@ -1,11 +1,12 @@
 # Dependency updates (0015, #1609; docs/ci.md#dependency-updates). Dependabot, not Renovate: it is
 # built into GitHub, so it needs no app and no secret. Each ecosystem opens, on Mondays, one PR
 # with its minor and patch updates and one PR per major update of a dependency (across all its
-# folders, `group-by`); a security update comes at once, as its own PR, whenever an advisory has a
-# fix (Dependabot security updates, a repository setting). The limits add up to 5 open version
-# update PRs; security updates have GitHub's own limit. Every PR still needs green CI and the
-# independent review's pass (AGENTS.md, PR body: Dependabot's PRs). .github/scripts/dependabot.test.mjs
-# fails when a lock file, Python project, Dockerfile, Compose file or action is in no folder here.
+# folders, `group-by`), but for the majors an `ignore:` holds back; a security update comes at
+# once, as its own PR, whenever an advisory has a fix (Dependabot security updates, a repository
+# setting). The limits add up to 5 open version update PRs; security updates have GitHub's own
+# limit. Every PR still needs green CI and the independent review's pass (AGENTS.md, PR body:
+# Dependabot's PRs). .github/scripts/dependabot.test.mjs fails when a lock file, Python project,
+# Dockerfile, Compose file or action is in no folder here.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -30,6 +31,13 @@ updates:
     commit-message:
       prefix: build
       include: scope
+    # A major that cannot be taken yet would hold the ecosystem's one open PR every Monday;
+    # its minor and patch updates still come.
+    ignore:
+      # TypeScript 7 waits for typescript-eslint, whose newest release (8.77.0) supports
+      # TypeScript below 6.1 only (#1679, #1681).
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     groups:
       npm-minor-patch:
         applies-to: version-updates
@@ -118,6 +126,12 @@ updates:
     commit-message:
       prefix: build
       include: scope
+    # As for npm: the major waits, its minor and patch updates still come.
+    ignore:
+      # A Postgres major needs a dump and restore of the data volume; it waits for the backups
+      # (#45) that make that safe (#1618, #1676, #1681).
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
     groups:
       compose-minor-patch:
         applies-to: version-updates

@@ -92,7 +92,7 @@ def last_check(last: datetime | None, zone: str) -> str:
 def _local(at: datetime, zone: str) -> datetime:
     try:
         return at.astimezone(ZoneInfo(zone))
-    except (ZoneInfoNotFoundError, ValueError):
+    except ZoneInfoNotFoundError, ValueError:
         return at.astimezone(ZoneInfo("UTC"))
 
 

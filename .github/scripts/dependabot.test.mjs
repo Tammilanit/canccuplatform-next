@@ -1,8 +1,9 @@
 // .github/dependabot.yml (#1609) against the repo: every lock file, Python project, Dockerfile,
 // Compose file and composite action is in a folder Dependabot watches, so a new module is not
 // left out silently; each ecosystem updates weekly with minor and patch together and each major
-// alone; at most 5 update PRs are open at once; and every base image is pinned by a digest
-// Dependabot can move. Text, not a YAML parser: it runs on a bare node with no install.
+// alone; at most 5 update PRs are open at once; every base image is pinned by a digest
+// Dependabot can move; and the majors we cannot take yet are ignored, their minors and patches
+// not (#1681). Text, not a YAML parser: it runs on a bare node with no install.
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -35,9 +36,18 @@ function blocks() {
           updateTypes: g.match(/^ {8}update-types: \[(.*)\]/m)?.[1].split(",").map((s) => s.trim().replace(/"/g, "")),
           groupBy: g.match(/^ {8}group-by: (\S+)/m)?.[1],
         }));
+      // `ignore:` stands before `groups:`; each entry is a dependency-name and its update-types.
+      const ignores = (block.match(/^    ignore:\n((?: {6,}.*\n|\s*#.*\n)+)/m)?.[1] ?? "")
+        .split(/^ {6}- /m)
+        .slice(1)
+        .map((e) => ({
+          name: e.match(/^dependency-name: "?([^"\s]+)"?/)?.[1],
+          updateTypes: e.match(/update-types: \[(.*)\]/)?.[1].split(",").map((s) => s.trim().replace(/"/g, "")),
+        }));
       return {
         ecosystem,
         dirs,
+        ignores,
         limit: Number(block.match(/^    open-pull-requests-limit: (\d+)/m)?.[1]),
         interval: block.match(/^      interval: (\S+)/m)?.[1],
         groups,
@@ -103,4 +113,14 @@ test("every base image is pinned by digest", () => {
       });
   }
   assert.deepEqual(unpinned, []);
+});
+
+test("the TypeScript and Postgres majors wait, their minor and patch updates come", () => {
+  const ignored = blocks().flatMap((b) => b.ignores.map((i) => ({ ecosystem: b.ecosystem, ...i })));
+  // Only a major is ever ignored: a version or a minor left out would hide fixes too.
+  for (const i of ignored) assert.deepEqual(i.updateTypes, ["version-update:semver-major"], `${i.ecosystem}: ${i.name} ignores more than its major`);
+  assert.deepEqual(
+    ignored.map((i) => `${i.ecosystem} ${i.name}`),
+    ["npm typescript", "docker-compose postgres"],
+  );
 });

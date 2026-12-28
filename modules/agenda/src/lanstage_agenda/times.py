@@ -17,7 +17,7 @@ def zone_of(request: Request) -> ZoneInfo:
     """The event's time zone: every time a page shows or reads is in it."""
     try:
         return ZoneInfo(tenant_of(request)["time_zone"])
-    except (ZoneInfoNotFoundError, ValueError):
+    except ZoneInfoNotFoundError, ValueError:
         return ZoneInfo("UTC")
 
 

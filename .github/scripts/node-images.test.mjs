@@ -44,7 +44,7 @@ test("npmLeft passes a runtime stage that removes npm, and names one that keeps 
   assert.match(npmLeft(`${build}FROM node:26-slim\nRUN rm -rf /usr/local/bin/npm /usr/local/bin/npx\n`)[0], /^no `RUN rm/, "a removal that leaves npm's own folder"); // prettier-ignore
   assert.deepEqual(npmLeft(`${build}FROM node:26-slim\n${rm}CMD ["npm", "start"]\n`), ['the runtime stage calls npm: CMD ["npm", "start"]']);
   assert.deepEqual(npmLeft(`${build}FROM node:26-slim\nRUN apt-get update \\\n && rm -rf /var/lib/apt/lists/*\n${rm}`), []);
-  assert.deepEqual(npmLeft("FROM python:3.12-slim\nRUN pip install npm-tools\n"), [], "not a Node image");
+  assert.deepEqual(npmLeft("FROM python:3.15-slim\nRUN pip install npm-tools\n"), [], "not a Node image");
 });
 
 test("every Node module's runtime stage removes npm, npx and corepack and never calls them", () => {

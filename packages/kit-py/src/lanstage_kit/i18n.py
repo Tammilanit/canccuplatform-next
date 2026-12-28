@@ -48,7 +48,7 @@ def page_language(event: Any, *, own: Any = None) -> str:
 def _local(value: datetime, time_zone: str) -> datetime:
     try:
         zone = ZoneInfo(time_zone)
-    except (ZoneInfoNotFoundError, ValueError):
+    except ZoneInfoNotFoundError, ValueError:
         zone = ZoneInfo("UTC")
     return value.astimezone(zone)
 

@@ -71,7 +71,7 @@ class PartsApi:
                 self.wait_s,
             )
             answer = response.json() if response.is_success else None
-        except (httpx.HTTPError, ValueError, TimeoutError):
+        except httpx.HTTPError, ValueError, TimeoutError:
             return None
         return answer if isinstance(answer, dict) else None
 

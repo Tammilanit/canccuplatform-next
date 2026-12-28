@@ -161,7 +161,7 @@ class GamesReader:
                 f"{self._url}{path}", params=params, headers=self._identity.headers("games")
             )
             return response.json() if response.status_code == 200 else None
-        except (httpx.HTTPError, ValueError):
+        except httpx.HTTPError, ValueError:
             log.warning("reading %s from games failed: the last copy stays", path, exc_info=True)
             return None
 

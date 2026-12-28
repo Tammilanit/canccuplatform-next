@@ -77,7 +77,7 @@ class EventLook:
                 f"{self._tenants}/api/tenants/current", headers={"host": host}
             )
             name = response.json().get("name") if response.status_code == 200 else None
-        except (httpx.HTTPError, ValueError):
+        except httpx.HTTPError, ValueError:
             log.warning("reading the name of %s failed", ctx["tenant_id"], exc_info=True)
             return None
         return name if isinstance(name, str) and name.strip() else None
@@ -90,7 +90,7 @@ class EventLook:
                 headers=self._identity.headers("theming"),
             )
             color = response.json().get("embed_color") if response.status_code == 200 else None
-        except (httpx.HTTPError, ValueError):
+        except httpx.HTTPError, ValueError:
             log.warning("reading the colour of %s failed", tenant, exc_info=True)
             return None
         return color if isinstance(color, int) and 0 <= color <= 0xFFFFFF else None

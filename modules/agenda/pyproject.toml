@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "lanstage-agenda"
 version = "0.1.0"
 description = "LANstage agenda module: the run-of-show, its kinds, now and next."
-requires-python = ">=3.12"
+requires-python = ">=3.15"
 dependencies = [
   "lanstage-kit[starlette] @ file:../../packages/kit-py",
   "uvicorn==0.58.0",
@@ -31,14 +31,14 @@ packages = ["src/lanstage_agenda"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py312"
+target-version = "py315"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "ASYNC", "RUF"]
 
 [tool.mypy]
 strict = true
-python_version = "3.12"
+python_version = "3.15"
 mypy_path = "src:tests"
 files = ["src", "tests"]
 explicit_package_bases = true
