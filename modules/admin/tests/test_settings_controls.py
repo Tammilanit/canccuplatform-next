@@ -257,7 +257,9 @@ def test_every_declared_setting_says_what_it_is_for(path: Path) -> None:
         assert s.help, f"{path.stem}.{s.key} has no help line"
         assert s.help.endswith("."), f"{path.stem}.{s.key}: a help line is a sentence"
         # Real free text shows an example of what to write.
-        free = s.type == "string" and not (s.choices or s.choices_from or s.format == "color")
+        free = s.type == "string" and not (
+            s.choices or s.choices_from or s.format in ("color", "picture")
+        )
         if free or (s.type == "list" and not s.choices):
             assert s.example, f"{path.stem}.{s.key} has no example"
 

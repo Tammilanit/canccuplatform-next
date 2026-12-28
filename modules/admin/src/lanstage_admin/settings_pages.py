@@ -22,6 +22,7 @@ from .event_zone import MODULE as ZONE_MODULE
 from .event_zone import EventZone, with_zone
 from .forms import from_form, typed
 from .pages import BASE, MODULE_ICONS, SETTINGS_TABS, event_of, page, part_name
+from .pictures import UNREAD, UPLOAD_RIGHT, PictureChoice, ScreenPictures, picture_settings
 from .service import BadSettings, Service
 from .settings_access import ReadSession, settings_session
 from .settings_form import failure, has_previews, kept_after_conflict
@@ -58,7 +59,7 @@ def read_only_note(module: str) -> str:
 
 
 def settings_routes(
-    service: Service, auth: Auth, read: ReadSession, zone: EventZone
+    service: Service, auth: Auth, read: ReadSession, zone: EventZone, pictures: ScreenPictures
 ) -> list[Route]:
     async def shown(request: Request, module: str) -> tuple[int, dict[str, object]]:
         """A part's version and its values as saved; admin's with the event record's zone."""
@@ -148,6 +149,36 @@ def settings_routes(
         keys = {k for g in groups for k in g.keys}
         return [d for d in declared if d.key in keys], groups
 
+    async def picture_choice(
+        request: Request, module: str, session: Session, values: dict[str, object]
+    ) -> PictureChoice:
+        """What the form's picture fields offer (#1707): read only for someone who may write the
+        settings, for the event of the request."""
+        declared = picture_settings(service.declarations.get(module, []))
+        if not declared or not may_write_settings(session.rights, module):
+            return UNREAD
+        chosen = [str(values.get(s.key) or "") for s in declared]
+        href = f"{BASE}/settings/{module}/pictures"
+        tenant = request.state.tenant["tenant_id"]
+        return await pictures.choice(tenant, chosen, href, session.has(UPLOAD_RIGHT))
+
+    async def picture(request: Request) -> Response:
+        """A picture of the event for the form's field and picker, for whoever may write the
+        settings: its file comes through admin, as the person may not read Screen's content."""
+        module = module_of(request)
+        if not picture_settings(service.declarations.get(module, [])):
+            raise KitError("no picture setting here", status=404, code="not_found")
+        await settings_session(read, request, module, write=True, declared=service.declarations)
+        tenant = request.state.tenant["tenant_id"]
+        found = await pictures.file(tenant, str(request.path_params["asset_id"]))
+        if found is None:
+            raise KitError("no such picture", status=404, code="not_found")
+        kind = found.headers.get("content-type", "")
+        if not kind.startswith("image/"):
+            raise KitError("no such picture", status=404, code="not_found")
+        headers = {"cache-control": "private, max-age=300", "x-content-type-options": "nosniff"}
+        return Response(found.content, media_type=kind, headers=headers)
+
     async def settings_form(request: Request) -> Response:
         module = module_of(request)
         session = await settings_session(
@@ -168,6 +199,7 @@ def settings_routes(
             read_only=None
             if may_write_settings(session.rights, module)
             else read_only_note(module),
+            pictures=await picture_choice(request, module, session, stored),
         )
         return await form_page(request, module, session, body)
 
@@ -187,6 +219,7 @@ def settings_routes(
         try:
             values = {**stored, **from_form(declared, form)}
             service.check_settings(module, values)
+            await pictures.check(request.state.tenant["tenant_id"], declared, values, stored)
             # The zone first: tenants refusing it (the person's right) leaves the rest unsaved.
             # Only when the person changed it: a stale form posts the zone it was drawn with, and
             # sending that would put back a zone someone else set since.
@@ -212,6 +245,7 @@ def settings_routes(
                 version,
                 f"{BASE}/settings/{module}",
                 failed=failure(declared, exc),
+                pictures=await picture_choice(request, module, session, kept),
             )
             return await form_page(request, module, session, body, exc.status)
         return RedirectResponse(f"{BASE}/settings/{module}?saved=1", status_code=303)
@@ -220,4 +254,5 @@ def settings_routes(
         Route("/settings", settings_index),
         Route("/settings/{module}", settings_form, methods=["GET"]),
         Route("/settings/{module}", settings_save, methods=["POST"]),
+        Route("/settings/{module}/pictures/{asset_id}", picture, methods=["GET"]),
     ]

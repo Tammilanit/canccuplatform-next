@@ -96,7 +96,7 @@ async def test_another_events_picture_is_never_accepted(
     r = await api.put(
         "/api/admin/settings/screen", json={"settings_version": 0, "values": {KEY: "as_secret"}}
     )
-    assert r.status_code == 400 and r.json()["error"]["code"] == "invalid_request"
+    assert r.status_code == 400 and r.json()["error"]["code"] == "settings_invalid"
     # Nor a video of this event: the screens show a picture there.
     r = await api.post(FORM, data={"settings_version": "0", KEY: "as_clip"}, headers=ORIGIN)
     assert r.status_code == 400
@@ -207,13 +207,14 @@ async def test_screen_silent_keeps_the_choice_and_says_so(
     api = world.browser(await owner(world, caplog))
     page = (await api.get(FORM)).text
     assert "The pictures can&#x27;t be read just now" in page
-    assert '<option value="as_poster" selected>' in page
+    assert 'value="as_poster" selected' in page
     r = await api.post(FORM, data={"settings_version": "1", KEY: "as_sunset"}, headers=ORIGIN)
     assert r.status_code == 503 and await stored(world) == "as_poster"
 
 
 async def test_the_last_changes_name_no_id(world: World, caplog: pytest.LogCaptureFixture) -> None:
     api = world.browser(await owner(world, caplog))
-    await api.post(FORM, data={"settings_version": "0", KEY: "as_poster"}, headers=ORIGIN)
+    body = {"settings_version": 0, "values": {KEY: "as_poster"}}
+    assert (await api.put("/api/admin/settings/screen", json=body)).status_code == 200
     page = (await api.get("/admin/settings")).text
     assert "chose a picture for" in page and "as_poster" not in page

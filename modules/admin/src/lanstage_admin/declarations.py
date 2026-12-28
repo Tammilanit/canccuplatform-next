@@ -20,6 +20,8 @@ settings:
     type: string
     format: color             # color (#rrggbb, a swatch) | url (http(s), with a preview)
                               # | discord_id (17-20 digits; a list of strings may take it too)
+                              # | picture (an id of the event's picture in Screen's Content, or
+                              #   empty: picked by looking at it, pictures.py)
     default: "#ff8800"
   - key: closed_note
     type: string
@@ -75,7 +77,7 @@ KEY_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 TYPES = ("string", "number", "integer", "boolean", "list")
 ITEM_TYPES = ("string", "integer")
 CHOICE_LISTS = ("timezones",)
-FORMATS = ("color", "url", "discord_id")
+FORMATS = ("color", "url", "discord_id", "picture")
 PREVIEW_LOOKS = ("poster", "dashboard", "final")
 COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}")
 # A scheme, then a host: what a browser opens as a page. javascript: and bare names are refused.
