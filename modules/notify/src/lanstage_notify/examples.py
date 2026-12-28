@@ -29,6 +29,17 @@ SAMPLES: dict[str, Any] = {
     "data.order.pickup": "the info desk",
     "data.title": "Doors open in 10 minutes",
     "data.body": "Have your ticket ready at the entrance.",
+    # Games' and the tournament's, with the demo event's names, as Food's pizzeria (#1698).
+    "data.game.name": "Demo Racer",
+    "data.players": 14,
+    "data.session.name": "Demo Game Cup",
+    "data.session.starts_at": time(20, 0),
+    "data.until": time(19, 0),
+    "data.match.label": "Round 2 · Match 3",
+    "data.order.estimate_at": time(20, 15),
+    "data.order_seq": 3,
+    "data.payer.name": "Mira",
+    "data.count": 2,
 }
 
 

@@ -83,3 +83,66 @@ def test_a_custom_topic_shows_its_base_s_example() -> None:
 
 def test_a_topic_without_triggers_has_no_example() -> None:
     assert example_for({"key": "x", "parts": {}, "triggers": []}, "UTC", TODAY) == ("", "")
+
+
+def test_games_and_the_tournament_name_a_demo_game_and_cup() -> None:
+    """#1698: their examples show names, as Food's names "Demo Pizzeria", not a bare "…"."""
+    games = {
+        "key": "games",
+        "parts": {"personal": {"scope": "user"}},
+        "triggers": [
+            {
+                "event": "games.surge.started",
+                "part": "personal",
+                "title": "{data.game.name} is hot",
+                "body": "{data.players} playing right now. Join them?",
+            }
+        ],
+    }
+    assert example_for(games, "UTC", TODAY) == (
+        "Demo Racer is hot",
+        "14 playing right now. Join them?",
+    )
+    tournament = {
+        "key": "tournament",
+        "parts": {"event": {"scope": "event"}, "personal": {"scope": "user"}},
+        "triggers": [
+            {
+                "event": "tournament.match.called",
+                "part": "personal",
+                "title": "Your match is called: {data.match.label}",
+                "body": "{data.session.name}: join your room now",
+            },
+            {
+                "event": "tournament.registration.opened",
+                "part": "event",
+                "title": "Sign-up open: {data.session.name}",
+                "body": "Starts at {data.session.starts_at|time}",
+            },
+        ],
+    }
+    assert example_for(tournament, "UTC", TODAY) == (
+        "Sign-up open: Demo Game Cup",
+        "Starts at 20:00",
+    )
+    tournament["triggers"] = tournament["triggers"][:1]
+    assert example_for(tournament, "UTC", TODAY) == (
+        "Your match is called: Round 2 · Match 3",
+        "Demo Game Cup: join your room now",
+    )
+
+
+def test_every_path_the_platforms_topics_fill_has_a_sample() -> None:
+    """The paths the modules' notification texts use today (their topic registrations), so none of
+    the Notifications page's examples shows a bare "…" (#1698)."""
+    from lanstage_notify.examples import SAMPLES
+
+    used = {
+        "data.game.name", "data.players", "data.session.name", "data.session.starts_at",
+        "data.until", "data.closes_at", "data.match.label", "data.order.estimate_at",
+        "data.order_seq", "data.payer.name", "data.count", "data.order.seq",
+        "data.order.pizzeria.name", "data.order.pickup", "data.item.title", "data.minutes",
+        "data.item.starts_at", "data.item.planned_starts_at", "data.lead_minutes", "data.message",
+        "data.title", "data.body",
+    }  # fmt: skip
+    assert sorted(used - SAMPLES.keys()) == []
