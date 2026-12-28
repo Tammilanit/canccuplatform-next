@@ -69,7 +69,7 @@ jobs:
         run: scripts/demo-stack-test --only "" http://127.0.0.1
       - name: Upload the soak report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: weekly-soak-report
           path: soak-report/
@@ -80,7 +80,7 @@ jobs:
         run: $COMPOSE logs --no-color > compose.log
       - name: Upload logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: weekly-logs-soak
           path: compose.log
@@ -162,7 +162,7 @@ jobs:
         run: $COMPOSE logs --no-color > compose.log
       - name: Upload logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: weekly-logs-upgrade
           path: compose.log
@@ -246,7 +246,7 @@ jobs:
       - name: The previous attempt's shots, on a rerun
         if: github.event_name == 'pull_request' && github.run_attempt != '1'
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: weekly-screenshots-${{ matrix.side }}-${{ matrix.shard }}
           path: screenshots
@@ -326,7 +326,7 @@ jobs:
         run: if [ -d screenshots ]; then echo "$TAG" > screenshots/base-tag.txt; fi
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: weekly-screenshots-${{ matrix.side }}-${{ matrix.shard }}
           path: screenshots/
@@ -337,7 +337,7 @@ jobs:
         run: $COMPOSE logs --no-color > compose.log
       - name: Upload logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: weekly-logs-screens-${{ matrix.side }}-${{ matrix.shard }}
           path: compose.log
@@ -357,12 +357,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: weekly-screenshots-base-*
           merge-multiple: true
           path: base
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: weekly-screenshots-head-*
           merge-multiple: true
@@ -372,7 +372,7 @@ jobs:
           mkdir -p comparison
           node .github/scripts/screenshot-compare.mjs base head --base "$(cat base/base-tag.txt)" --threshold 0.1 --out comparison/screen-changes.md
           cat comparison/screen-changes.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: screen-changes
           path: comparison/
@@ -395,7 +395,7 @@ jobs:
       - name: Summary
         if: always()
         run: if [ -f a11y-report/a11y.md ]; then cat a11y-report/a11y.md >> "$GITHUB_STEP_SUMMARY"; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: a11y-report
@@ -414,7 +414,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
       - name: npm audit of every package-lock.json, pip-audit of every Python project
@@ -479,7 +479,7 @@ jobs:
             echo "::endgroup::"
           done
           exit "$bad"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: image-scan
@@ -518,7 +518,7 @@ jobs:
           npm ci --no-audit --no-fund
           npm install --no-save --no-audit --no-fund @stryker-mutator/core@10.1.1 @stryker-mutator/vitest-runner@10.1.1
           npx stryker run --testRunner vitest --mutate "$MUTATE" --reporters json,clear-text,progress --concurrency 1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mutation-kit-ts
           path: packages/kit-ts/reports/mutation/mutation.json
@@ -533,7 +533,7 @@ jobs:
       LANSTAGE_DATABASE_URL: postgres://lanstage:lanstage-local-only@127.0.0.1:5432/lanstage_test
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
       - name: Postgres and Valkey
@@ -553,7 +553,7 @@ jobs:
           pip install --quiet -e ".[dev]" mutmut==3.8.1
           mutmut run --max-children 1 ${ONLY:+"$ONLY"}
           mutmut export-cicd-stats
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mutation-kit-py
           path: packages/kit-py/mutants/mutmut-cicd-stats.json
@@ -571,17 +571,25 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - uses: actions/download-artifact@v4
+      # By name, one folder each: from v5 a lone pattern match unpacks into `path` itself, so a
+      # pattern download would lose the leg that uploaded when the other timed out (#1691).
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
         with:
-          pattern: mutation-kit-*
-          path: reports
+          name: mutation-kit-ts
+          path: reports/mutation-kit-ts
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: mutation-kit-py
+          path: reports/mutation-kit-py
       - name: One score per package
         run: |
           node .github/scripts/mutation-score.mjs --out mutation-score \
             --stryker packages/kit-ts=reports/mutation-kit-ts/mutation.json \
             --mutmut packages/kit-py=reports/mutation-kit-py/mutmut-cicd-stats.json
           cat mutation-score/mutation-score.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ${{ github.event_name == 'pull_request' && 'mutation-score-short' || 'mutation-score' }}

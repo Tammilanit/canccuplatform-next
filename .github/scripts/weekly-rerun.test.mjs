@@ -205,7 +205,7 @@ test("weekly.yml reshoots only on a pull request's rerun, from the previous atte
   const screens = m[1];
   const rerun = "github.event_name == 'pull_request' && github.run_attempt != '1'";
   assert.ok(screens.split(rerun).length >= 3, "the download and the plan run only on a pull request's rerun");
-  assert.match(screens, /uses: actions\/download-artifact@v4\n(?:.*\n)*? +name: weekly-screenshots-\$\{\{ matrix\.side \}\}-\$\{\{ matrix\.shard \}\}\n/);
+  assert.match(screens, /uses: actions\/download-artifact@v8\n(?:.*\n)*? +name: weekly-screenshots-\$\{\{ matrix\.side \}\}-\$\{\{ matrix\.shard \}\}\n/);
   assert.match(screens, /weekly-rerun\.mjs/);
   assert.match(screens, /shots-run\.status/);
   assert.match(screens, /shots-run\.log/);

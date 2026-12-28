@@ -20,7 +20,7 @@ runs:
       with:
         node-version: 26
     - if: steps.needs.outputs.python == 'true'
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v7
       with:
         python-version: "3.15"
     - name: Start Valkey and Postgres from the Compose stack, those the checks use

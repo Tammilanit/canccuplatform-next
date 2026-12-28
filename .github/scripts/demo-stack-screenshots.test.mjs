@@ -72,7 +72,7 @@ test("the merge keeps the shards' artifacts while a shard failed, so a rerun of 
   // which failed the job (#1156). The merge lists the newest artifact of each name across the
   // run's attempts, so the kept ones and the rerun shard's new one make the whole set.
   const merge = stepOf("screenshots", "if: steps.found.outputs.count != '0'");
-  assert.match(merge, /uses: actions\/upload-artifact\/merge@v4/);
+  assert.match(merge, /uses: actions\/upload-artifact\/merge@v7/);
   assert.match(merge, /^ +delete-merged: \$\{\{ needs\.shots\.result == 'success' \}\}\s*$/m);
 });
 

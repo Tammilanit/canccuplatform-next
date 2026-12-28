@@ -122,7 +122,7 @@ jobs:
         run: $COMPOSE logs --no-color > compose.log
       - name: Upload logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: demo-stack-logs-api
           path: compose.log
@@ -147,7 +147,7 @@ jobs:
         run: $COMPOSE logs --no-color > compose.log
       - name: Upload logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: demo-stack-logs-soak
           path: compose.log
@@ -197,7 +197,7 @@ jobs:
           exit "$status"
       - name: Upload screenshots
         if: always() && needs.plan.outputs.check != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: demo-screenshots-${{ matrix.shard }}
           path: screenshots/
@@ -208,7 +208,7 @@ jobs:
         run: $COMPOSE logs --no-color > compose.log
       - name: Upload logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: demo-stack-logs-shots-${{ matrix.shard }}
           path: compose.log
@@ -250,7 +250,7 @@ jobs:
       # merge takes the newest artifact of each name across the run's attempts; the list above
       # sees every attempt too.
       - if: steps.found.outputs.count != '0'
-        uses: actions/upload-artifact/merge@v4
+        uses: actions/upload-artifact/merge@v7
         with:
           name: demo-screenshots
           pattern: demo-screenshots-*
