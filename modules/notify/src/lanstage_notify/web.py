@@ -113,9 +113,11 @@ def page(
     description: str = "",
     plain: bool = False,
     script: bool = False,
+    narrow: bool = True,
 ) -> HTMLResponse:
     """A notifications page in the organiser shell; the topic list carries New topic as its
-    action, the other pages a way back to it."""
+    action, the other pages a way back to it. `narrow` False for a page of cards that use a
+    PC's width (Notifications and Advanced, #1708); forms keep the form's width."""
     session: Session | None = getattr(request.state, "notify_session", None)
     crumb = (
         None
@@ -137,7 +139,7 @@ def page(
         crumb=crumb,
         actions=actions,
         description_html=ui.esc(description),
-        narrow=True,
+        narrow=narrow,
         plain=plain,
     )
     response = HTMLResponse(doc, status_code=status)

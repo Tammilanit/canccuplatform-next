@@ -25,7 +25,7 @@ def _stable(drawn: str) -> str:
     def renumber(m: re.Match[str]) -> str:
         return seen.setdefault(m.group(0), f"{m.group(1)}{len(seen) + 1}")
 
-    return re.sub(r"(lanstage-(?:tip|sw)-)\d+", renumber, drawn)
+    return re.sub(r"(lanstage-(?:tip|sw|kind)-)\d+", renumber, drawn)
 
 
 @pytest.mark.parametrize("path", [LIST, ADVANCED])

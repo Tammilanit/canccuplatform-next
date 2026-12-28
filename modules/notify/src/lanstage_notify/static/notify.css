@@ -112,25 +112,53 @@
   .lanstage-notify-group { font-size: 1.125rem; margin: 1.25rem 0 0.5rem; }
   .lanstage-notify-kinds__head { display: flex; align-items: center; gap: 0.5rem; }
   .lanstage-notify-kinds__head .lanstage-notify-group { margin-bottom: 0.25rem; }
-  .lanstage-notify-kind { margin-bottom: 0.75rem; }
+  /* A kind at a PC's width (#1708, sheet 01): its title, where it comes from and its switch in
+     one line, the description, then the example in one row; about half the old height. */
+  .lanstage-notify-kind {
+    display: grid;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    padding: 0.75rem 1.25rem 1rem;
+  }
+  .lanstage-notify-kind > p { margin: 0; }
   .lanstage-notify-kind__head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
+    gap: 0.25rem 0.75rem;
   }
-  .lanstage-notify-example { margin: 0.75rem 0; }
+  .lanstage-notify-kind__head .lanstage-card__title { margin: 0; }
+  .lanstage-notify-kind__from { color: var(--lanstage-color-text-muted); font-size: 0.875rem; }
+  .lanstage-notify-kind__head > :last-child { margin-left: auto; }
+  .lanstage-notify-state { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
+  .lanstage-notify-state label { color: var(--lanstage-color-text-muted); cursor: pointer; }
+  /* On or Off from the switch itself, so it follows a change before Save, without a script. */
+  .lanstage-notify-state:has(:checked) .lanstage-notify-state__off,
+  .lanstage-notify-state:not(:has(:checked)) .lanstage-notify-state__on { display: none; }
+  .lanstage-notify-example { display: grid; gap: 0.25rem; margin: 0; }
   .lanstage-notify-example__phone {
-    max-width: 22rem;
-    padding: 0.625rem 0.75rem;
+    display: grid;
+    /* lanstage-grid: fixed row — lays out one item's own parts: the mark, the words and "now" */
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
     border-radius: calc(var(--lanstage-radius) * 2);
     background: var(--lanstage-raised);
     border: var(--lanstage-border-width) solid var(--lanstage-color-border);
   }
   .lanstage-notify-example__phone p { margin: 0; }
+  .lanstage-notify-example__phone > .lanstage-notify-muted { align-self: start; }
+  .lanstage-notify-example__mark {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--lanstage-radius);
+    background: var(--lanstage-color-primary);
+    color: var(--lanstage-color-background);
+  }
   .lanstage-notify-example__title { font-weight: 600; }
-  .lanstage-notify-example figcaption { margin-top: 0.25rem; }
   .lanstage-notify-switch { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
   .lanstage-notify-switch label { cursor: pointer; }
   .lanstage-notify-switchform { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
@@ -150,6 +178,20 @@
   .lanstage-notify-health__rows { list-style: none; margin: 0.5rem 0; padding: 0; display: grid; gap: 0.5rem; }
   .lanstage-notify-health__row p { margin: 0.125rem 0 0; }
   .lanstage-notify-health__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  /* At a PC's width each check is one line: its name and chip, then what it says (#1708). */
+  @media (min-width: 60rem) {
+    .lanstage-notify-health__row {
+      display: grid;
+      /* lanstage-grid: fixed row — lays out one item's own parts: a check's name, then its words */
+      grid-template-columns: 18rem minmax(0, 1fr);
+      gap: 0 1.5rem;
+      align-items: baseline;
+    }
+    .lanstage-notify-health__row p { margin: 0; }
+    /* Advanced: a kind's channel switches belong together, so they share a line (#1708). */
+    .lanstage-notify-pair { display: flex; flex-wrap: wrap; align-items: center; column-gap: 2.5rem; }
+    .lanstage-notify-pair > legend { flex-basis: 100%; }
+  }
 }
 @layer lanstage-module {
   .lanstage-notify-fieldset .lanstage-notify-switch { margin: 0; }
