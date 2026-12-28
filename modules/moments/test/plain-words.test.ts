@@ -14,8 +14,8 @@ import { describeStory, sharedPlaceholders } from "../src/story/describe.js";
 import { DEFAULT_TIMING } from "../src/story/timing.js";
 import { roundsCard } from "../src/story/builder-rounds.js";
 import { roundColumns } from "../src/story/builder-steps.js";
-import { composerForm } from "../src/announce/views.js";
-import type { ComposerState } from "../src/announce/views.js";
+import { composerForm, previewView } from "../src/announce/views.js";
+import type { ComposerState, Preview } from "../src/announce/views.js";
 import { historyView } from "../src/settings-views.js";
 import { onAirView } from "../src/views.js";
 import type { MomentView } from "../src/views.js";
@@ -162,6 +162,27 @@ describe("the Moments pages in plain words (#1697)", () => {
     expect(words).toContain("Fills in the item's name, time and place");
     // The stored keys stay as they are.
     expect(page).toContain('name="zone_main"');
+  });
+
+  it("names the zones in the composer's Preview, the player's title too", () => {
+    const state = { level: "info", placement: "auto", icon: "info" } as unknown as ComposerState;
+    const preview: Preview = {
+      title: "Food is here",
+      body: "",
+      regions: ["hero"],
+      line: null,
+      push: null,
+      discord: null,
+      zones: ["main", "entrance"],
+    };
+    const page = String(previewView(preview, state, "main", zoneName));
+    const words = said(page);
+    expect(words).toContain("on Main hall.");
+    expect(words).toContain("2 zones (Main hall, Entrance)");
+    expect(page).toContain('title="Preview of Main hall"');
+    expect(words).not.toMatch(/\b(main|entrance)\b/);
+    // The player still loads the zone by its key.
+    expect(page).toContain('src="/screen/zones/main"');
   });
 
   it("names a moment's place on On air and says why it waits", () => {

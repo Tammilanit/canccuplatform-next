@@ -182,13 +182,14 @@ export function announcePages(pages: FastifyInstance, deps: AppDeps): void {
       announcements: await listAnnouncements(c),
     }));
     const archived = ctx.status === "archived";
+    const zoneName = await zoneNames(deps, request);
     const left =
       o.edit === undefined
         ? composerForm({
             state,
             templates: data.templates,
             zones: data.zones,
-            zoneName: await zoneNames(deps, request),
+            zoneName,
             items: data.items,
             timeZone: ctx.time_zone,
             canSaveTemplate: has(request, SETTINGS) && !archived,
@@ -209,7 +210,7 @@ export function announcePages(pages: FastifyInstance, deps: AppDeps): void {
               why: o.edit.why,
             });
     const preview =
-      o.preview === undefined ? "" : previewView(o.preview, state, o.preview.zones[0]);
+      o.preview === undefined ? "" : previewView(o.preview, state, o.preview.zones[0], zoneName);
     return page(request, reply, deps, {
       title: "Announcements",
       current: "announce",

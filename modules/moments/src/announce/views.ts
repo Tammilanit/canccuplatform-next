@@ -270,7 +270,12 @@ const titled = (title: string, body: string): Html =>
   html`<p><strong>${title}</strong></p>
     ${body === "" ? "" : html`<p>${body}</p>`}`;
 
-export function previewView(p: Preview, s: ComposerState, zone: string | undefined): Html {
+export function previewView(
+  p: Preview,
+  s: ComposerState,
+  zone: string | undefined,
+  zoneName: ZoneName,
+): Html {
   const card = {
     title: p.title,
     body: p.body,
@@ -287,7 +292,7 @@ export function previewView(p: Preview, s: ComposerState, zone: string | undefin
       : html`<div class="moments-preview__frame">
             <iframe
               src="/screen/zones/${encodeURIComponent(zone)}"
-              title="Preview of ${zone}"
+              title="Preview of ${zoneName(zone)}"
               data-announce-preview
               data-zone="${zone}"
               data-card="${JSON.stringify(card)}"
@@ -297,7 +302,7 @@ export function previewView(p: Preview, s: ComposerState, zone: string | undefin
             ></iframe>
           </div>
           <p class="lanstage-small lanstage-muted" data-preview-note>
-            The real player, with the event's theme, on ${zone}.
+            The real player, with the event's theme, on ${zoneName(zone)}.
           </p>`;
   const row = (label: string, body: Html | string) =>
     html`<div class="moments-channel">
@@ -341,7 +346,7 @@ export function previewView(p: Preview, s: ComposerState, zone: string | undefin
       "Who hears about it",
       html`<p>
         ${String(p.zones.length)} zone${p.zones.length === 1 ? "" : "s"}
-        (${p.zones.join(", ")})${p.discord === null ? "" : " · the Discord channel"}${p.push === null ? "" : " · phones that follow Announcements"}
+        (${p.zones.map(zoneName).join(", ")})${p.discord === null ? "" : " · the Discord channel"}${p.push === null ? "" : " · phones that follow Announcements"}
       </p>`,
     )}
   </section>`;
