@@ -280,6 +280,8 @@ export function tabsRowCut(doc = document) {
   if (!nav) return [];
   const view = doc.defaultView;
   const shown = (el) => view.getComputedStyle(el).display !== "none";
+  // A row the page hides (a phone's editor page of its own) has no edge: its tabs are not cut.
+  if (!shown(nav)) return [];
   const edge =
     nav.getBoundingClientRect().right -
     parseFloat(view.getComputedStyle(nav).paddingRight);
