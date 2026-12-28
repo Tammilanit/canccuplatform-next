@@ -31,5 +31,9 @@
   "signed_out.page": "Signed out",
   "signed_out.title": "You were signed out",
   "signed_out.text": "A session ends after 4 hours without use, or after 24 hours. Nothing you saved is lost.",
-  "signed_out.again": "Sign in again"
+  "signed_out.again": "Sign in again",
+  "offline.title": "You're offline",
+  "offline.text": "This device has no connection, so the page can't load. Nothing is wrong with the event.",
+  "offline.later": "It loads by itself when you're back online.",
+  "offline.again": "Try again"
 }

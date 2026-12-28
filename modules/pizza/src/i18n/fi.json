@@ -241,6 +241,8 @@
   "menus.no_own": "Ei omaa pizzaa: menussa ei ole pohjaa.",
   "menus.save": "Tallenna",
   "menus.hide": "Piilota pizzeria",
+  "menus.hidden_group": "Piilotetut · {n}",
+  "menus.show_again": "Näytä taas",
   "menus.menu": "Menu · {n} tuotetta",
   "menus.import": "Tuo menu CSV:nä",
   "menus.import_short": "Tuo CSV",

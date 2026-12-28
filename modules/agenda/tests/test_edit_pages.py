@@ -45,7 +45,7 @@ async def test_delay_confirms_what_moves_what_stays_and_who_hears(env: Env) -> N
     assert "Running, so its start stays; it ends <b>18:15</b> <s>18:00</s>" in both
     assert "Semis <b>18:45</b> <s>18:30</s> · Breakfast <b>09:15</b> <s>09:00</s>" in both
     assert "Quiet stays at 01:00: quiet hours never move with a delay." in both
-    assert "<dt>Phones</dt><dd>One notice per audience (everyone)" in both
+    assert "<dt>Phones</dt><dd>One notice to everyone who follows the schedule, by push" in both
     assert "Quiet for 1 item starting more than 2 h from now." in both
     assert "<dt>Discord</dt><dd>A post in the event&#x27;s channel.</dd>" in both
     assert ">Delay 3 items and tell everyone</button>" in both
@@ -140,7 +140,7 @@ async def test_cancel_previews_then_cancels(env: Env) -> None:
         cancelled = (await c.get(f"/api/agenda/items/{item['id']}", headers=h)).json()
     assert "Crew lunch at 17:30 is cancelled" in preview.text
     assert "<dt>Screens</dt><dd>Nothing; crew items never show on a screen.</dd>" in preview.text
-    assert "<dt>Phones</dt><dd>A notice (crew only)" in preview.text
+    assert "<dt>Phones</dt><dd>A notice to the crew who follow the schedule" in preview.text
     assert done.status_code == 303 and cancelled["status"] == "cancelled"
     assert again.status_code == 409 and "already cancelled" in again.text
 

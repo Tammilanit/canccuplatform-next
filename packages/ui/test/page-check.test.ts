@@ -115,6 +115,24 @@ describe("pageProblems (#782)", () => {
     ]);
   });
 
+  // A screen's heartbeat, the ops sidecar and a brief's decision code are the platform's (#1698).
+  it("names the stack's words and a brief's decision code", () => {
+    const body = raw(
+      "<label>Heartbeat</label><p>Runs through the ops sidecar.</p>" +
+        "<p>An automatic restart waits (E8).</p><p>Superadmin only (D10 B).</p>",
+    );
+    expect(pageProblems(String(shellPage({ title: "X", description: "For X.", body })))).toEqual([
+      'inner word on the page: "Heartbeat"',
+      'inner word on the page: "sidecar"',
+      'inner word on the page: "(E8)"',
+      'inner word on the page: "(D10 B)"',
+    ]);
+    const own = raw("<p>Press F5 (F5) or take seat (A12); Round 2 (R2) of the cup.</p>");
+    expect(
+      pageProblems(String(shellPage({ title: "X", description: "For X.", body: own }))),
+    ).toEqual([]);
+  });
+
   // A module's event name is the platform's; the pages say when in words (#1697).
   it("names a module's event name, but not a right, a cue or a host", () => {
     const body = raw(

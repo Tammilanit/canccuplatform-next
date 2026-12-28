@@ -55,6 +55,10 @@
 .pizza-hidden {
   opacity: 0.6;
 }
+/* The list's closed Hidden group (#1698), apart from the list above it and Add below it. */
+.pizza-hidden-group {
+  margin-block: 0.75rem;
+}
 .pizza-change--new {
   color: var(--lanstage-ink-ok);
 }

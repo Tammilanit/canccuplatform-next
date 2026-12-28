@@ -8,6 +8,7 @@
 import type { SqlClient } from "@lanstage/kit";
 import { attrs, html, icon } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
+import { boxName, words } from "./box-names.js";
 import { isObject, list } from "./checks.js";
 import type { DraftRow } from "./drafts.js";
 import type { FileStore } from "./files.js";
@@ -32,24 +33,6 @@ export interface AdvancedPage {
   pictureUrl: string | undefined;
   ownCss: OwnCss[];
 }
-
-/** The boxes a theme's layouts place, in words; another type reads as its own name. */
-const BOXES: Record<string, string> = {
-  agenda_now: "Now on",
-  announcements: "Announcements",
-  clock: "Clock",
-  countdown: "Countdown",
-  food_status: "Food",
-  hot_game: "Hot game",
-  leaderboard: "Leaderboard",
-  qr: "Hub code",
-  ticker: "Ticker",
-};
-const words = (name: string): string => {
-  const plain = name.replaceAll(/[_-]+/g, " ").trim();
-  return plain.charAt(0).toUpperCase() + plain.slice(1);
-};
-const boxName = (type: string): string => BOXES[type] ?? words(type);
 
 const LICENCES: [string, string][] = [
   ["OFL-1.1", "SIL Open Font License"],

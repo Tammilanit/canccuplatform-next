@@ -22,7 +22,7 @@ GROUPS: dict[str, tuple[str, str]] = {
     "games": ("Surges", "Surges {surges} · {surge_threshold} players"),
     "notify": ("Topics, push limits, check-in codes", "{hourly_cap} pushes an hour"),
     "screen": (
-        "Heartbeat, offline mark, web pages, ticker",
+        "When a screen shows as offline, web pages, the ticker",
         "Offline after {offline_after_seconds} s",
     ),
 }

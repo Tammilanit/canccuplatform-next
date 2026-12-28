@@ -8,6 +8,7 @@ from typing import Any
 
 from . import model
 from .web import CHANNEL_LABELS, VISIBILITY_LABELS, esc, field, select, text_input
+from .zones import ZoneList
 
 
 def opt_text(form: Mapping[str, Any], name: str) -> str | None:
@@ -52,7 +53,23 @@ def visibility_select(selected: str | None) -> str:
     return field("Who sees it", select("visibility", options, selected or "public"))
 
 
-def defaults_fields(values: Mapping[str, Any]) -> str:
+def zone_field(zones: ZoneList | None, saved: str | None) -> str:
+    """The screen zone as a picker of the event's zones by name (#1698). A saved zone no longer
+    among them stays, as such, so saving the form keeps it; with no list (Screen silent) the
+    form offers the saved one alone, by its key, as nothing better is known. Screen's zone keys
+    may hold a hyphen, the agenda's may not: such a zone is left out, as its save would be
+    refused."""
+    storable = [(key, name) for key, name in zones or [] if model.ZONE_RE.fullmatch(key)]
+    options = [("", "Every screen"), *storable]
+    if saved and saved not in {key for key, _ in options}:
+        options.append((saved, saved if zones is None else f"{saved}, no longer a zone"))
+    hint = "Its zone's screens show it first."
+    if zones is None:
+        hint += " The zones can't be read just now; the item keeps the one it has."
+    return field("Screen zone", select("zone", options, saved or ""), hint)
+
+
+def defaults_fields(values: Mapping[str, Any], zones: ZoneList | None) -> str:
     """Location, zone, reminders and channels: the fields an item and a template share."""
     notify = values.get("notify")
     boxes = "".join(
@@ -65,11 +82,7 @@ def defaults_fields(values: Mapping[str, Any]) -> str:
     own = " checked" if notify is not None else ""
     return (
         field("Where", text_input("location", values.get("location") or "", maxlength=120))
-        + field(
-            "Screen zone",
-            text_input("zone", values.get("zone") or "", pattern="[a-z0-9_]{1,32}"),
-            "Its zone's screens show it first; empty for every screen.",
-        )
+        + zone_field(zones, values.get("zone"))
         + field(
             "Reminders",
             text_input("reminders", leads_text(values.get("reminder_leads_minutes"))),

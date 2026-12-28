@@ -78,7 +78,8 @@ async def test_after_a_load_the_page_says_what_was_loaded_when_and_by_whom(
     assert r.status_code == 303
     text = (await browser.get(r.headers["location"])).text
     assert re.search(r"Demo Event · today \d\d:\d\d by Olli", text)
-    assert "<dt>Modules</dt><dd>9</dd>" in text and "<dt>Time zone</dt><dd>UTC</dd>" in text
+    # What was loaded names no count of the platform's parts (#1698).
+    assert "<dt>Time zone</dt><dd>UTC</dd>" in text and "<dt>Modules</dt>" not in text
     assert 'href="/api/admin/profile" download="profile.zip">' in text
     assert "Download this profile</a>" in text
     assert 'href="/admin/profile/load">Load the Demo Event profile again…</a>' in text
@@ -91,6 +92,9 @@ async def test_upload_asks_first_then_loads_the_file(
     browser = world.browser(owner)
     text = (await browser.get("/admin/profile/upload")).text
     assert "Upload a profile" in text and "Nothing changes yet" in text
+    # The hint names the download the file comes from, not the files inside it (#1698).
+    assert "The file “Download this profile” gives, from this event or another." in text
+    assert "profile.yaml" not in text
     assert 'enctype="multipart/form-data"' in text and "type=file name=profile" in text
     r = await browser.post(
         "/admin/profile/upload/check",

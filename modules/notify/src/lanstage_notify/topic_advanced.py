@@ -159,8 +159,9 @@ def _form(found: dict[str, Any], every: Mapping[str, dict[str, Any]]) -> str:
         f'<form method=post action="{TOPICS}/{esc(key)}">'
         + hidden(values)
         + switch("enabled", "On at this event", config["enabled"], ENABLED_TIP)
-        + '<fieldset class="lanstage-notify-fieldset"><legend>Where it may go</legend>'
-        + f"{channels}</fieldset>"
+        # A group of the card's fields under its label: no frame inside the card (#1698).
+        + '<fieldset class="lanstage-field"><legend class="lanstage-field__label">'
+        + f"Where it may go</legend>{channels}</fieldset>"
         + params
         + f'<p class="lanstage-notify-actions">{button("Save")}{links}</p></form>'
     )

@@ -80,8 +80,8 @@ async def test_a_wrong_letter_or_the_case_still_finds_it(
 ) -> None:
     owner, _ = await owner_and_member(world, caplog)
     for typed, label in (
-        ("hartbeat", "Screen heartbeat (seconds)"),  # one letter missing
-        ("heartbaet", "Screen heartbeat (seconds)"),  # two swapped
+        ("hartbeat", "How often a screen checks in (seconds)"),  # one letter missing
+        ("heartbaet", "How often a screen checks in (seconds)"),  # two swapped
         ("tine zone", "Time zone"),  # one wrong
         ("TIME ZONE", "Time zone"),
         ("anouncements", "Announcements"),
@@ -131,7 +131,9 @@ async def test_a_part_that_is_off_leaves_the_find(
     owner, _ = await owner_and_member(world, caplog)
     assert await found(world, owner, "pizzas per person") == []
     assert "Food" not in [r["label"] for r in await found(world, owner, "food")]
-    assert (await found(world, owner, "heartbeat"))[0]["label"] == "Screen heartbeat (seconds)"
+    assert (await found(world, owner, "heartbeat"))[0][
+        "label"
+    ] == "How often a screen checks in (seconds)"
 
 
 async def test_nothing_found_is_an_empty_list(

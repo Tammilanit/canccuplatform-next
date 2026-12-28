@@ -104,6 +104,17 @@ async def test_channels_read_in_words_each_with_a_tooltip(env: Env) -> None:
     assert "Push" not in kind and "Discord DM" not in kind
 
 
+async def test_where_it_may_go_is_no_frame_inside_the_card(env: Env) -> None:
+    """#1698: the channels are a group of the card's fields, under a label, not a box in a box."""
+    await env.register(schedule())
+    kind = card(await get(env, ADVANCED), "schedule")
+    assert (
+        '<fieldset class="lanstage-field"><legend class="lanstage-field__label">'
+        "Where it may go</legend>" in kind
+    )
+    assert "lanstage-notify-fieldset" not in kind
+
+
 async def test_lead_time_is_a_stepper_with_quick_picks(env: Env) -> None:
     await env.register(schedule())
     kind = card(await get(env, ADVANCED), "schedule")

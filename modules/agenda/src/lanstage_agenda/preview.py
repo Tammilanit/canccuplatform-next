@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from . import model
 from .day_view import span
 from .times import day_label, hhmm
-from .web import VISIBILITY_LABELS, esc
+from .web import esc
 
 Action = Literal["delay", "cancel", "move"]
 SCHEDULE_WINDOW = timedelta(minutes=120)  # the schedule topic's `within_minutes` 120
@@ -64,9 +64,22 @@ def change_of(
     )
 
 
-def _audiences(changes: Iterable[Change]) -> str:
+# Who follows the schedule in each audience, as the notice reaches them (#1698).
+_FOLLOWERS = {
+    "public": "everyone who follows",
+    "attendees": "the attendees who follow",
+    "crew": "the crew who follow",
+}
+
+
+def _told_whom(changes: Iterable[Change], one_each: bool) -> str:
+    """Who gets the notice, in words: "A notice to everyone who follows the schedule"; a delay
+    sends one per audience: "One notice to …, and one to the attendees who follow it"."""
     seen = {c.visibility for c in changes}
-    return ", ".join(VISIBILITY_LABELS[v].lower() for v in model.VISIBILITIES if v in seen)
+    whom = [_FOLLOWERS[v] for v in model.VISIBILITIES if v in seen]
+    first = f"{'One notice' if one_each else 'A notice'} to {whom[0]} the schedule"
+    more = "".join(f", and {'one ' if one_each else ''}to {w} it" for w in whom[1:])
+    return f"{first}{more}, by push or Discord DM."
 
 
 Row = tuple[str, str]  # a label and what happens there, as a confirm's rows draw it (sheet 5)
@@ -110,11 +123,7 @@ def told(
     phones = [c for c in soon if PHONE_CHANNELS & set(c.channels)]
     parts = []
     if phones:
-        count = "One notice per audience" if action == "delay" else "A notice"
-        parts.append(
-            f"{count} ({_audiences(phones)}), to those who follow the schedule"
-            " by push or Discord DM."
-        )
+        parts.append(_told_whom(phones, action == "delay"))
     elif soon:
         parts.append("Nothing; the item's channels leave phones out.")
     later = len(told_items) - len(soon)
@@ -129,10 +138,8 @@ def told_announce(change: Change) -> list[str]:
     """Who hears an organiser's announcement of one item."""
     lines = ["Screens: no extra notice; they show the item in now and next."]
     if PHONE_CHANNELS & set(change.channels):
-        lines.append(
-            f"Phones: a notice ({_audiences([change])}), to those who follow the schedule"
-            " by push or Discord DM."
-        )
+        whom = _told_whom([change], False)
+        lines.append(f"Phones: {whom[0].lower()}{whom[1:]}")
     else:
         lines.append("Phones: nothing; the item's channels leave phones out.")
     if "discord_channel" in change.channels and change.visibility == "public":
