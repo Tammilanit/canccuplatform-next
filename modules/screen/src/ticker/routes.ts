@@ -27,8 +27,8 @@ import type { Emit } from "../zones.js";
 import type { ZoneStore } from "../push/store.js";
 import { tickerHeld } from "./held.js";
 import { tickerLook } from "./look.js";
-import type { TickerNow } from "./resolve.js";
-import { announce, listWindows, lockTicker, tickerNow } from "./store.js";
+import type { TickerForCrew } from "./resolve.js";
+import { announce, listWindows, lockTicker, tickerForCrew, withSetBy } from "./store.js";
 
 const TEXT_MAX = 280;
 
@@ -75,12 +75,13 @@ async function changeTicker(
   ctx: TenantContext,
   actor: string | null,
   write: (c: SqlClient) => Promise<unknown>,
-): Promise<TickerNow> {
+): Promise<TickerForCrew> {
   const nowMs = (deps.now ?? Date.now)();
   const { ticker, emits } = await deps.db.tenant(async (c) => {
     await lockTicker(c);
     await write(c);
-    return announce(c, ctx.time_zone, nowMs, actor);
+    const announced = await announce(c, ctx.time_zone, nowMs, actor);
+    return { ...announced, ticker: await withSetBy(c, announced.ticker) };
   });
   await publishAll(deps.bus, emits);
   return ticker;
@@ -91,7 +92,7 @@ async function changeTicker(
  * `held` that cannot be read (Valkey down) is left out: a PUT has committed and announced the line
  * by then, and a 500 would tell the person it failed. The bot and Studio read no field as no hold.
  */
-async function answer(deps: TickerDeps, ticker: TickerNow, log: FastifyBaseLogger) {
+async function answer(deps: TickerDeps, ticker: TickerForCrew, log: FastifyBaseLogger) {
   await deps.settings.ensure();
   const held = await deps.db
     .tenant((c) => tickerHeld(c, deps.zones, (deps.now ?? Date.now)()))
@@ -117,7 +118,7 @@ export function tickerRoutes(app: FastifyInstance, deps: TickerDeps): void {
 
   app.get("/api/screen/ticker", read, async (request) => {
     const ctx = tenantOf(request);
-    const ticker = await deps.db.tenant((c) => tickerNow(c, ctx.time_zone, now()));
+    const ticker = await deps.db.tenant((c) => tickerForCrew(c, ctx.time_zone, now()));
     return answer(deps, ticker, request.log);
   });
 
@@ -132,12 +133,14 @@ export function tickerRoutes(app: FastifyInstance, deps: TickerDeps): void {
     const until = tickerUntil(input.until, now());
     // The bot (step 6) will set `source: bot`; a person's request today is always admin's.
     const actor = actorOf(request);
+    // The name as admin gives it now (#878): a later rename does not rewrite who set the line.
+    const setBy = request.session?.userName ?? null;
     const ticker = await changeTicker(deps, ctx, actor, async (c) => {
       const before = await lineNow(c);
-      await c.query("UPDATE screen_ticker SET text = $1, until = $2, source = 'admin'", [
-        text,
-        until,
-      ]);
+      await c.query(
+        "UPDATE screen_ticker SET text = $1, until = $2, source = 'admin', set_by_name = $3",
+        [text, until, setBy],
+      );
       await deps.audit({
         tenant_id: ctx.tenant_id,
         actor_user_id: actor,
@@ -158,7 +161,9 @@ export function tickerRoutes(app: FastifyInstance, deps: TickerDeps): void {
     const actor = actorOf(request);
     await changeTicker(deps, ctx, actor, async (c) => {
       const before = await lineNow(c);
-      await c.query("UPDATE screen_ticker SET text = NULL, until = NULL, source = NULL");
+      await c.query(
+        "UPDATE screen_ticker SET text = NULL, until = NULL, source = NULL, set_by_name = NULL",
+      );
       // Clearing an empty line changes nothing, so there is nothing to record.
       if (before.text === null) return;
       await deps.audit({

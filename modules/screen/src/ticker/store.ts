@@ -6,7 +6,7 @@
 import type { SqlClient } from "@lanstage/kit";
 import type { Emit } from "../zones.js";
 import { resolveTicker } from "./resolve.js";
-import type { ManualTicker, TickerNow, TickerWindowTimes } from "./resolve.js";
+import type { ManualTicker, TickerForCrew, TickerNow, TickerWindowTimes } from "./resolve.js";
 
 export interface TickerWindowView {
   id: string;
@@ -50,6 +50,25 @@ export async function tickerNow(c: SqlClient, timeZone: string, nowMs: number): 
     endMinute: w.end_minute,
   }));
   return resolveTicker(manual, windows, timeZone, new Date(nowMs));
+}
+
+/**
+ * `ticker` with who set it: the name kept with the person's line, when that line is what shows.
+ * A window's line, no line, or a line saved before #878 names no one.
+ */
+export async function withSetBy(c: SqlClient, ticker: TickerNow): Promise<TickerForCrew> {
+  if (ticker.source !== "admin" && ticker.source !== "bot") return { ...ticker, set_by_name: null };
+  const { rows } = await c.query("SELECT set_by_name FROM screen_ticker");
+  return { ...ticker, set_by_name: (rows[0]?.set_by_name as string | null | undefined) ?? null };
+}
+
+/** What the ticker shows at `nowMs`, with who set it, for the ticker's own readers; reads only. */
+export async function tickerForCrew(
+  c: SqlClient,
+  timeZone: string,
+  nowMs: number,
+): Promise<TickerForCrew> {
+  return withSetBy(c, await tickerNow(c, timeZone, nowMs));
 }
 
 /**
