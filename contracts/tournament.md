@@ -181,7 +181,7 @@ Emitter `tournament`, through the outbox, in each event's own stream; the catalo
 | `tournament.join_request.created` | Someone asked to join after the close |
 | `tournament.player.where_to_go` | (additive, #948) The bot's answer to a run's moves found a registered player not in voice at Announce or Lock (the solo lobby's missing at Lock), or the crew pressed the run's re-send: one per player, urgent |
 
-Applied by the run's `revision`, each `matches.*` event once (E12). A `matches.*` event the bus delivers after the session ended (`cancelled` or `finished`) derives nothing and changes nothing, whatever its type, the run's own `matches.run.cancelled` included; the crew's cancel keeps the run as matches answers it (#1377, #1389). The additive events' `data`:
+Applied by the run's `revision`, each `matches.*` event once (E12). After a restart the module reads each event's `matches`, `bot` and `admin` streams back a day, so what came while it was down is applied; what it applied before is dropped by its id, which it keeps two days (#1694). A `matches.*` event the bus delivers after the session ended (`cancelled` or `finished`) derives nothing and changes nothing, whatever its type, the run's own `matches.run.cancelled` included; the crew's cancel keeps the run as matches answers it (#1377, #1389). The additive events' `data`:
 - `tournament.registration.reopened`: `session` (Session), `until` (time), `actor_user_id`. Event-wide, `public`.
 - `tournament.registration.last_call`: `session` (Session), `closes_at` (time), `user_ids` and `people`: who asked to be reminded and has not joined. `session` event-wide, `public`; `user_ids`, `people` personal.
 - `tournament.join_request.created`: `session_id`, `request_id`, `person` (Person). Audience: crew.

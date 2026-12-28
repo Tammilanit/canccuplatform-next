@@ -35,6 +35,7 @@ import type { Db } from "./db.js";
 import { DevReader } from "./dev-reader.js";
 import { dropSeen, handleMatchesEvent } from "./derive.js";
 import { handleBotEvent } from "./where-to-go.js";
+import { listen, replayFrom } from "./listen.js";
 import { registerTopic } from "./topic.js";
 import { fakeArt } from "./fake-art.js";
 import { FakeReader } from "./fake-reader.js";
@@ -135,9 +136,6 @@ async function main(): Promise<void> {
 
   const service = new ServiceIdentity({ module: config.module, key: serviceKeyFromEnv() });
   const store = ValkeyStreamStore.fromUrl(config.valkeyUrl);
-  // Subscriptions block in XREAD on their connection; the health check's PING gets its own.
-  const listenStore = ValkeyStreamStore.fromUrl(config.valkeyUrl);
-  const listener = new Bus(listenStore, config.module, log);
   const tenants = new TenantResolver({
     tenantsUrl,
     service,
@@ -191,15 +189,20 @@ async function main(): Promise<void> {
       checks: { valkey: valkeyCheck(store), postgres: postgresCheck(() => pool.query("SELECT 1")) },
     }),
   };
-  listener.subscribe(["tenants", "admin"], (event) => {
-    if (event.source === "tenants") tenants.handleEvent(event);
-    else rights.handleEvent(event);
-  });
-  // The runs of the sessions report on each event's own matches stream (design section 12).
-  listener.subscribeTenants(["matches"], (event) => handleMatchesEvent(deps, event));
-  listener.subscribeTenants(["admin"], (event) => adminSettings.handleEvent(event));
-  // The bot's answers to the runs' moves: who was not in voice at Announce (where-to-go.ts).
-  listener.subscribeTenants(["bot"], (event) => handleBotEvent(deps, event));
+  // The readers block in XREAD on connections of their own; the health check's PING has `store`.
+  const readers = listen(
+    () => ValkeyStreamStore.fromUrl(config.valkeyUrl),
+    {
+      platform: (event) => {
+        if (event.source === "tenants") tenants.handleEvent(event);
+        else rights.handleEvent(event);
+      },
+      matches: (event) => handleMatchesEvent(deps, event),
+      bot: (event) => handleBotEvent(deps, event),
+      admin: (event) => adminSettings.handleEvent(event),
+    },
+    { replayFrom: replayFrom(now()), log },
+  );
 
   // Without it Notify knows no `tournament` topic: no last call, no "where to go" (#948).
   void registerTopic(process.env.LANSTAGE_NOTIFY_URL ?? "http://notify:8080", service, { log });
@@ -297,10 +300,7 @@ async function main(): Promise<void> {
     await app.close();
     // A dependency that is down may never answer; do not let it hold the exit.
     const grace = new Promise((resolve) => setTimeout(resolve, 2000).unref());
-    await Promise.race([
-      Promise.allSettled([store.close(), listenStore.close(), pool.end()]),
-      grace,
-    ]);
+    await Promise.race([Promise.allSettled([store.close(), readers.close(), pool.end()]), grace]);
     process.exit(0);
   };
   process.once("SIGTERM", () => void stop());
