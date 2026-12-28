@@ -25,6 +25,8 @@ export interface OrderRow {
   holder_name: string | null;
   claimed_at: Date | null;
   closed_at: Date | null;
+  /** The last reopen (#1696): the reminders' anchor while the close time it reopened past stays. */
+  reopened_at: Date | null;
   placed_at: Date | null;
   estimate_at: Date | null;
   arrived_at: Date | null;
@@ -93,7 +95,7 @@ export const LIVE_EVEN_LIMIT = `(SELECT (round(sum(e.price_cents) * 13 / NULLIF(
 /** The order's columns, its day as text (pg would make a `date` a local midnight). */
 export const ORDER_COLUMNS = `id, to_char(day, 'YYYY-MM-DD') AS day, seq, pizzeria_id, pizzeria_name, state,
   closes_at, note, opened_at, opened_by_user_id, holder_user_id, holder_name, claimed_at, closed_at,
-  placed_at, estimate_at, arrived_at, pickup, done_at, done_reason, cancelled_at, cancel_reason,
+  reopened_at, placed_at, estimate_at, arrived_at, pickup, done_at, done_reason, cancelled_at, cancel_reason,
   cancelled_by_user_id, auto_released, nudged_at, payer_user_id, payer_name, total_cents, split, settle_to, total_set_at, total_set_by_name, total_set_by_user_id,
   total_receipt_id, money_changed_at, shares_sent_at, revision,
   COALESCE(even_limit_cents, ${LIVE_EVEN_LIMIT}) AS even_limit_cents`;

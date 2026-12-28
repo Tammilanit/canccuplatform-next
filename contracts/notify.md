@@ -439,7 +439,7 @@ An event admin adds a topic of the event's own by narrowing a registered one, wi
 `GET /internal/notify/status?tenant_id=` (additive, #744) → `{"push_subscriptions", "last_push_at", "checked_in"}`: how many phones have push on at the event (Web Push subscriptions), when a push last reached a phone (the latest sent push delivery, RFC 3339, or null), and how many members checked in on arrival (as the count for the screen counts them). Admin's control center shows the first two on its Notifications tile and `checked_in` on its People tile ([admin.md](admin.md#the-control-center-and-the-crew-desk)). Counts only, naming nobody. Only admin may call it; any other caller gets 403 `service_forbidden`. An unknown `tenant_id` is 404 `not_found`. Internal network only.
 
 ## The hub
-The hub is a static PWA served by Notify under `/notify/`, reached from the Pulse screen's QR handoff. It holds no data of its own; it reads each module's API with the attendee's session (or none, for a guest).
+The hub is the attendee's pages, drawn on the server by Notify: Now at `/` and the rest under `/notify/` (the table below), which a phone can keep as a shortcut (theming's manifest and the hostname's one service worker, above). It is reached from the Pulse screen's QR handoff. It holds no data of its own; it reads each module's API with the attendee's session (or none, for a guest).
 
 | The hub shows | For | From |
 |---|---|---|

@@ -44,6 +44,10 @@ const UNPAID_AFTER_MINUTES = 360;
 const after = (from: Date, minutes: number) => new Date(from.getTime() + minutes * MIN);
 const key = (name: string, anchor: Date) => `${name}@${anchor.toISOString()}`;
 
+/** Reopened at or after its close time, and given no new time since. */
+const pastItsTime = (o: OrderRow): boolean =>
+  o.reopened_at !== null && o.closes_at.getTime() <= o.reopened_at.getTime();
+
 /** Every step the order has in its state, past ones included; a sent key is never sent again. */
 export function dueSteps(o: OrderRow, s: PizzaSettings, timeZone: string): Due[] {
   const out: Due[] = [];
@@ -54,21 +58,38 @@ export function dueSteps(o: OrderRow, s: PizzaSettings, timeZone: string): Due[]
     holderAt: number,
     crewAt: number,
     crewOnly = false,
+    /** Minutes from what `minutes` counts from to the anchor, when that is not the anchor. */
+    lead = 0,
   ) => {
     out.push({
       step: key(`${family}_holder`, anchor),
       due_at: after(anchor, holderAt),
       does: "remind",
-      remind: { kind, minutes: holderAt, to: "holder", family },
+      remind: { kind, minutes: lead + holderAt, to: "holder", family },
     });
     out.push({
       step: key(`${family}_crew`, anchor),
       due_at: after(anchor, crewAt),
       does: "remind",
-      remind: { kind, minutes: crewAt, to: crewOnly ? "crew_only" : "crew", family },
+      remind: { kind, minutes: lead + crewAt, to: crewOnly ? "crew_only" : "crew", family },
     });
   };
-  if (o.state === "open") {
+  if (o.state === "open" && pastItsTime(o)) {
+    // Reopened after its close time with no new one (#1696): it never closes by itself, and its
+    // holder and then the crew hear it is still open, counted from the reopen, so a second reopen
+    // arms them again. `minutes` still says how far past the close time.
+    const reopened = o.reopened_at as Date;
+    const past = Math.round((reopened.getTime() - o.closes_at.getTime()) / MIN);
+    reminders(
+      "open",
+      "open_past_target",
+      reopened,
+      s.remind_holder_minutes,
+      s.remind_crew_minutes,
+      false,
+      past,
+    );
+  } else if (o.state === "open") {
     out.push({
       step: key("closing", o.closes_at),
       due_at: after(o.closes_at, -s.last_call_minutes),

@@ -37,12 +37,8 @@ export async function once(
     [userId, key, now],
   );
   if (rows.length === 0) {
-    const stored = await c.query(
-      `SELECT status, body FROM pizza_idempotency WHERE user_id = $1 AND key = $2`,
-      [userId, key],
-    );
-    const row = stored.rows[0] as { status: number | null; body: unknown } | undefined;
-    if (row?.status != null) return { status: row.status, body: row.body };
+    const stored = await storedAnswer(c, userId, key);
+    if (stored !== null) return stored;
   }
   const answer = await run();
   await c.query(
@@ -50,6 +46,20 @@ export async function once(
     [userId, key, answer.status, JSON.stringify(answer.body ?? null)],
   );
   return answer;
+}
+
+/** What an earlier request with this key answered; null when none has answered yet. */
+export async function storedAnswer(
+  c: SqlClient,
+  userId: string,
+  key: string,
+): Promise<Answer | null> {
+  const { rows } = await c.query(
+    `SELECT status, body FROM pizza_idempotency WHERE user_id = $1 AND key = $2`,
+    [userId, key],
+  );
+  const row = rows[0] as { status: number | null; body: unknown } | undefined;
+  return row?.status != null ? { status: row.status, body: row.body } : null;
 }
 
 /** Keys older than a day go (hourly upkeep). */
