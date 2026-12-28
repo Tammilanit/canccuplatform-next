@@ -175,6 +175,52 @@ db("the scheduler", () => {
     expect(rows[0]).toEqual({ n: 2 });
   });
 
+  it("reminds, counted from the reopen, an order reopened after its time without a new one, and never closes it by itself (#1696)", async () => {
+    const id = await anOrder();
+    await at(60);
+    expect(await state(id)).toBe("closed");
+    const reopenAt = async (minutes: number) => {
+      w.setNow(new Date(T0.getTime() + minutes * 60_000).toISOString());
+      expect((await w.call("pena", "POST", `/api/pizza/orders/${id}/reopen`)).statusCode).toBe(200);
+    };
+    await reopenAt(70);
+    await at(71);
+    await at(99);
+    expect(reminders()).toEqual([]);
+    // `minutes` stays what the contract says: past the close time.
+    await at(100);
+    expect(reminders()).toEqual([
+      { kind: "open_past_target", minutes: 40, user_id: "u_pena", role: "holder" },
+    ]);
+    await at(130);
+    expect(reminders().slice(1)).toEqual([
+      { kind: "open_past_target", minutes: 70, user_id: "u_pena", role: "holder" },
+      { kind: "open_past_target", minutes: 70, user_id: "u_crew", role: "crew" },
+    ]);
+    await at(131);
+    await at(150);
+    expect(reminders()).toHaveLength(3);
+    expect(await state(id)).toBe("open");
+    expect(sent("pizza.order.closed")).toHaveLength(1);
+    expect(sent("pizza.order.closing")).toHaveLength(0);
+
+    // Closed and reopened again: they come again, from the new reopen.
+    await w.call("pena", "POST", `/api/pizza/orders/${id}/close`);
+    await reopenAt(160);
+    await at(189);
+    expect(reminders()).toHaveLength(3);
+    await at(190);
+    await at(220);
+    expect(reminders().slice(3)).toEqual([
+      { kind: "open_past_target", minutes: 130, user_id: "u_pena", role: "holder" },
+      { kind: "open_past_target", minutes: 160, user_id: "u_pena", role: "holder" },
+      { kind: "open_past_target", minutes: 160, user_id: "u_crew", role: "crew" },
+    ]);
+    await at(221);
+    expect(reminders()).toHaveLength(6);
+    expect(await state(id)).toBe("open");
+  });
+
   it("reminds and releases again after a later claim, counted from the claim", async () => {
     const id = await anOrder();
     await w.call("pena", "POST", `/api/pizza/orders/${id}/close`);

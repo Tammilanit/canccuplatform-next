@@ -108,7 +108,15 @@ export async function close(s: Step, id: string): Promise<Moved> {
 }
 
 export async function reopen(s: Step, id: string): Promise<Moved> {
-  const m = await simple(s, id, "reopen", ["closed"], "open", "closed_at = NULL", []);
+  const m = await simple(
+    s,
+    id,
+    "reopen",
+    ["closed"],
+    "open",
+    "closed_at = NULL, reopened_at = $3",
+    [s.now],
+  );
   if (m.changed) {
     await logStep(s.c, id, s.now, s.actor, "reopened");
     await emitOrder(s.c, s.e, "pizza.order.reopened", m.row, { actor_user_id: actorId(s) });
