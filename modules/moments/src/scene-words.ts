@@ -102,3 +102,20 @@ export function moreWords(s: Scene): string {
     ? "Colours, sound, what the main spot leaves out, how long it stays"
     : `Set: ${set.join(", ")}`;
 }
+
+/** What a scene changes, as one plain line: a reader's row, who has no editor to open. */
+export function thenWords(s: Scene): string {
+  const t = s.then;
+  const parts = [
+    t.motion === null ? null : (MOTION_WORDS[t.motion] ?? t.motion).toLowerCase(),
+    ...Object.entries(t.layouts).map(([z, l]) => `${l} in ${z}`),
+    t.stage_mood === null
+      ? null
+      : `stage: ${(MOOD_WORDS[t.stage_mood] ?? t.stage_mood).toLowerCase()}`,
+    t.palette === null ? null : "own palette",
+    t.sound === null ? null : t.sound ? "sound on" : "sound off",
+    t.quiet ? "quiet mode" : null,
+    t.hero_off.length === 0 ? null : `no ${t.hero_off.join(", ").replace(/_/g, " ")}`,
+  ].filter((p) => p !== null);
+  return parts.length === 0 ? "Keeps the look as it is" : parts.join(" · ");
+}

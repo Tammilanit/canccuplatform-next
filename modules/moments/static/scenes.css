@@ -119,7 +119,7 @@
 :where(.lanstage-page) a.moments-scene-row__main {
   color: inherit;
 }
-.moments-scene-row__main:hover .lanstage-list__title {
+a.moments-scene-row__main:hover .lanstage-list__title {
   text-decoration: underline;
 }
 .moments-scene-row__main .lanstage-list__meta {

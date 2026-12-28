@@ -12,7 +12,9 @@ const form = { form: true };
 run("the Scenes page", () => {
   let pool: pg.Pool | undefined;
   let w: AppWorld;
+  let agendaDown = false;
   beforeEach(async () => {
+    agendaDown = false;
     if (pool !== undefined) {
       await w.app.close();
       await pool.end();
@@ -20,11 +22,13 @@ run("the Scenes page", () => {
     pool = await freshDatabase();
     w = await appWorld(pool, {
       kinds: () =>
-        Promise.resolve([
-          { key: "tournament", name: "Tournament" },
-          { key: "ceremony", name: "Ceremony" },
-          { key: "doors", name: "Doors" },
-        ]),
+        agendaDown
+          ? Promise.reject(new Error("the agenda does not answer"))
+          : Promise.resolve([
+              { key: "tournament", name: "Tournament" },
+              { key: "ceremony", name: "Prize ceremony" },
+              { key: "doors", name: "Doors" },
+            ]),
       agenda: () =>
         Promise.resolve({
           agenda_version: 1,
@@ -61,10 +65,21 @@ run("the Scenes page", () => {
       page.body.indexOf(`>${n}<`),
     );
     expect(order.every((at, i) => at > 0 && (i === 0 || at > (order[i - 1] ?? 0)))).toBe(true);
-    expect(page.body).toContain("Tournament or Ceremony is on, or the crew button");
+    // The list names the kinds by the event's names with no editor open, too.
+    expect(page.body).toContain("Tournament or Prize ceremony is on, or the crew button");
     expect(page.body).toContain("Always, when nothing above fits");
     for (const writing of ["Reset to default", "Peak now", "+ New", "Save scene", "▲"])
       expect(page.body).not.toContain(writing);
+    // A reader gets no link to an editor that never opens; the row says what the scene changes.
+    expect(page.body).not.toContain("scenes?edit=");
+    expect(page.body).toContain("a step livelier · stage: peak");
+  });
+
+  it("keeps the kinds' stored words in the list when the agenda does not answer", async () => {
+    agendaDown = true;
+    const page = await w.call("reader", "GET", "/scenes");
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain("Tournament or Ceremony is on, or the crew button");
   });
 
   it("opens New, adds and removes a reason without saving, then saves it above the catch-all", async () => {
@@ -160,7 +175,7 @@ run("the Scenes page", () => {
     });
     const page = await w.call("admin", "GET", "/scenes?edit=late-peak");
     expect(page.body).toContain("moments-scene-row--chosen");
-    expect(page.body).toContain("Between 22:00 and 03:00, or Ceremony or Tournament start");
+    expect(page.body).toContain("Between 22:00 and 03:00, or Prize ceremony or Tournament start");
   });
 
   // #1709 review: a draft round trip keeps the revision the form was opened at, so a stale draft

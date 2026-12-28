@@ -102,14 +102,12 @@ export function scenePages(pages: FastifyInstance, deps: AppDeps): void {
     const writable = has(request, SETTINGS) && ctx.status !== "archived";
     const stored = state.list.scenes.find((s) => s.key === q.edit) ?? null;
     const edit = !writable ? null : (draft?.scene ?? (q.new === "1" ? blankScene() : stored));
-    // The pickers' reads only when the editor is open; each answers null when its module is down.
-    const [kinds, layouts] =
-      edit === null
-        ? [null, null]
-        : await Promise.all([
-            deps.kinds?.(ctx.tenant_id).catch(() => null) ?? Promise.resolve(null),
-            deps.screen.layouts(ctx.tenant_id),
-          ]);
+    // The list names the kinds too, so they are read for every view; the layouts only for the
+    // editor. Each answers null when its module is down, and the page keeps the stored words.
+    const [kinds, layouts] = await Promise.all([
+      deps.kinds?.(ctx.tenant_id).catch(() => null) ?? Promise.resolve(null),
+      edit === null ? Promise.resolve(null) : deps.screen.layouts(ctx.tenant_id),
+    ]);
     return page(request, reply, deps, {
       title: "Scenes",
       tab: "scenes",

@@ -42,10 +42,11 @@ export function layoutThumb(l: LayoutChoice): Html {
   </svg>`;
 }
 
-const gone = (id: string): LayoutChoice => ({
+/** A stored layout Screen did not list; only when Screen answered is it known to be gone. */
+const unlisted = (id: string, answered: boolean): LayoutChoice => ({
   ...ZONE_OWN,
   id,
-  name: `${id.replaceAll("_", " ")} (no longer in the theme)`,
+  name: `${id.replaceAll("_", " ")}${answered ? " (no longer in the theme)" : ""}`,
   areas: [{ column: 1, row: 1, columns: 3, rows: 2 }],
 });
 
@@ -64,7 +65,9 @@ export function layoutPicker(
   const options = [
     ZONE_OWN,
     ...known,
-    ...(stored === "" || known.some((l) => l.id === stored) ? [] : [gone(stored)]),
+    ...(stored === "" || known.some((l) => l.id === stored)
+      ? []
+      : [unlisted(stored, layouts !== null)]),
   ];
   const picked = options.find((l) => l.id === stored) ?? ZONE_OWN;
   const face = (l: LayoutChoice) =>

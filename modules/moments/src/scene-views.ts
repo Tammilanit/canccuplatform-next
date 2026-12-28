@@ -13,7 +13,7 @@ import { PREFIX, formKey } from "./page-kit.js";
 import type { ZoneName } from "./page-kit.js";
 import type { DayBands } from "./scene-eval.js";
 import { editorView } from "./scene-editor.js";
-import { kindWords, whenWords } from "./scene-words.js";
+import { kindWords, thenWords, whenWords } from "./scene-words.js";
 import { crewMinutes } from "./scenes.js";
 import type { Scene } from "./scenes.js";
 
@@ -195,6 +195,13 @@ function listView(o: PageInput): Html {
     </form>`;
   const rows = o.scenes.map((s, i) => {
     const chosen = o.edit !== null && !o.editNew && o.edit.key === s.key;
+    const main = html`<span class="lanstage-list__main">
+      <span class="lanstage-list__title"
+        >${s.name}${on.has(s.key) ? html` <span class="lanstage-badge lanstage-badge--ok">On now</span>` : ""}</span
+      >
+      <span class="lanstage-list__meta">${whenWords(s, kindName)}</span>
+      ${o.canWrite ? "" : html`<span class="lanstage-list__meta">${thenWords(s)}</span>`}
+    </span>`;
     return html`<li
       class="lanstage-list__row moments-scene-row${chosen ? " moments-scene-row--chosen" : ""}"
       id="scene-${s.key}"
@@ -207,18 +214,18 @@ function listView(o: PageInput): Html {
             </div>`
           : ""
       }
-      <a
-        class="moments-scene-row__main"
-        ${attrs({ href: `${PREFIX}scenes?edit=${encodeURIComponent(s.key)}`, "aria-current": chosen ? "true" : undefined })}
-      >
-        <span class="lanstage-list__main">
-          <span class="lanstage-list__title"
-            >${s.name}${on.has(s.key) ? html` <span class="lanstage-badge lanstage-badge--ok">On now</span>` : ""}</span
-          >
-          <span class="lanstage-list__meta">${whenWords(s, kindName)}</span>
-        </span>
-        ${o.canWrite ? html`<span class="moments-scene-row__go" aria-hidden="true">›</span>` : ""}
-      </a>
+      ${
+        o.canWrite
+          ? html`<a
+              class="moments-scene-row__main"
+              ${attrs({ href: `${PREFIX}scenes?edit=${encodeURIComponent(s.key)}`, "aria-current": chosen ? "true" : undefined })}
+            >
+              ${main}
+              <span class="moments-scene-row__go" aria-hidden="true">›</span>
+            </a>`
+          : // A reader has no editor to open: the row says what the scene changes instead.
+            html`<div class="moments-scene-row__main">${main}</div>`
+      }
     </li>`;
   });
   const reset = o.canWrite

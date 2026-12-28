@@ -11,6 +11,7 @@ import { moreWords, whenWords } from "../src/scene-words.js";
 import { pickScene } from "../src/scene-eval.js";
 import { PRESETS } from "../src/scenes.js";
 import type { Scene } from "../src/scenes.js";
+import type { LayoutChoice } from "../src/cues/screen.js";
 
 const [QUIET, WIND, , PEAK, DAYTIME] = PRESETS as [Scene, Scene, Scene, Scene, Scene];
 const NAMES: Record<string, string> = { main: "Main hall", entrance: "Entrance" };
@@ -27,7 +28,29 @@ const at = (zone: string, scene: string | null, since = "2026-12-28T14:47:00Z"):
   since,
   why: "always",
 });
-const draw = (o: { edit?: Scene | null; now?: ZoneSceneView[]; scenes?: readonly Scene[] }) =>
+const LAYOUTS: LayoutChoice[] = [
+  {
+    id: "pulse",
+    name: "One big",
+    aspect: "16:9",
+    grid: { columns: 2, rows: 1 },
+    areas: [{ column: 1, row: 1, columns: 1, rows: 1 }],
+  },
+  {
+    id: "neon_wall",
+    name: "Neon wall",
+    aspect: "16:9",
+    grid: { columns: 1, rows: 1 },
+    areas: [{ column: 1, row: 1, columns: 1, rows: 1 }],
+  },
+];
+const draw = (o: {
+  edit?: Scene | null;
+  now?: ZoneSceneView[];
+  scenes?: readonly Scene[];
+  layouts?: LayoutChoice[] | null;
+  canWrite?: boolean;
+}) =>
   String(
     scenesPageView({
       scenes: o.scenes ?? PRESETS,
@@ -38,27 +61,12 @@ const draw = (o: { edit?: Scene | null; now?: ZoneSceneView[]; scenes?: readonly
       days: [{ date: "2026-12-28", bands: [{ from: "00:00", to: "24:00", scene: "daytime" }] }],
       chartZone: "main",
       edit: o.edit ?? null,
-      canWrite: true,
+      canWrite: o.canWrite ?? true,
       canTake: true,
       timeZone: "UTC",
       zoneName: (z) => NAMES[z] ?? z,
       kinds: KINDS,
-      layouts: [
-        {
-          id: "pulse",
-          name: "One big",
-          aspect: "16:9",
-          grid: { columns: 2, rows: 1 },
-          areas: [{ column: 1, row: 1, columns: 1, rows: 1 }],
-        },
-        {
-          id: "neon_wall",
-          name: "Neon wall",
-          aspect: "16:9",
-          grid: { columns: 1, rows: 1 },
-          areas: [{ column: 1, row: 1, columns: 1, rows: 1 }],
-        },
-      ],
+      layouts: o.layouts === undefined ? LAYOUTS : o.layouts,
     }),
   );
 const text = (page: string) => page.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -84,6 +92,21 @@ describe("the top card", () => {
 });
 
 describe("the list", () => {
+  it("gives a reader no editor link, and says in each row what the scene changes", () => {
+    const page = draw({ canWrite: false });
+    expect(page).not.toContain("scenes?edit=");
+    expect(page).not.toContain("moments-scene-row__go");
+    expect(text(page)).toContain("Peak");
+    expect(text(page)).toContain("a step livelier · stage: peak");
+    expect(text(page)).toContain("stage: quiet hours · quiet mode");
+  });
+
+  it("keeps the editor link without the changes line for an organiser", () => {
+    const page = draw({});
+    expect(page).toContain("scenes?edit=peak");
+    expect(text(page)).not.toContain("a step livelier · stage: peak");
+  });
+
   it("takes the width with none chosen, says which is on, and offers New", () => {
     const page = draw({});
     expect(page).not.toContain("moments-scenes-page--editing");
@@ -225,6 +248,35 @@ describe("zones and layouts", () => {
     ).toMatch(/^[^A-Za-z]*As the zone has it One big Neon wall/);
     expect(entrance).toMatch(/name="layout_entrance"\s+value="neon_wall"\s+checked/);
     expect(entrance).toContain("<rect");
+  });
+
+  // #1709 review: Screen lists Living first, as Studio's zone editor does, so a scene on Living
+  // reads under Studio's name and is not called gone.
+  it("names a scene's Living as Studio does, not as gone from the theme", () => {
+    const living: LayoutChoice = { ...(LAYOUTS[0] as LayoutChoice), id: "living", name: "Living" };
+    const page = draw({
+      edit: { ...PEAK, then: { ...PEAK.then, layouts: { main: "living" } } },
+      layouts: [living, ...LAYOUTS],
+    });
+    const main = page.slice(
+      page.indexOf("Layout in Main hall"),
+      page.indexOf("Layout in Entrance"),
+    );
+    expect(main).toMatch(/name="layout_main"\s+value="living"\s+checked/);
+    const face = main.slice(main.indexOf("data-pick-face"), main.indexOf("</summary>"));
+    expect(text(face)).toContain("Living");
+    expect(page).not.toContain("no longer in the theme");
+  });
+
+  it("shows a stored layout by its id, not as gone, when the screens do not answer", () => {
+    const page = draw({
+      edit: { ...PEAK, then: { ...PEAK.then, layouts: { main: "neon_wall" } } },
+      layouts: null,
+    });
+    expect(page).toMatch(/name="layout_main"\s+value="neon_wall"\s+checked\s*\/>/);
+    expect(text(page)).toContain("neon wall");
+    expect(page).not.toContain("no longer in the theme");
+    expect(text(page)).toContain("The screens do not answer just now");
   });
 });
 
