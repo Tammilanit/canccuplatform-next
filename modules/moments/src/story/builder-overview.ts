@@ -21,7 +21,7 @@ import {
   toggle,
 } from "./builder-fields.js";
 import type { ZoneName } from "../page-kit.js";
-import { capital, eventWords } from "./words.js";
+import { capital, eventWords, triggerChip } from "./words.js";
 
 const TRIGGER_NAMES: Record<(typeof ADD_TRIGGERS)[number], string> = {
   item: "A run-of-show item",
@@ -31,31 +31,6 @@ const TRIGGER_NAMES: Record<(typeof ADD_TRIGGERS)[number], string> = {
   scene: "A zone's scene changes",
   milestone: "A count reaches a mark",
 };
-
-/** A trigger in a few words, for its chip; the full sentence is the chip's title. */
-export function triggerChip(t: Trigger): string {
-  switch (t.kind) {
-    case "item": {
-      const when = t.anchor === "start" ? "starts" : "ends";
-      if (t.item_id !== null) return `The item ${t.item_id} ${when}`;
-      return t.kinds.length === 0 ? `Any item ${when}` : `A ${t.kinds.join(" or ")} item ${when}`;
-    }
-    case "domain":
-      return `${capital(eventWords(t.type))}${t.final_only ? " · a final" : ""}`;
-    case "clock":
-      if (t.mode === "every")
-        return `Every ${String(t.every_minutes)} min, ${t.from ?? ""}–${t.until ?? ""}`;
-      if (t.mode === "daily") return `Every day at ${t.at ?? ""}`;
-      if (t.mode === "once") return t.at === null ? "Once (set a time)" : `Once at ${t.at}`;
-      return t.mode === "event_start" ? "The event starts" : "The event ends";
-    case "take":
-      return "By hand, from On air";
-    case "scene":
-      return `A zone ${t.change} ${t.scene_key}`;
-    case "milestone":
-      return t.at === null ? `${t.count}: a new peak` : `${t.count} reach ${String(t.at)}`;
-  }
-}
 
 function triggerFields(t: Trigger, i: number): Html {
   const p = (k: string) => `t${String(i)}_${k}`;

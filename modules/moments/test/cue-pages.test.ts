@@ -100,7 +100,9 @@ run("the sound desk", () => {
     expect(words).not.toContain("announce.urgent");
     expect(words).not.toContain("tournament.start");
     const own = await w.call("admin", "GET", "/cues/edit/announce.urgent");
-    expect(own.body).toContain('<p class="moments-sub">announce.urgent</p>');
+    // The editor names the cue in its title; its code shows nowhere (#1697).
+    expect(text(own.body)).toContain("Urgent announcement");
+    expect(text(own.body)).not.toContain("announce.urgent");
     expect(words).toContain("Urgent level 100 % · interrupts");
     expect(words).toContain("Something new level 80 % · silent at calm");
     expect(words).toContain("Ripple, pop · holds 120 s");
@@ -173,24 +175,27 @@ run("the sound desk", () => {
     );
   });
 
-  it("writes the log in words, the reason code second, and filters it", async () => {
+  it("writes the log in words, no codes, and filters it, a search finding a code too", async () => {
     await spotlight();
     const page = await w.call("admin", "GET", "/cues/log");
     const words = logText(page.body);
-    expect(words).toContain("Announcement announce.attention");
+    // The cue by its name and the reason as a sentence; neither code (#1697).
+    expect(words).toContain("Announcement");
+    expect(words).not.toContain("announce.attention");
     expect(words).toMatch(/Played (Chime|Happy beep)/);
     expect(words).toContain("Missed The sound screen's audio is locked");
-    expect(words).toContain("audio_locked");
+    expect(words).not.toContain("audio_locked");
     // #782 B0: each outcome chip says what it means.
     expect(pageProblems(page.body)).toEqual([]);
     expect(page.body).toContain("Its time passed before it could play. The reason says why.");
+    const locked = "The sound screen's audio is locked";
     const missed = logText((await w.call("admin", "GET", "/cues/log?outcome=missed")).body);
-    expect(missed).toContain("audio_locked");
+    expect(missed).toContain(locked);
     expect(missed).not.toMatch(/Played (Chime|Happy beep)/);
     const main = logText((await w.call("admin", "GET", "/cues/log?zone=main")).body);
-    expect(main).not.toContain("audio_locked");
+    expect(main).not.toContain(locked);
     const found = logText((await w.call("admin", "GET", "/cues/log?q=audio_locked")).body);
-    expect(found).toContain("audio_locked");
+    expect(found).toContain(locked);
     expect(found).not.toMatch(/Played (Chime|Happy beep)/);
   });
 

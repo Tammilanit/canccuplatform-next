@@ -144,20 +144,21 @@ export function packCard(o: { cue: Cue | null; title: (id: string) => string }):
     </section>`;
   const seed = BUILTIN_CUES.find((b) => b.name === c.name);
   const changes = seed === undefined ? [] : changesFromSeed(c, seed, o.title);
+  // An unchanged cue says so in a plain note, not a panel around one line (#1697).
+  if (changes.length === 0)
+    return html`<p class="lanstage-small lanstage-muted moments-packnote">
+      Same as the default pack.
+    </p>`;
   return html`<section class="lanstage-card">
     <h2 class="lanstage-card__title">From the default pack</h2>
-    ${
-      changes.length === 0
-        ? html`<p class="lanstage-small lanstage-muted">Same as the default pack.</p>`
-        : html`<p class="lanstage-small">Changed here: ${changes.join(", ")}.</p>
-            <button${attrs({
-              class: "lanstage-button lanstage-button--ghost lanstage-danger-link",
-              type: "submit",
-              form: RESET_FORM,
-              ...undoAttrs(`"${cueTitle(c.name)}" reset to default`),
-            })}>
-              Reset to default
-            </button>`
-    }
+    <p class="lanstage-small">Changed here: ${changes.join(", ")}.</p>
+    <button${attrs({
+      class: "lanstage-button lanstage-button--ghost lanstage-danger-link",
+      type: "submit",
+      form: RESET_FORM,
+      ...undoAttrs(`"${cueTitle(c.name)}" reset to default`),
+    })}>
+      Reset to default
+    </button>
   </section>`;
 }

@@ -35,7 +35,11 @@ const said = (h: unknown) =>
     .replace(/&#39;/g, "'")
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ");
-const copy = (s: Story) => JSON.parse(JSON.stringify(s)) as Story;
+/** A preset as a fresh copy; a missing key fails the test. */
+const copy = (s: Story | undefined): Story => {
+  if (s === undefined) throw new Error("no such preset");
+  return JSON.parse(JSON.stringify(s)) as Story;
+};
 
 const rule = (id: string, on: string[]): RuleView => ({
   rule_id: id,
@@ -92,7 +96,10 @@ describe("the Moments pages in plain words (#1697)", () => {
     expect(roundsShort(called)).toContain("until a match starts");
     expect(roundsShort(called)).not.toContain("tournament.");
     const champion = copy(presetOf("champion"));
-    expect(champion.triggers.map(triggerShort)).toEqual(["A match ends · a final", "By hand, from On air"]);
+    expect(champion.triggers.map(triggerShort)).toEqual([
+      "A match ends · a final",
+      "By hand, from On air",
+    ]);
   });
 
   it("names the builder's cues, and puts a plain label on each placeholder chip", () => {

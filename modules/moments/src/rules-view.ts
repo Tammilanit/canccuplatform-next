@@ -11,6 +11,7 @@ import { cueTitle } from "./cues/names.js";
 import { PREFIX } from "./page-kit.js";
 import type { ZoneName } from "./page-kit.js";
 import type { RuleView } from "./rules.js";
+import { eventWords } from "./story/words.js";
 import { PIZZA_LATE } from "./times.js";
 import { CLASS_NAMES } from "./views.js";
 
@@ -34,11 +35,20 @@ export function secondsText(n: number): string {
   return s === 0 ? `${String(m)} min` : `${String(m)} min ${String(s)} s`;
 }
 
-/** An event name breaks only after a dot, never inside a word (O5). */
-const eventName = (type: string): Html =>
-  html`<code class="moments-event"
-    >${type.split(".").map((part, i, all) => (i < all.length - 1 ? html`${part}.<wbr />` : part))}</code
-  >`;
+/**
+ * When each built-in rule fires, in the organiser's words (#1697): the events it listens to are
+ * the platform's, never shown. A rule not listed reads its events in words.
+ */
+const WHEN: Record<string, string> = {
+  match_called: "When a match is called",
+  standings: "When the standings change",
+  finals_result: "When a final ends",
+  pizza:
+    "When a food order opens, is about to close, is placed or changes, and when the food arrives",
+  hot_game: "When a game surges",
+};
+const whenText = (r: RuleView): string =>
+  WHEN[r.rule_id] ?? `When ${r.on.map(eventWords).join(" or ")}`;
 
 function chips(
   name: string,
@@ -118,9 +128,7 @@ function ruleRow(r: RuleView, o: RulesOptions): Html {
         />
         <label class="lanstage-field__label" for="on-${id}">${id.replaceAll("_", " ")}</label>
       </div>
-      <p class="lanstage-small lanstage-muted">
-        On ${r.on.map((t, i) => html`${i === 0 ? "" : ", "}${eventName(t)}`)}
-      </p>
+      <p class="lanstage-small lanstage-muted">${whenText(r)}</p>
     </div>
     <label class="moments-rule__class lanstage-small"
       >As
@@ -169,8 +177,8 @@ export function rulesView(rules: RuleView[], o: RulesOptions): Html {
   return html`<section class="lanstage-card moments-rules">
     <h2 class="lanstage-card__title">Built-in rules</h2>
     <p class="lanstage-small lanstage-muted">
-      What fires by itself when the tournament, pizza and games modules report. Each rule's cue is
-      set up on the Cues tab: its picture and its sound.
+      What fires by itself when Tournament, Food and Games report. Each rule's cue is set up on the
+      Cues tab: its picture and its sound.
     </p>
     ${rules.map((r) => ruleRow(r, o))}
   </section>`;

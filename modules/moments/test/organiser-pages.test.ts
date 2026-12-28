@@ -87,8 +87,9 @@ describe.skipIf(!DATABASE_URL)("the organiser pages", () => {
       /type="range"\s+name="ttl_seconds"\s+min="5"\s+max="600"\s+step="5"\s+value="120"/,
     );
     expect(form).toContain("2 min");
-    // An event name breaks only after a dot, never inside a word.
-    expect(form).toContain("tournament.<wbr />leaderboard.<wbr />changed");
+    // When it fires, in words, never the event's name (#1697).
+    expect(form).toContain("When the standings change");
+    expect(form).not.toContain("tournament.leaderboard");
     expect(form).toMatch(/<select class="lanstage-input" name="cue"/);
     expect(form).toContain('<option value="">No cue</option>');
     const saved = await post(w, "admin", "/rules/standings", [

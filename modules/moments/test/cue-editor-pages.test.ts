@@ -68,8 +68,12 @@ run("the cue editor", () => {
     expect(page.statusCode).toBe(200);
     const words = text(page.body);
     expect(words).toContain("Tournament starts");
-    expect(words).toContain("tournament.start");
-    for (const card of ["Sound", "Picture", "Try it", "From the default pack"])
+    expect(words).not.toContain("tournament.start");
+    // An unchanged cue says so in a plain note, not a panel (#1697).
+    expect(flat(page.body)).toMatch(
+      /<p class="lanstage-small lanstage-muted moments-packnote"> ?Same as the default pack\. ?<\/p>/,
+    );
+    for (const card of ["Sound", "Picture", "Try it"])
       expect(flat(page.body)).toMatch(
         new RegExp(`<h2 class="lanstage-card__title"> ?${card} ?</h2>`),
       );
@@ -265,7 +269,9 @@ run("the cue editor", () => {
     expect(words).toContain("Raffle draw event's own");
     expect(words).not.toContain("raffle.draw");
     const own = text((await w.call("admin", "GET", "/cues/edit/raffle.draw")).body);
-    expect(own).toContain("raffle.draw");
+    // The cue's own page names it too, never by its code (#1697).
+    expect(own).toContain("Raffle draw");
+    expect(own).not.toContain("raffle.draw");
     expect(own).toContain("The event's own");
     expect(own).toContain("Remove this cue");
     expect((await add("Bad Name")).headers.location).toMatch(/^\/moments\/cues\/new\?error=/);
