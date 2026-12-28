@@ -134,10 +134,10 @@ test("each failed shard is named on its module's line, and the run fails; a clea
   assert.equal(run.status, 1, run.stderr);
   assert.match(run.stdout, /^FAIL screen \(screens, screen-studio\): see shots-local\/screens\/log\.txt, shots-local\/studio\/log\.txt$/m);
   f = fakeRoot({ failing: ["screen-studio"] });
-  run = f.run(["screen", "moments"]);
+  run = f.run(["screen", "agenda"]);
   assert.equal(run.status, 1, run.stderr);
   assert.match(run.stdout, /^FAIL screen \(screens, screen-studio\): see shots-local\/studio\/log\.txt$/m);
-  assert.match(run.stdout, /^ok {3}moments \(moments\)$/m);
+  assert.match(run.stdout, /^ok {3}agenda \(agenda\)$/m);
   f = fakeRoot();
   run = f.run(["screen"]);
   assert.equal(run.status, 0, run.stderr);
