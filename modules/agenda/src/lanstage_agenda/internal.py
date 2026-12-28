@@ -40,6 +40,22 @@ async def all_items(request: Request) -> Response:
     return JSONResponse({"agenda_version": state["agenda_version"], "items": items})
 
 
+async def all_kinds(request: Request) -> Response:
+    """The event's kinds as `GET /api/agenda/kinds` answers them, so a module names a kind to
+    people by its name (Moments' Scenes editor, #1705)."""
+    tenant_id = await known_event(request)
+    with tenant_scope(tenant_id):
+        async with deps(request).db.tenant() as conn:
+            state = await store.state(conn)
+            kinds = await store.kinds(conn)
+    return JSONResponse(
+        {
+            "kinds_version": state["kinds_version"],
+            "kinds": [model.kind_json(row) for row in kinds.values()],
+        }
+    )
+
+
 NOW_READERS = frozenset({"screen", "bot"})
 """The event's screens and its Discord board (#852): what the hall and the server show agree."""
 
@@ -62,5 +78,6 @@ async def screen_now(request: Request) -> Response:
 
 ROUTES = [
     Route("/internal/agenda/items", all_items, methods=["GET"]),
+    Route("/internal/agenda/kinds", all_kinds, methods=["GET"]),
     Route("/internal/agenda/now", screen_now, methods=["GET"]),
 ]

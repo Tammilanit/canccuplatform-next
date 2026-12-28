@@ -471,6 +471,37 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
           description: "`not_found`: no such event."
+  /internal/agenda/kinds:
+    get:
+      tags: [internal]
+      operationId: listKindsInternal
+      summary: The event's kinds, for a module
+      description: |
+        The same answer as `GET /api/agenda/kinds`, for a module that names the event's kinds to people (Moments'
+        Scenes editor picks a run-of-show condition's kinds by name, #1705). No session: the kit's service identity
+        (`x-lanstage-service`, contracts/README.md, Conventions). Internal network only.
+      security:
+        - {}
+      parameters:
+        - name: tenant_id
+          in: query
+          required: true
+          description: The tenant the calling module serves, set by its kit, never from a client's input.
+          schema:
+            type: string
+            pattern: "^[a-z][a-z0-9-]{1,30}[a-z0-9]$"
+      responses:
+        "200":
+          description: The event's kinds.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KindList"
+        "401":
+          $ref: "#/components/responses/ServiceUnauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+          description: "`not_found`: no such event."
   /internal/agenda/now:
     get:
       tags: [internal]

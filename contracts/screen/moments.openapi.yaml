@@ -72,6 +72,70 @@
         $ref: "../screen.openapi.yaml#/components/responses/Unauthorized"
       "404":
         $ref: "../screen.openapi.yaml#/components/responses/NotFound"
+/internal/screen/layouts:
+  get:
+    tags: [internal]
+    operationId: layoutsInternal
+    summary: The layouts Studio offers, for Moments' Scenes editor
+    description: The kit's service identity; the event in `tenant_id` (contracts/screen.md, For Moments; #1705).
+    security:
+      - {}
+    parameters:
+      - name: tenant_id
+        in: query
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: The built-ins (a theme layout of the same id in their place), then the theme's own, in Studio's order.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [layouts]
+              properties:
+                layouts:
+                  type: array
+                  items:
+                    type: object
+                    required: [id, name, aspect, grid, areas]
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                        description: The name Studio shows ("One big" for `pulse`).
+                      aspect:
+                        type: string
+                        examples: ["16:9"]
+                      grid:
+                        type: object
+                        required: [columns, rows]
+                        properties:
+                          columns:
+                            type: integer
+                          rows:
+                            type: integer
+                      areas:
+                        type: array
+                        description: Each region's place on the grid, for a small picture.
+                        items:
+                          type: object
+                          required: [column, row, columns, rows]
+                          properties:
+                            column:
+                              type: integer
+                            row:
+                              type: integer
+                            columns:
+                              type: integer
+                            rows:
+                              type: integer
+      "401":
+        $ref: "../screen.openapi.yaml#/components/responses/Unauthorized"
+      "404":
+        $ref: "../screen.openapi.yaml#/components/responses/NotFound"
 /internal/screen/food-hold:
   get:
     tags: [internal]
