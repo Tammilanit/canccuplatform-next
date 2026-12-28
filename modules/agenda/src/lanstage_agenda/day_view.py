@@ -84,8 +84,21 @@ def span(minutes: int) -> str:
     return f"{hours} h {rest} min" if rest else f"{hours} h"
 
 
+def named(rows: list[Any], zones: list[tuple[str, str]] | None) -> list[Any]:
+    """The rows, each with its zone's name as the item form picks it (#1707), where Screen named
+    the zones: the list then says "Main hall", not the key."""
+    names = dict(zones or [])
+    if not names:
+        return rows
+    return [{**dict(r), "zone_name": names.get(r["zone"])} if r["zone"] else r for r in rows]
+
+
 def _where(row: Any) -> str:
-    return " · ".join(v for v in (row["location"], row["zone"] and f"zone {row['zone']}") if v)
+    zone = row["zone"] and (row.get("zone_name") or f"zone {row['zone']}")
+    # A zone named as its place says it once: "Main hall", not "Main hall · Main hall".
+    if zone and row["location"] and zone.casefold() == row["location"].casefold():
+        zone = None
+    return " · ".join(v for v in (row["location"], zone) if v)
 
 
 def _delay(row: Any, here: str, grid: bool = False) -> str:

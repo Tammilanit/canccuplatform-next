@@ -45,8 +45,9 @@ SCRIPT = f'<script src="{BASE}/static/live.js" defer></script>'
 ZONE_COOKIE = "lanstage_zone"
 ZONE = re.compile(r"[a-z0-9_-]{2,32}")
 """The zone key's form (contracts/screen.md, Zones); anything else is no place."""
-AGENDA_ZONE = re.compile(r"[a-z0-9_]{1,32}")
-"""The zone keys the agenda takes (contracts/agenda.md); it answers others with a 400."""
+AGENDA_ZONE = re.compile(r"[a-z0-9_][a-z0-9_-]{0,31}")
+"""The zone keys the agenda takes (contracts/agenda.md), every key Screen allows since #1707; it
+answers others with a 400."""
 KEEP_ZONE = 30 * 24 * 3600
 
 
@@ -112,8 +113,8 @@ async def _seen(
     # The screen first: it names the place, whose items the agenda then gives.
     screen = await src.screen_now(host, cookie, ip, zone) if src and on("screen") else None
     place = screen["zone"].get("key") if screen else zone
-    # A Screen zone key may hold a hyphen, the agenda's not: such a place reads the whole event's
-    # now and next rather than the agenda's 400 and no Now or Next at all.
+    # A place the agenda would answer with a 400 reads the whole event's now and next instead of
+    # no Now or Next at all.
     agenda_zone = place if isinstance(place, str) and AGENDA_ZONE.fullmatch(place) else None
     mine = member and session is not None and cookie is not None
     user = session.user_id if session is not None else ""
