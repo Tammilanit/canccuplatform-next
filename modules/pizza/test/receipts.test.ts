@@ -89,6 +89,8 @@ describe.skipIf(!DATABASE_URL)("receipts", () => {
   });
 
   it("refuses a PNG declaring more pixels than the cap (400 image_invalid), without decoding it", async () => {
+    // Called in, so the sender's checks pass and the photo is what is refused (#1696).
+    await place();
     const bomb = await sharp(Buffer.alloc(15000 * 15000), {
       raw: { width: 15000, height: 15000, channels: 1 },
     })

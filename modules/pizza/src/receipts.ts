@@ -6,10 +6,11 @@
  */
 import { mkdir, rm, stat, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import type { FastifyInstance } from "fastify";
-import { KitError, tenantFile } from "@lanstage/kit";
-import type { SqlClient } from "@lanstage/kit";
-import { notFound, ok, tenantOf, whoIs, write } from "./http.js";
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { KitError, NotSignedIn, tenantFile } from "@lanstage/kit";
+import type { Caller } from "./policy.js";
+import type { SqlClient, TenantContext } from "@lanstage/kit";
+import { eventArchived, notFound, ok, tenantOf, whoIs, write } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { Conflict, cannot } from "./conflicts.js";
 import { newId } from "./ids.js";
@@ -130,7 +131,10 @@ export async function readReceipt(deps: AppDeps, file: string): Promise<Buffer |
 
 export function receiptRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.post<{ Params: { id: string } }>("/api/pizza/orders/:id/receipts", async (request, reply) => {
-    // Re-encoded before the order's lock is taken: it is the slow part, and holds nobody up.
+    // The sender first (#1696): re-encoding is the slow part, so nobody who may not add a receipt
+    // gets the server to do it. Then re-encoded before the order's lock is taken, holding nobody
+    // up, and checked again under the lock, since the order may move on meanwhile.
+    await mayAdd(deps, request, request.params.id);
     const { photo, type: sent } = photoOf(request.body, request.headers["content-type"]);
     const { image: clean, type } = await cleanPhoto(photo, sent);
     // Offered to the event's bucket only once its row committed: a failed write's file is never
@@ -139,9 +143,7 @@ export function receiptRoutes(app: FastifyInstance, deps: AppDeps): void {
     const answered = await write(deps, request, reply, async (c, w) => {
       const order = await getOrder(c, request.params.id, true);
       if (order === null) throw notFound();
-      authorize("receipt.add", w.caller, facts(w.ctx, w.now, order));
-      if (order.state === "cancelled" || !CALLED_IN.includes(order.state))
-        throw cannot("total", order);
+      addable(order, w.caller, w.ctx, w.now);
       if ((await receiptsOf(c, order.id)).length >= MAX_RECEIPTS) {
         throw new Conflict("too_many_receipts", `An order keeps at most ${MAX_RECEIPTS} receipts.`);
       }
@@ -201,6 +203,26 @@ export function receiptRoutes(app: FastifyInstance, deps: AppDeps): void {
       .header("cache-control", "private, no-store")
       .header("x-content-type-options", "nosniff")
       .send(bytes);
+  });
+}
+
+/** Whether this caller may add a receipt to this order now; throws why not. */
+function addable(order: OrderRow, caller: Caller, ctx: TenantContext, now: Date): void {
+  authorize("receipt.add", caller, facts(ctx, now, order));
+  if (order.state === "cancelled" || !CALLED_IN.includes(order.state)) throw cannot("total", order);
+}
+
+/** The write's own checks, before the photo is read: a session, an open event, the right, the order. */
+async function mayAdd(deps: AppDeps, request: FastifyRequest, id: string): Promise<void> {
+  const ctx = tenantOf(request);
+  const { caller } = await whoIs(deps, request);
+  if (caller === null) throw new NotSignedIn("sign in first");
+  if (ctx.status === "archived") throw eventArchived();
+  const now = deps.now();
+  await deps.db.tenant(async (c) => {
+    const order = await getOrder(c, id);
+    if (order === null) throw notFound();
+    addable(order, caller, ctx, now);
   });
 }
 
