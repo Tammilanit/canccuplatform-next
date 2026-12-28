@@ -414,7 +414,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
       - name: npm audit of every package-lock.json, pip-audit of every Python project
@@ -533,7 +533,7 @@ jobs:
       LANSTAGE_DATABASE_URL: postgres://lanstage:lanstage-local-only@127.0.0.1:5432/lanstage_test
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
       - name: Postgres and Valkey
