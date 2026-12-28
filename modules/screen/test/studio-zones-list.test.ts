@@ -40,14 +40,14 @@ const ZONES = [
   zone({ key: "lounge", name: "Lounge", layout_id: "living" }),
 ];
 const DEVICES = [device("d1", "entrance"), device("d2", "main"), device("d3", "main")];
-const view = (rights?: string[]) =>
+const view = (rights?: string[], shapes = new Map([["lounge", "busy"]])) =>
   String(
     zonesView(c(rights), {
       zones: ZONES,
       devices: DEVICES,
       layouts: LAYOUTS,
       themeLayouts: new Set(["stage"]),
-      shapes: new Map([["lounge", "busy"]]),
+      shapes,
     }),
   );
 /** A zone's row: the link that names it, up to its end. */
@@ -84,6 +84,16 @@ describe("the zones list", () => {
     const lounge = rowOf(view(), "Lounge");
     expect(lounge).toContain("Living: Busy · 0 screens");
     expect(lounge.match(/<rect\s/g)).toHaveLength(busy.regions.length);
+  });
+
+  it.each([
+    ["pulse", "One big"],
+    ["dashboard", "Six boxes"],
+  ])("names a living zone at the %s shape and draws it", (id, name) => {
+    const layout = BUILT_IN_LAYOUTS.find((l) => l.id === id) as Layout;
+    const lounge = rowOf(view(undefined, new Map([["lounge", id]])), "Lounge");
+    expect(lounge).toContain(`Living: ${name} · 0 screens`);
+    expect(lounge.match(/<rect\s/g)).toHaveLength(layout.regions.length);
   });
 
   it("asks a new zone's name only, beside the list, and keeps the keys taken for the form", () => {

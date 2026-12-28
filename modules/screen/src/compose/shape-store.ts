@@ -4,6 +4,7 @@
  * so two containers composing the same zone at once store one shape and one T.
  */
 import type { SqlClient } from "@lanstage/kit";
+import { SHAPES, isShape } from "./layouts-living.js";
 import type { ShapeRow } from "./shape-step.js";
 
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
@@ -32,13 +33,19 @@ export async function readShape(
   } as ShapeRow;
 }
 
-/** Every zone's shape now, by key: rows of a zone made again under the same key are left out. */
+/**
+ * Every zone's shape now, as its landscape layout's id (the zones list draws that layout), by key:
+ * rows of a zone made again under the same key are left out. A shape is not a layout id: `big`
+ * plays `pulse` and `six` plays `dashboard`.
+ */
 export async function readShapes(c: SqlClient): Promise<Map<string, string>> {
   const { rows } = await c.query(
     `SELECT s.zone_key, s.shape FROM screen_zone_shapes s
        JOIN screen_zones z ON z.key = s.zone_key AND z.epoch = s.epoch`,
   );
-  return new Map(rows.map((r) => [r.zone_key as string, r.shape as string]));
+  const shapes = new Map<string, string>();
+  for (const r of rows) if (isShape(r.shape)) shapes.set(r.zone_key as string, SHAPES[r.shape].landscape); // prettier-ignore
+  return shapes;
 }
 
 export const sameRow = (a: ShapeRow, b: ShapeRow) => JSON.stringify(a) === JSON.stringify(b);
