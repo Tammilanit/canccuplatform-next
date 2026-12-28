@@ -16,6 +16,11 @@
   align-items: start;
   gap: 0.75rem 1.5rem;
 }
+/* The words take what the button leaves, so a phone keeps "Peak now" beside them (scenes-390). */
+.moments-scenes-top__head > :first-child {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
 .moments-scenes-top__head p {
   margin: 0.25rem 0 0;
 }
