@@ -49,7 +49,7 @@ export function tourneyPart(
   ];
   const id = `lanstage-studio-r-${regionId}-tourney`;
   return html`<fieldset
-    class="lanstage-fieldset"
+    class="lanstage-studio-wall"
     data-tourney-pin
     ${attrs({ hidden: first === undefined })}
   >

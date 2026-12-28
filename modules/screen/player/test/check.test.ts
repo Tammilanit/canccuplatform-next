@@ -12,7 +12,6 @@ const good: CheckInput = {
   device: { status: 200, code: null, body: screenState() },
   audio: { withoutTap: true, now: true },
   offline: { available: true, active: true },
-  bundle: "1.2.3",
 };
 
 const row = (input: Partial<CheckInput>, name: string) =>
@@ -44,7 +43,7 @@ describe("the kiosk check", () => {
     expect(row({ offsetMs: null }, "Clock")?.ok).toBe(false);
   });
 
-  it("says what to set while sound needs a tap, without the browser's flag (#1699)", async () => {
+  it("says what to set while sound needs a tap, without the browser's flag (#1699)", () => {
     const blocked = row({ audio: { withoutTap: false, now: false } }, "Sound");
     expect(blocked?.value).toBe(
       "plays only after a tap: set the kiosk's browser to play sound without a tap",
@@ -90,7 +89,7 @@ describe("the kiosk check", () => {
       ...[0, 401, 403, 409, 500].map((status) => ({ device: { ...NO_ANSWER, status } })),
     ];
     const said = inputs.flatMap((i) => checkRows({ ...good, ...i }).map((r) => r.value));
-    expect(said.filter((v) => /\/screen\/|--|docs\/|\.md\b|version|1\.2\.3/.test(v))).toEqual([]);
+    expect(said.filter((v) => /\/screen\/|--|docs\/|\.md\b|version/.test(v))).toEqual([]);
   });
 
   it("measures the clock against the state's time, else the Date header", async () => {
@@ -115,7 +114,6 @@ describe("the kiosk check", () => {
     await new CheckPage({
       fetch: api.fetch,
       root: document.body,
-      bundle: "1.2.3",
       viewport: () => good.viewport,
       offline: () => good.offline,
     }).start();
@@ -141,7 +139,6 @@ describe("the kiosk check", () => {
       await new CheckPage({
         fetch: api.fetch,
         root: document.body,
-        bundle: "1.2.3",
         viewport: () => good.viewport,
         offline: () => good.offline,
       }).start();
@@ -167,7 +164,6 @@ describe("the kiosk check", () => {
       await new CheckPage({
         fetch: api.fetch,
         root: document.body,
-        bundle: "1.2.3",
         viewport: () => good.viewport,
         offline: () => good.offline,
       }).start();

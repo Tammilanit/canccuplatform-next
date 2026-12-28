@@ -31,7 +31,9 @@ describe("the box panel's rows and groups", () => {
   it("draws each widget's settings as a subheading over a line, in the shared style", () => {
     const group = rule(".lanstage-studio-wall");
     expect(group).toContain("border: 0;");
-    expect(group).toContain("border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);");
+    expect(group).toContain(
+      "border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);",
+    );
     const c: ViewContext = {
       t: translator("en"),
       rights: new Set(),
@@ -39,11 +41,7 @@ describe("the box panel's rows and groups", () => {
       timeZone: "UTC",
       startUrl: null,
     };
-    const entries = [
-      { widget: "photo" },
-      { widget: "activity_graph" },
-      { widget: "leaderboard" },
-    ];
+    const entries = [{ widget: "photo" }, { widget: "activity_graph" }, { widget: "leaderboard" }];
     for (const html of [
       String(photoWallPart(c, "hero", entries)),
       String(graphPart(c, "hero", entries)),

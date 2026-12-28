@@ -117,6 +117,11 @@ export function liveView<Z extends ZoneSummary>(
     </section>`;
   });
   return zones.length === 0
-    ? emptyState({ icon: "monitor", title: t("live.empty_title"), text: t("live.empty_text") })
+    ? emptyState({
+        icon: "monitor",
+        title: t("live.empty_title"),
+        // Who cannot add a zone (an archived event's crew) is not sent to add one (#1699).
+        text: c.rights.has("screen.zones.write") ? t("live.empty_text") : t("zones.what"),
+      })
     : html`<div class="lanstage-grid lanstage-studio-grid">${cards}</div>`;
 }

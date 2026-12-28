@@ -286,7 +286,7 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
 
     it("says when nothing is scheduled, and when nothing changes within a day", async () => {
       const c = card(await at("at_day=2026-01-01&at=20:00"));
-      expect(regions(c)[0]).toBe("Hero: nothing scheduled, so it shows its idle view");
+      expect(regions(c)[0]).toBe("Hero: nothing scheduled, so it picks from the zone&#39;s pool");
       expect(c).toContain("Nothing changes for a day after this.");
     });
 
@@ -351,7 +351,7 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
         "/admin/screen/schedule?zone=all&at_zone=cafe&at_day=2026-01-01&at=10:00",
         "content",
       );
-      expect(regions(card(tight(cafe.body)))[0]).toBe("Hero: nothing scheduled, so it shows its idle view"); // prettier-ignore
+      expect(regions(card(tight(cafe.body)))[0]).toBe("Hero: nothing scheduled, so it picks from the zone&#39;s pool"); // prettier-ignore
     });
   });
 });

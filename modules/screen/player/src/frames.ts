@@ -199,17 +199,16 @@ export function offlineMark(sinceText: string): HTMLElement {
   return mark;
 }
 
-/** The `identify` command: which screen is this? (sheet 9: a panel over the dimmed Pulse) */
-export function identifyCard(device: string, zone: string | null, bundle: string): HTMLElement {
+/**
+ * The `identify` command: which screen is this? (sheet 9: a panel over the dimmed Pulse) Its name
+ * and zone; the player version is for the platform, not the crew (#1699).
+ */
+export function identifyCard(device: string, zone: string | null): HTMLElement {
   const card = el("div", "lanstage-identify");
   card.append(
     el("p", "lanstage-identify__kicker", say("frame.identify")),
     el("p", "lanstage-identify__name", device),
-    el(
-      "p",
-      "lanstage-identify__zone",
-      `${zone ?? say("frame.no_zone")} · ${say("frame.version", { version: bundle })}`,
-    ),
+    el("p", "lanstage-identify__zone", zone ?? say("frame.no_zone")),
     el("p", "lanstage-identify__left", ""),
   );
   return card;

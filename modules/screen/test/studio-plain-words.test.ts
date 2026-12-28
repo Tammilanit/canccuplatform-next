@@ -29,8 +29,12 @@ describe("Studio texts in plain words (#1672)", () => {
   // Kept here, not in the shared check: other modules' pages may say "assets" of their own.
   it("has none of Screen's own inner words in any message", () => {
     const t = translator("en");
-    const inner = /\brenderer\b|\bassets?\b|\bidle view\b|\bplaylist widget\b|\bgrid\b|\bplayer versions?\b/i;
-    const found = MESSAGE_KEYS.filter((key) => key !== "devices.bundles" && inner.test(t(key)));
+    const inner =
+      /\brenderer\b|\bassets?\b|\bidle view\b|\bplaylist widget\b|\bgrid\b|\bplayer versions?\b/i;
+    // The Devices page's mixed-version note is not one of #1699's rows; a placeholder is filled.
+    const found = MESSAGE_KEYS.filter(
+      (key) => !key.startsWith("devices.bundle") && inner.test(t(key).replace(/\{[a-z_]+\}/g, "…")),
+    );
     expect(found.map((key) => `${key}: ${t(key)}`)).toEqual([]);
   });
 

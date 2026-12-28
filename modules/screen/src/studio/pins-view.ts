@@ -2,6 +2,8 @@
  * The Pins page and the frozen banner (#265; plan #190 S9): what screens draw, what is pinned, by
  * whom and until when, and "Freeze for the event" (the API's freeze form with the event's end).
  * The banner sits on every Studio page while a pin has an end, for everyone who may read the pin.
+ * The player bundle is "the screen software", current or held since a time, never its version
+ * string, which is the platform's (#1699).
  */
 import { attrs, dayLabel, html, notice, timeLabel } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
@@ -67,11 +69,15 @@ export async function frozenBanner(
   </div>`;
 }
 
-function values(c: ViewContext, v: PinValues): [bundle: string, theme: string] {
+/** Since when the screen software is held: the pin's last change, which kept it. */
+const heldSince = (c: ViewContext, pin: PinRow): string =>
+  pin.changed_at === null
+    ? c.t("pins.software_kept")
+    : c.t("pins.software_held", { time: when(c, pin.changed_at.toISOString()) });
+
+function values(c: ViewContext, v: PinValues, held: string): [bundle: string, theme: string] {
   return [
-    v.bundle_version === null
-      ? c.t("pins.bundle_follows")
-      : c.t("pins.bundle_value", { version: v.bundle_version }),
+    v.bundle_version === null ? c.t("pins.bundle_follows") : held,
     v.theme_revision === null
       ? c.t("pins.theme_follows")
       : c.t("pins.theme_value", { revision: v.theme_revision }),
@@ -152,35 +158,43 @@ export function pinsView(
     now.theme_revision === 0
       ? t("pins.theme_none")
       : t("pins.theme_value", { revision: now.theme_revision });
-  const [bundle, pinnedTheme] = values(c, pin);
+  const since = heldSince(c, pin);
+  const [bundle, pinnedTheme] = values(c, pin, since);
   const after =
     pin.restores === null
       ? ""
       : html`<dt>${t("pins.afterwards")}</dt>
-          <dd>${values(c, pin.restores).join(" · ")}</dd>`;
-  return html`<section class="lanstage-card" data-live="pins-now">
-      <h2 class="lanstage-card__title">${t("pins.in_effect")}</h2>
-      <p class="lanstage-card__desc">${t("pins.in_effect_desc")}</p>
-      <dl class="lanstage-dl">
-        <dt>${t("pins.bundle")}</dt>
-        <dd>${t("pins.bundle_value", { version: now.bundle_version })}</dd>
-        <dt>${t("pins.theme")}</dt>
-        <dd>${theme}</dd>
-      </dl>
-    </section>
-    <section class="lanstage-card">
-      <h2 class="lanstage-card__title">${t("pins.pinned")}</h2>
-      <p class="lanstage-card__desc">${t("pins.pinned_desc")}</p>
-      <dl class="lanstage-dl">
-        <dt>${t("pins.bundle")}</dt>
-        <dd>${bundle}</dd>
-        <dt>${t("pins.theme")}</dt>
-        <dd>${pinnedTheme}</dd>
-        <dt>${t("pins.until")}</dt>
-        <dd>${pin.until === null ? t("pins.no_end") : when(c, pin.until.toISOString())}</dd>
-        ${after}
-      </dl>
-      <p class="lanstage-small lanstage-muted">${changedLine(c, pin)}</p>
-    </section>
+          <dd>${values(c, pin.restores, t("pins.software_kept")).join(" · ")}</dd>`;
+  // Screens draw the held software only while it is still kept (inEffect); else the platform's.
+  const software =
+    pin.bundle_version !== null && now.bundle_version === pin.bundle_version
+      ? since
+      : t("pins.software_current");
+  return html`<div class="lanstage-studio-pins">
+      <section class="lanstage-card" data-live="pins-now">
+        <h2 class="lanstage-card__title">${t("pins.in_effect")}</h2>
+        <p class="lanstage-card__desc">${t("pins.in_effect_desc")}</p>
+        <dl class="lanstage-dl">
+          <dt>${t("pins.bundle")}</dt>
+          <dd>${software}</dd>
+          <dt>${t("pins.theme")}</dt>
+          <dd>${theme}</dd>
+        </dl>
+      </section>
+      <section class="lanstage-card">
+        <h2 class="lanstage-card__title">${t("pins.pinned")}</h2>
+        <p class="lanstage-card__desc">${t("pins.pinned_desc")}</p>
+        <dl class="lanstage-dl">
+          <dt>${t("pins.bundle")}</dt>
+          <dd>${bundle}</dd>
+          <dt>${t("pins.theme")}</dt>
+          <dd>${pinnedTheme}</dd>
+          <dt>${t("pins.until")}</dt>
+          <dd>${pin.until === null ? t("pins.no_end") : when(c, pin.until.toISOString())}</dd>
+          ${after}
+        </dl>
+        <p class="lanstage-small lanstage-muted">${changedLine(c, pin)}</p>
+      </section>
+    </div>
     ${freezeCard(c, pin, endsAt)}`;
 }

@@ -59,7 +59,7 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
       expect(res.body).toContain("Theme version 5");
       // What is in effect and what is kept side by side on a PC, the freeze under them.
       expect(res.body).toMatch(
-        /<div class="lanstage-grid lanstage-studio-pins">\s*<section class="lanstage-card" data-live="pins-now">.*?<\/section>\s*<section class="lanstage-card">.*?<\/section>\s*<\/div>/s,
+        /<div class="lanstage-studio-pins">\s*<section class="lanstage-card" data-live="pins-now">.*?<\/section>\s*<section class="lanstage-card">.*?<\/section>\s*<\/div>/s,
       );
       expect(res.body).toContain("Follows the platform version");
       expect(res.body).toContain("Follows the published theme");
