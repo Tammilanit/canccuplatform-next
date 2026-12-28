@@ -8,6 +8,7 @@ import { addable, draftStep, formProblem, freeKey, insertAt } from "../src/scene
 import { scenesPageView } from "../src/scene-views.js";
 import type { ZoneSceneView } from "../src/scene-views.js";
 import { moreWords, whenWords } from "../src/scene-words.js";
+import { pickScene } from "../src/scene-eval.js";
 import { PRESETS } from "../src/scenes.js";
 import type { Scene } from "../src/scenes.js";
 
@@ -119,7 +120,7 @@ describe("the list", () => {
       ],
     };
     expect(whenWords(all, named)).toBe(
-      "Between 22:00 and 03:00, or Dinner starts within 15 min, or over 30 check-ins an hour, or 10 to 90 people online, or under 5 people online, or a game is surging",
+      "Between 22:00 and 03:00, or Dinner starts within 15 min, or over 30 check-ins an hour, or between 10 and 90 people online, or under 5 people online, or a game is surging",
     );
   });
 });
@@ -135,12 +136,42 @@ describe("Comes on when one of these is true", () => {
       "Time of day",
       "The run of show",
       "Check-ins an hour",
-      "People online, over or under",
+      "People online, over, under or between",
       "A game surging",
     ])
       expect(text(add)).toContain(words);
     expect(text(add)).not.toContain("The crew button");
     expect(addable(PEAK)).toEqual(["time", "agenda", "checkins", "presence", "games"]);
+  });
+
+  // #1709 review: a scene with both bounds is on only between them (scene-eval.ts), and its words
+  // say so in the editor and the list, never "or".
+  it("words People online with both bounds as the range the scene comes on in", () => {
+    const busy: Scene = {
+      ...DAYTIME,
+      key: "busy",
+      when: [{ type: "presence", over: 10, under: 90 }],
+    };
+    const on = (online: number) =>
+      pickScene(
+        [busy],
+        {
+          now: 0,
+          timeZone: "UTC",
+          items: [],
+          checkinsLastHour: 0,
+          online,
+          surging: false,
+          crew: null,
+        },
+        "main",
+        null,
+      ) !== null;
+    expect([5, 50, 400].map(on)).toEqual([false, true, false]);
+    expect(whenWords(busy)).toBe("Between 10 and 90 people online");
+    const reason = text(draw({ edit: busy }));
+    expect(reason).toContain("People online over and under");
+    expect(reason).not.toContain("or under");
   });
 
   it("says Always for a scene with none", () => {

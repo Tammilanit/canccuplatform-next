@@ -42,7 +42,7 @@ const ADD_WORDS: Record<Reason, string> = {
   time: "Time of day",
   agenda: "The run of show",
   checkins: "Check-ins an hour",
-  presence: "People online, over or under",
+  presence: "People online, over, under or between",
   games: "A game surging",
   crew: "The crew button",
 };
@@ -128,7 +128,7 @@ function reasonBody(c: Condition, i: number, ctx: EditorContext, kindName: (k: s
     case "presence":
       return html`<span class="lanstage-muted">over</span
         >${number(p("over"), c.over, "People online, over", { min: 0, max: 1_000_000, required: false })}
-        <span class="lanstage-muted">or under</span
+        <span class="lanstage-muted">and under</span
         >${number(p("under"), c.under, "People online, under", { min: 0, max: 1_000_000, required: false })}`;
     case "games":
       return html``;

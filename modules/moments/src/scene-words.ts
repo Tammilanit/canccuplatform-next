@@ -67,7 +67,7 @@ function reasonWords(c: Condition, kind: KindName): string {
       return `over ${String(c.over)} check-ins an hour`;
     case "presence":
       return c.over !== undefined && c.under !== undefined
-        ? `${String(c.over)} to ${String(c.under)} people online`
+        ? `between ${String(c.over)} and ${String(c.under)} people online`
         : c.over !== undefined
           ? `over ${String(c.over)} people online`
           : `under ${String(c.under ?? 0)} people online`;
