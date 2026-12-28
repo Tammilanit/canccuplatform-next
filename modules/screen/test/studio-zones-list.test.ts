@@ -71,19 +71,19 @@ describe("the zones list", () => {
   it("draws the picture from the layout's own regions, a theme's layout too", () => {
     const entrance = rowOf(view(), "Entrance");
     expect(entrance).toContain('viewBox="0 0 3 2"');
-    expect(entrance.match(/<rect /g)).toHaveLength(6);
-    expect(entrance).toMatch(/<rect x="2\.\d+" y="1\.\d+" width="0\.\d+" height="0\.\d+"/);
+    expect(entrance.match(/<rect\s/g)).toHaveLength(6);
+    expect(entrance).toMatch(/<rect\s+x="2\.\d+"\s+y="1\.\d+"\s+width="0\.\d+"\s+height="0\.\d+"/);
     const pulse = BUILT_IN_LAYOUTS.find((l) => l.id === "pulse") as Layout;
     const main = rowOf(view(), "Main hall");
     expect(main).toContain(`viewBox="0 0 ${pulse.grid.columns} ${pulse.grid.rows}"`);
-    expect(main.match(/<rect /g)).toHaveLength(pulse.regions.length);
+    expect(main.match(/<rect\s/g)).toHaveLength(pulse.regions.length);
   });
 
   it("shows a living zone at its current shape and says so", () => {
     const busy = BUILT_IN_LAYOUTS.find((l) => l.id === "busy") as Layout;
     const lounge = rowOf(view(), "Lounge");
     expect(lounge).toContain("Living: Busy · 0 screens");
-    expect(lounge.match(/<rect /g)).toHaveLength(busy.regions.length);
+    expect(lounge.match(/<rect\s/g)).toHaveLength(busy.regions.length);
   });
 
   it("asks a new zone's name only, beside the list, and keeps the keys taken for the form", () => {
@@ -131,8 +131,8 @@ describe("the Movement card", () => {
     expect(html).toContain("lanstage-studio-motion__event");
     expect(html).toContain("lanstage-studio-motion__zones");
     const zones = html.slice(html.indexOf("lanstage-studio-motion__zones"));
-    expect(zones).toMatch(/Entrance<\/label>\s*<span[^>]*>Calm right now<\/span>/);
-    expect(zones).toMatch(/Main hall<\/label>\s*<span[^>]*>Calm right now<\/span>/);
+    expect(zones).toMatch(/Entrance<\/label>\s*<span[^>]*>Calm right now<\/span\s*>/);
+    expect(zones).toMatch(/Main hall<\/label>\s*<span[^>]*>Calm right now<\/span\s*>/);
     expect(zones).toContain('name="pin.main"');
   });
 });

@@ -57,7 +57,7 @@ function measure() {
   type Label = { text: string; r: { left: number; right: number; top: number; bottom: number } };
   const labels: Label[] = [];
   for (const line of document.querySelectorAll(".lanstage-sched__line")) {
-    if (!shown(line) || !line.textContent?.trim()) continue;
+    if (!shown(line) || !line.textContent.trim()) continue;
     const r = line.getBoundingClientRect();
     const p = (line.closest(".lanstage-sched__piece") as HTMLElement).getBoundingClientRect();
     const seen = { left: Math.max(r.left, p.left), right: Math.min(r.right, p.right), top: Math.max(r.top, p.top), bottom: Math.min(r.bottom, p.bottom) }; // prettier-ignore
@@ -65,7 +65,7 @@ function measure() {
   }
   for (const el of document.querySelectorAll(".lanstage-sched__hours span")) {
     if (!shown(el) || getComputedStyle(el).visibility === "hidden") continue;
-    labels.push({ text: el.textContent?.trim() ?? "", r: el.getBoundingClientRect() });
+    labels.push({ text: el.textContent.trim(), r: el.getBoundingClientRect() });
   }
   for (let i = 0; i < labels.length; i += 1) {
     for (let j = i + 1; j < labels.length; j += 1) {
@@ -75,7 +75,7 @@ function measure() {
       if (x > 1 && y > 1) out.push(`"${a.text}" lies on "${b.text}"`);
     }
   }
-  const picker = document.querySelector('nav[aria-label="Day"]') as HTMLElement | null;
+  const picker = document.querySelector<HTMLElement>('nav[aria-label="Day"]');
   const days = picker === null || !shown(picker) ? 0 : picker.querySelectorAll("a").length;
   return { out, days, columns: [...document.querySelectorAll(".lanstage-sched__day")].filter(shown).map((d) => d.getAttribute("data-date")) }; // prettier-ignore
 }
@@ -85,32 +85,39 @@ afterAll(async () => {
   await browser?.close();
 });
 
-describe.skipIf(browser === undefined)("the schedule of three zones over four days in Chromium", () => {
-  for (const width of [1280, 390]) {
-    it(`reaches every day and cuts nothing off at ${width} px`, { timeout: 120_000 }, async () => {
-      if (browser === undefined) throw new Error("no browser");
-      const page = await browser.newPage({ viewport: { width, height: 900 } });
-      try {
-        await page.route(`${ORIGIN}/**`, async (route) => {
-          const path = new URL(route.request().url()).pathname;
-          if (path === "/static/ui.css") return route.fulfill({ contentType: "text/css", body: await readFile(UI_CSS, "utf8") }); // prettier-ignore
-          if (path.startsWith("/static/")) return route.fulfill({ contentType: "text/css", body: await readFile(new URL(path.slice(8), STATIC), "utf8") }); // prettier-ignore
-          if (path !== "/schedule") return route.fulfill({ status: 404, body: "" });
-          const q = new URL(route.request().url()).searchParams;
-          return route.fulfill({ contentType: "text/html; charset=utf-8", body: documentOf(q.get("zone") ?? "all", q.get("day") ?? "") }); // prettier-ignore
-        });
-        for (const zone of ["all", ...ZONES.map((z) => z.key)]) {
-          for (const day of DAYS) {
-            await page.goto(`${ORIGIN}/schedule?zone=${zone}&day=${day}`);
-            const seen = await page.evaluate(measure);
-            expect(seen.out, `${zone} ${day} at ${width}`).toEqual([]);
-            expect(seen.days, `${zone} ${day} at ${width}`).toBe(DAYS.length);
-            expect(seen.columns, `${zone} ${day} at ${width}`).toEqual([day]);
+describe.skipIf(browser === undefined)(
+  "the schedule of three zones over four days in Chromium",
+  () => {
+    for (const width of [1280, 390]) {
+      it(
+        `reaches every day and cuts nothing off at ${width} px`,
+        { timeout: 120_000 },
+        async () => {
+          if (browser === undefined) throw new Error("no browser");
+          const page = await browser.newPage({ viewport: { width, height: 900 } });
+          try {
+            await page.route(`${ORIGIN}/**`, async (route) => {
+              const path = new URL(route.request().url()).pathname;
+              if (path === "/static/ui.css") return route.fulfill({ contentType: "text/css", body: await readFile(UI_CSS, "utf8") }); // prettier-ignore
+              if (path.startsWith("/static/")) return route.fulfill({ contentType: "text/css", body: await readFile(new URL(path.slice(8), STATIC), "utf8") }); // prettier-ignore
+              if (path !== "/schedule") return route.fulfill({ status: 404, body: "" });
+              const q = new URL(route.request().url()).searchParams;
+              return route.fulfill({ contentType: "text/html; charset=utf-8", body: documentOf(q.get("zone") ?? "all", q.get("day") ?? "") }); // prettier-ignore
+            });
+            for (const zone of ["all", ...ZONES.map((z) => z.key)]) {
+              for (const day of DAYS) {
+                await page.goto(`${ORIGIN}/schedule?zone=${zone}&day=${day}`);
+                const seen = await page.evaluate(measure);
+                expect(seen.out, `${zone} ${day} at ${width}`).toEqual([]);
+                expect(seen.days, `${zone} ${day} at ${width}`).toBe(DAYS.length);
+                expect(seen.columns, `${zone} ${day} at ${width}`).toEqual([day]);
+              }
+            }
+          } finally {
+            await page.close();
           }
-        }
-      } finally {
-        await page.close();
-      }
-    });
-  }
-});
+        },
+      );
+    }
+  },
+);

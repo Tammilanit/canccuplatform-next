@@ -231,7 +231,7 @@ describe.skipIf(!DATABASE_URL)("the energy level", () => {
     const body = await page("admin");
     expect(body).toContain('<h2 class="lanstage-card__title">Movement</h2>');
     expect(body).toContain('/admin/screen/static/studio-zones.js"');
-    expect(body).toMatch(/Hall<\/label>\s*<span[^>]*>Calm right now<\/span>/);
+    expect(body).toMatch(/Hall<\/label>\s*<span[^>]*>Calm right now<\/span\s*>/);
     expect(body).toMatch(/<option value="calm" selected[^>]*>Always Calm<\/option>/);
     expect(body).toContain("Save movement");
   });

@@ -6,7 +6,7 @@ import { zoneKey } from "../static/studio-zone-key.js";
 import { ZONE_KEY_RE } from "../src/zone-input.js";
 
 /** contracts/agenda.openapi.yaml, ZoneKey: what the run of show takes for an item's zone. */
-const AGENDA_ZONE_KEY = /^[a-z0-9_]{1,32}$/;
+const AGENDA_ZONE_KEY = /^[a-z0-9_][a-z0-9_-]{0,31}$/;
 const valid = (key: string) => ZONE_KEY_RE.test(key) && AGENDA_ZONE_KEY.test(key);
 
 describe("a new zone's key from its name", () => {

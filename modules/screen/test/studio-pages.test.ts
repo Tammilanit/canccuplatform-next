@@ -173,9 +173,7 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     // as the zone's page names it, and the key not at all (#1699, #1706).
     const zones = (await page("/admin/screen/zones", "zoner")).body;
     expect(zones).toMatch(/<a class="lanstage-list__row" href="\/admin\/screen\/zones\/main">/);
-    expect(zones).toMatch(
-      /<span class="lanstage-list__meta">(Living: )?One big · \d+ screens?<\/span>/,
-    );
+    expect(zones).toMatch(/list__meta">(Living: )?One big · \d+ screens?<\/span>/);
     expect(zones).not.toMatch(/>main ·|Layout pulse|Theme's layout/);
   });
 

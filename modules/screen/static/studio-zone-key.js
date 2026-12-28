@@ -1,7 +1,7 @@
 /*
  * A new zone's key, made from its name in the Zones page's form (#1706): lowercase, `_` between
  * words, letters without their marks, a number when the key is taken, and one both screen's
- * `ZoneKey` (2 to 32, starting with a letter or digit) and the run of show's (`[a-z0-9_]`)
+ * `ZoneKey` (2 to 32, starting with a letter or digit) and the run of show's (`ZoneKey`, agenda)
  * accept, so an item can name the zone. A name with no Latin letter or digit is `zone`.
  */
 

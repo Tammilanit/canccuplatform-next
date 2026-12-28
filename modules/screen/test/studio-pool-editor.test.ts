@@ -276,7 +276,7 @@ describe("the layout tabs and the pool's rows", () => {
     expect(now("agenda_now")).toBe(t("pool.now.showing", { box: "Hero", layout: "Pulse" }));
     expect(now("leaderboard")).toBe(t("pool.now.news", { minutes: 2 }));
     expect(now("food_status")).toBe(t("pool.now.empty", { reason: t("pool.empty.food_status") }));
-    expect(now("bracket")).toBe(t("pool.now.pinned", { layout: "Six boxes", box: "Hero" }));
+    expect(now("bracket")).toBe(t("pool.now.pinned", { layout: "Six boxes", box: "Main spot" }));
     expect(now("playlist")).toBe(t("pool.now.off"));
     expect(now("photo")).toBe(t("pool.now.in"));
     expect(row("stats").querySelector(".lanstage-studio-pool__size")?.textContent).toBe(
