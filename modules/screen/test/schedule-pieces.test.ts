@@ -173,4 +173,28 @@ describe("the free width beside a stretch (#1717)", () => {
       ["plays", 600, 1380, 0, 1, []],
     ]);
   });
+
+  it("gives a free sub-column to one block only, the one left of it", () => {
+    // A 10:00–20:00, B 10:00–11:00, C 10:30–20:00: B's column is free from 11:00 on.
+    const a = placed(block(600, 1200), 0, 3);
+    const b = placed(block(600, 660), 1, 3);
+    const c = placed(block(630, 1200), 2, 3);
+    const abc = [a, b, c];
+    expect(freeBeside(a, 660, 1200, abc)).toEqual({ from: 0, to: 1 });
+    expect(freeBeside(c, 660, 1200, abc)).toEqual({ from: 2, to: 2 });
+    const pieces = abc.flatMap((x) => blockPieces(x, words, abc));
+    for (const [i, p] of pieces.entries()) {
+      for (const q of pieces.slice(i + 1)) {
+        const inTime = p.startMinute < q.endMinute && q.startMinute < p.endMinute;
+        const inColumn = p.from <= q.to && q.from <= p.to;
+        expect(inTime && inColumn, `${JSON.stringify(p)} lies on ${JSON.stringify(q)}`).toBe(false);
+      }
+    }
+  });
+
+  it("lets the left-most block take the free room down to the first sub-column", () => {
+    const a = placed(block(600, 660), 0, 2);
+    const b = placed(block(600, 1200), 1, 2);
+    expect(freeBeside(b, 660, 1200, [a, b])).toEqual({ from: 0, to: 1 });
+  });
 });

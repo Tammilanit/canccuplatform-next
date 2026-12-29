@@ -143,8 +143,10 @@ export function coveredHours(minute: number): (hour: number) => boolean {
 
 /**
  * The sub-columns of its lane a stretch of `block` from `start` to `end` may take (#1717): its
- * block's own, and beside it every one no other block lies in at any time of the stretch, as a
- * calendar widens an event into free room. Only the block's own overlap group shares its
+ * block's own, and the free room beside it, as a calendar widens an event into free room. Each
+ * free sub-column goes to one block only, so no two stretches lie on each other: the live block
+ * left of it takes it, widening right up to the next live block, and only the left-most live
+ * block widens left, down to the first. Only the block's own overlap group shares its
  * sub-columns, and no other group overlaps it in time, so the lane's blocks are checked by time.
  */
 export function freeBeside(
@@ -153,13 +155,10 @@ export function freeBeside(
   end: number,
   lane: readonly ScheduleBlock[],
 ): { from: number; to: number } {
-  const free = (column: number) =>
-    lane.every(
-      (b) => b === block || b.column !== column || b.endMinute <= start || b.startMinute >= end,
-    );
-  let from = block.column;
+  const live = lane.filter((b) => b !== block && b.endMinute > start && b.startMinute < end);
+  const free = (column: number) => live.every((b) => b.column !== column);
+  const from = live.some((b) => b.column < block.column) ? block.column : 0;
   let to = block.column;
-  while (from > 0 && free(from - 1)) from -= 1;
   while (to < block.columns - 1 && free(to + 1)) to += 1;
   return { from, to };
 }
