@@ -85,8 +85,18 @@ function reasonOf(f: Raw, i: number, before: Condition | undefined): Condition |
   }
 }
 
-const colour = (f: Raw, k: "primary" | "accent"): Record<string, string> =>
-  one(f[`palette_${k}_on`]) === "yes" ? { [k]: one(f[`palette_${k}`]) } : {};
+/**
+ * A colour field sends lowercase, so a colour the API stored in capitals keeps its spelling when
+ * it is the same: an untouched save then sends the scene as it was (#1717).
+ */
+function colour(f: Raw, k: "primary" | "accent", before: Scene): Record<string, string> {
+  if (one(f[`palette_${k}_on`]) !== "yes") return {};
+  const sent = one(f[`palette_${k}`]);
+  const stored = before.then.palette?.[k];
+  return {
+    [k]: stored !== undefined && stored.toLowerCase() === sent.toLowerCase() ? stored : sent,
+  };
+}
 
 /**
  * The scene the editor's form describes; the API checks it. `zones` are the zones a layout may be
@@ -102,7 +112,7 @@ export function sceneFromForm(f: Raw, before: Scene, zones: readonly string[]): 
   const layouts: Record<string, string> = {};
   for (const z of zones) if (one(f[`layout_${z}`]) !== "") layouts[z] = one(f[`layout_${z}`]);
   const sound = one(f.sound);
-  const palette = { ...colour(f, "primary"), ...colour(f, "accent") };
+  const palette = { ...colour(f, "primary", before), ...colour(f, "accent", before) };
   return {
     key: before.key,
     name: one(f.name),

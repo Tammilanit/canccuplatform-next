@@ -148,7 +148,9 @@ describe.skipIf(browser === undefined)("the Scenes editor in Chromium", { timeou
   });
 
   it("opens each built-in and a scene with every field set, sends it back unchanged and reads the same", async () => {
-    for (const scene of [...PRESETS, FULL]) {
+    // A colour field sends lowercase: a palette the API stored in capitals still comes back as is (#1717).
+    const capitals: Scene = { ...FULL, key: "capitals", then: { ...FULL.then, palette: { primary: "#FF8800", accent: "#AaBbCc" } } }; // prettier-ignore
+    for (const scene of [...PRESETS, FULL, capitals]) {
       const page = await open(scene);
       const again = sceneFromForm(await sent(page), scene, layoutZones(scene));
       expect(again, scene.key).toEqual(scene);
