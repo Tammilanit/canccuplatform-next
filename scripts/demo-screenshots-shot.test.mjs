@@ -159,19 +159,30 @@ function smallPage(files, { origin = "http://demo.localhost" } = {}) {
   const failed = [];
   const passed = [];
   const page = {
-    handlers: [],
+    handlers: { response: [], requestfailed: [] },
     on(event, fn) {
-      if (event === "response") this.handlers.push(fn);
+      this.handlers[event]?.push(fn);
     },
+    // A file with status null is dropped by the browser without an answer (net::ERR_ABORTED), as
+    // Chromium drops an own stylesheet answered 404 on an error page; `late` ones fail after load.
     async goto(url) {
       const doc = response(url, 200, "document");
-      for (const [path, status, type] of files) {
-        const at = path.startsWith("http") ? path : `${origin}${path}`;
-        for (const fn of this.handlers) fn(response(at, status, type));
+      for (const [path, status, type, late] of files) {
+        if (late) continue;
+        this.emit(path, status, type);
       }
       return doc;
     },
-    waitForLoadState: async () => {},
+    emit(path, status, type) {
+      const at = path.startsWith("http") ? path : `${origin}${path}`;
+      if (status === null)
+        for (const fn of this.handlers.requestfailed) fn(dropped(at, type));
+      else for (const fn of this.handlers.response) fn(response(at, status, type));
+    },
+    // The page's own wait after load, when a step of the shot may leave the page.
+    waitForLoadState: async () => {
+      for (const [path, status, type, late] of files) if (late) page.emit(path, status, type);
+    },
     evaluate: async () => ({ head: false, text: "" }),
     viewportSize: () => ({ width: 1280, height: 800 }),
   };
@@ -184,6 +195,10 @@ function smallPage(files, { origin = "http://demo.localhost" } = {}) {
     ok: (what) => passed.push(what),
   };
   return { deps, failed, passed };
+}
+
+function dropped(url, type) {
+  return { url: () => url, resourceType: () => type, failure: () => ({ errorText: "net::ERR_ABORTED" }) };
 }
 
 function response(url, status, type) {
@@ -224,6 +239,24 @@ test("own files that answer 200, another address's files and an image's 404 pass
     ["https://cdn.example.org/x.css", 404, "stylesheet"],
     ["/api/screen/files/gone.png", 404, "image"],
   ]);
+  await shooter(deps)("x", "/admin/", { width: 1280, height: 800 }, null);
+  assert.deepEqual(failed, []);
+  assert.equal(passed.length, 1);
+});
+
+test("an own stylesheet the browser drops before load fails the shot, named once", async () => {
+  const { deps, failed } = smallPage([
+    ["/theming/current/admin-tokens.css", 404, "stylesheet"],
+    ["/theming/current/admin-tokens.css", null, "stylesheet"],
+    ["/bot/static/bot.css", null, "stylesheet"],
+  ]);
+  await shooter(deps)("discord-no-event", "/bot/", { width: 1280, height: 800 }, null);
+  assert.equal(failed.length, 1);
+  assert.match(failed[0], /\/theming\/current\/admin-tokens\.css 404, \/bot\/static\/bot\.css net::ERR_ABORTED$/);
+});
+
+test("a request cut short after load, as when a shot's step leaves the page, does not fail it", async () => {
+  const { deps, failed, passed } = smallPage([["/admin/static/fonts/inter.woff2", null, "font", true]]);
   await shooter(deps)("x", "/admin/", { width: 1280, height: 800 }, null);
   assert.deepEqual(failed, []);
   assert.equal(passed.length, 1);

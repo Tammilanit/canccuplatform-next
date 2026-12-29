@@ -55,24 +55,42 @@ const OWN_FILES = new Set(["stylesheet", "script", "font"]);
  * Notes each stylesheet, script and font from the page's own address (`url`'s origin) that does
  * not answer 200, as "<path> <status>": a page without its CSS or JS still answers 200 and is shot
  * unstyled or half-working. A redirect is followed, so its 3xx is not counted; files from another
- * address are not the platform's to answer.
+ * address are not the platform's to answer. Chromium drops some of them without an answer (an
+ * own stylesheet answered 404 on an error page), so a request that fails counts too, as
+ * "<path> <error>", but only until `loaded()`: after load a step of the shot may leave the page,
+ * which cuts its requests short. Call `loaded()` once `goto` has returned.
  */
 export function watchOwnFiles(page, url) {
   const { origin } = new URL(url);
-  const missing = [];
+  const missing = new Map();
+  let loading = true;
+  const own = (at, type) => at.origin === origin && OWN_FILES.has(type);
   page.on("response", (r) => {
     const at = new URL(r.url());
     const status = r.status();
-    if (at.origin !== origin || !OWN_FILES.has(r.request().resourceType())) return;
-    if (status !== 200 && (status < 300 || status >= 400))
-      missing.push(`${at.pathname} ${status}`);
+    if (!own(at, r.request().resourceType())) return;
+    if (status !== 200 && (status < 300 || status >= 400) && !missing.has(at.pathname))
+      missing.set(at.pathname, status);
   });
-  return missing;
+  page.on("requestfailed", (r) => {
+    const at = new URL(r.url());
+    if (loading && own(at, r.resourceType()) && !missing.has(at.pathname))
+      missing.set(at.pathname, r.failure()?.errorText ?? "failed");
+  });
+  return {
+    missing,
+    loaded: () => {
+      loading = false;
+    },
+  };
 }
 
 /** Throws, naming the files, when `watchOwnFiles` noted any. */
-export function ownFilesAnswered(missing) {
-  if (missing.length) throw new Error(`its own files answered ${missing.join(", ")}`);
+export function ownFilesAnswered({ missing }) {
+  if (missing.size)
+    throw new Error(
+      `its own files answered ${[...missing].map(([path, why]) => `${path} ${why}`).join(", ")}`,
+    );
 }
 
 /**
@@ -160,8 +178,9 @@ export function shooter({ browser, at, out, check, book = false, fail, ok }) {
           refused.push(`${pathname} ${r.status()}`);
         }
       });
-      const missing = watchOwnFiles(page, url);
+      const files = watchOwnFiles(page, url);
       const res = await page.goto(url);
+      files.loaded();
       if (res?.status() !== status)
         throw new Error(`answered HTTP ${res?.status()}, not ${status}`);
       // Signed out, a page sends the browser to the sign-in page, which answers 200.
@@ -175,7 +194,7 @@ export function shooter({ browser, at, out, check, book = false, fail, ok }) {
           .catch(() => undefined);
       if (refused.length)
         throw new Error(`its API reads answered ${refused.join(", ")}`);
-      ownFilesAnswered(missing);
+      ownFilesAnswered(files);
       const described = descriptionProblem(path, await page.evaluate(pageHeadSeen));
       if (described) throw new Error(described);
       if (tall) {
@@ -247,12 +266,13 @@ export function sequencer({ browser, at, out, check, book = false, fail, ok }) {
     try {
       await context.addCookies([cookieOn(cookie)]);
       const page = await context.newPage();
-      const missing = watchOwnFiles(page, url);
+      const files = watchOwnFiles(page, url);
       const res = await page.goto(url);
+      files.loaded();
       if (res?.status() !== 200)
         throw new Error(`answered HTTP ${res?.status()}, not 200`);
       await page.locator(".lanstage-layout").first().waitFor({ timeout: 30_000 });
-      ownFilesAnswered(missing);
+      ownFilesAnswered(files);
       await start(page);
       for (const [suffix, ready] of frames) {
         await ready(page);

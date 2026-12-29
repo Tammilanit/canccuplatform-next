@@ -353,3 +353,15 @@ async def test_unbinding_and_the_platform_bot_ask_on_the_page(env: Env) -> None:
     assert "data-lanstage-ask" in unbind and "data-bot-confirm" not in unbind
     assert "This can&#x27;t be undone." in unbind and 'data-ask-keep="Keep it"' in unbind
     assert 'data-ask-title="Disconnect ' in unbind and 'data-ask-act="Disconnect ' in unbind
+
+
+async def test_a_hostname_no_event_claims_gets_its_page_files_and_no_event_look(env: Env) -> None:
+    # The Discord page's 404 there still draws with bot's own files, and links no event tokens,
+    # which answer 404 on such a hostname (contracts/theming.md, The current tokens, #1713).
+    async with env.client("nowhere.example.test") as c:
+        page = await c.get("/")
+        files = [await c.get(f"/static/{name}") for name in ("bot.css", "channels.css", "discord.js")]
+        unknown = await c.get("/static/nope.css")
+    assert page.status_code == 404 and unknown.status_code == 404
+    assert "/theming/current/" not in page.text and 'src="/bot/static/discord.js"' in page.text
+    assert [f.status_code for f in files] == [200, 200, 200]

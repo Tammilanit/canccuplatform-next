@@ -346,8 +346,9 @@ try {
         ]);
       }
       const page = await context.newPage();
-      const missing = watchOwnFiles(page, at(path, host));
+      const files = watchOwnFiles(page, at(path, host));
       const res = await page.goto(at(path, host));
+      files.loaded();
       if (res?.status() !== (o.status ?? 200))
         throw new Error(`answered HTTP ${res?.status()}`);
       if (o.act) await o.act(page, context);
@@ -357,7 +358,7 @@ try {
       await page
         .waitForLoadState("networkidle", { timeout: 5000 })
         .catch(() => undefined);
-      ownFilesAnswered(missing);
+      ownFilesAnswered(files);
       const shown = await page.evaluate(() => document.body.innerText);
       for (const t of [o.text].flat())
         if (!shown.includes(t)) throw new Error(`does not say "${t}"`);
