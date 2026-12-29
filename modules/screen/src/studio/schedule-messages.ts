@@ -32,6 +32,7 @@ export const SCHEDULE_EN = {
   "schedule.now": "Now",
   "schedule.now_plays": "{playlist} until {time}",
   "schedule.now_then": "{playlist} until {time}, then {next}",
+  "schedule.now_on": "{playlist}, with no end in the next two days",
   "schedule.now_idle": "Nothing scheduled: the main spot shows what is new at the event",
   "schedule.now_idle_then": "Nothing until {time}, then {next}",
   "schedule.midnight": "midnight",

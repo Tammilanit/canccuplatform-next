@@ -32,7 +32,7 @@ const PLAYLISTS = new Map([
   ["partners", "Partners loop"],
 ]);
 
-const weekly = (id: string, zoneKey: string, playlistId: string, priority: number, start: number, end: number): WeeklyWindow => ({ id, zoneKey, playlistId, priority, layoutId: null, days: EVERY, startMinute: start, endMinute: end, agendaItemId: null }); // prettier-ignore
+export const weekly = (id: string, zoneKey: string, playlistId: string, priority: number, start: number, end: number): WeeklyWindow => ({ id, zoneKey, playlistId, priority, layoutId: null, days: EVERY, startMinute: start, endMinute: end, agendaItemId: null }); // prettier-ignore
 const WINDOWS = [
   weekly("w1", "entrance", "loop", 10, 420, 1440),
   weekly("w2", "main", "loop", 10, 480, 1380),
@@ -61,12 +61,12 @@ const PARTNERS: BreakPlaylist = {
   },
 };
 
-function calendarOf(from: number, to: number): Calendar {
+function calendarOf(from: number, to: number, windows = WINDOWS): Calendar {
   const zones = ZONES.map((z) =>
     zoneCalendar(
       {
         zoneKey: z.key,
-        windows: WINDOWS,
+        windows,
         timeZone: TZ,
         playlistPriorities: new Map(),
         breakPlaylists: [PARTNERS],
@@ -110,12 +110,13 @@ export function schedulePage(
   days = DAYS,
   editable = false,
   nowMs = NOW,
+  windows = WINDOWS,
 ) {
   const shownZones = shownZonesOf(zone);
   const oneDay = oneDayShown(shownZones.length, days.length);
   const shownDays = oneDay ? [day] : days;
   const range = pageReadRange(shownDays, TZ);
-  const read = calendarOf(range.from, range.to);
+  const read = calendarOf(range.from, range.to, windows);
   const shown = { ...read, zones: read.zones.filter((z) => shownZones.some((s) => s.key === z.zone_key)) }; // prettier-ignore
   const axis = scheduleAxis(shown.zones, shownDays, TZ);
   const calendar = clipCalendar(shown, {
@@ -142,7 +143,7 @@ export function schedulePage(
     day,
     oneDay,
     look: { starts_at: span.starts_at, ends_at: span.ends_at },
-    now: days.includes(localDate(nowMs, TZ)) ? calendarOf(nowMs, nowMs + 2 * 86_400_000) : null,
+    now: days.includes(localDate(nowMs, TZ)) ? calendarOf(nowMs, nowMs + 2 * 86_400_000, windows) : null, // prettier-ignore
     playlists: new Map(
       [...PLAYLISTS].map(([id, name]) => [id, { name, break: id === "partners" ? { window_start_minute: 720, window_end_minute: 1320 } : null }]), // prettier-ignore
     ) as never,
