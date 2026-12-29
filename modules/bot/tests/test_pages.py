@@ -360,7 +360,8 @@ async def test_a_hostname_no_event_claims_gets_its_page_files_and_no_event_look(
     # which answer 404 on such a hostname (contracts/theming.md, The current tokens, #1713).
     async with env.client("nowhere.example.test") as c:
         page = await c.get("/")
-        files = [await c.get(f"/static/{name}") for name in ("bot.css", "channels.css", "discord.js")]
+        names = ("bot.css", "channels.css", "discord.js")
+        files = [await c.get(f"/static/{name}") for name in names]
         unknown = await c.get("/static/nope.css")
     assert page.status_code == 404 and unknown.status_code == 404
     assert "/theming/current/" not in page.text and 'src="/bot/static/discord.js"' in page.text
