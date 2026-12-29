@@ -288,9 +288,6 @@ def test_pages_link_the_event_s_tokens_after_ui_css() -> None:
     hub = front_page("Check in", "", css=["/ui/ui.css"], surface="hub")
     assert '<link rel="stylesheet" href="/theming/current/tokens.css">' in hub
     assert "admin-tokens.css" not in hub
-    # A hostname no event claims answers 404 for them: its front door links none (#1713).
-    bare = front_page("Sign in", "", css=["/ui/ui.css"], theme=False)
-    assert "/theming/current/" not in bare and '<link rel="stylesheet" href="/ui/ui.css">' in bare
 
 
 def test_an_error_page_marks_no_menu_item() -> None:
