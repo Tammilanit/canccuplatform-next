@@ -105,7 +105,9 @@
     color: var(--lanstage-color-text);
   }
   .lanstage-agenda-day { display: grid; gap: 1.25rem; align-items: start; }
-  .lanstage-agenda-list { container: lanstage-agenda-list / inline-size; list-style: none; margin: 0; padding: 0; display: grid; }
+  /* Its own stacking context: the Now label raised over the gap line (gap.css) stays under the
+     phone's bottom bar (#1717). */
+  .lanstage-agenda-list { container: lanstage-agenda-list / inline-size; list-style: none; margin: 0; padding: 0; display: grid; isolation: isolate; }
   .lanstage-agenda-head { display: none; }
   /* Phone first: time over Was, the item over where and kind (sheet 5, Day, phone). */
   .lanstage-agenda-row {
