@@ -45,8 +45,9 @@ test("the shards are CI's, in CI's order, each with only the groups the modules 
     { module: "theming", groups: ["theming", "screens"] },
   ]);
   assert.deepEqual(out.shards, [
-    { shard: "pages", groups: ["theming", "moments"], modules: ["moments", "theming"] },
+    { shard: "pages", groups: ["theming"], modules: ["theming"] },
     { shard: "screens", groups: ["screens"], modules: ["theming"] },
+    { shard: "studio", groups: ["moments"], modules: ["moments"] },
   ]);
 });
 

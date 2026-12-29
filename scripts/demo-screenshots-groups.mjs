@@ -71,10 +71,12 @@ export function groupOf(path) {
 export const SHARDS = [
   {
     shard: "pages",
-    groups: ["admin", "agenda", "notify", "theming", "moments", "bot"],
+    groups: ["admin", "agenda", "notify", "theming", "bot"],
   },
   { shard: "screens", groups: ["screens"] },
-  { shard: "studio", groups: ["screen-studio"] },
+  // Moments (about 6 minutes) beside the Screen studio (8–9), after it as in a run of every group:
+  // with them the pages shard ran 19–22 minutes and hit the job's 25-minute limit (#1713).
+  { shard: "studio", groups: ["screen-studio", "moments"] },
   // Food on a stack of its own: its open orders would start Moments' pizza stories on the screens
   // of the pages shard's shots.
   { shard: "food", groups: ["pizza"] },

@@ -235,6 +235,7 @@ def shell_page(
     platform: bool = False,
     platform_href: str | None = None,
     lang: str = "en",
+    theme: bool = True,
 ) -> str:
     """An organiser page in the shell. `body`, `actions` and `description_html` are HTML; `tabs`
     are (href, label, current); `plain` leaves out the title row, for an error view that is its
@@ -244,7 +245,8 @@ def shell_page(
     the superadmin console's shell (ui_platform.py) instead of an event's; `platform_href`, the
     console's address, gives a superadmin's session its place in an event's header. `lang` is
     the language of the page's words: organiser pages stay English (#1601), but a state of the
-    sign-in page visitors meet is in theirs, and the header and banner follow it (#1655)."""
+    sign-in page visitors meet is in theirs, and the header and banner follow it (#1655).
+    `theme=False` on a hostname no event claims: no event tokens (document)."""
     if not plain and not own_head and not description_html.strip():
         # Every organiser and crew page says what it is for (#782, docs/design/README.md).
         raise ValueError(f"page description required: {title}")
@@ -297,4 +299,4 @@ def shell_page(
     look = getattr(session, "look", None)
     if platform:
         return document(title, shell, css=css, surface="platform", look=look)
-    return document(title, shell, event=event, css=css, look=look, lang=lang)
+    return document(title, shell, event=event, css=css, look=look, lang=lang, theme=theme)

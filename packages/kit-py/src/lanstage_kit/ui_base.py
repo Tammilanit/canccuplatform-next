@@ -248,6 +248,7 @@ def document(
     surface: Literal["admin", "hub", "platform"] = "admin",
     look: str | None = None,
     lang: str = "en",
+    theme: bool = True,
 ) -> str:
     """The HTML document around a shell or front page; `css` are the stylesheets, ui.css first,
     `lang` the language its words are in (organiser pages stay English, #1601).
@@ -255,8 +256,9 @@ def document(
     The event's look follows ui.css from theming's stable address (contracts/theming.md, The
     current tokens, for pages): organiser pages take the admin tokens, which fall back to the
     platform colours when the theme fails the contrast rules; the hub and check-in the theme's own.
-    A hostname with no event answers 404 there and the page keeps ui.css's defaults. The
-    superadmin console has no event, so it links no theme and wears ui.css's platform colours."""
+    A hostname with no event answers 404 there: a page that knows its hostname has none passes
+    `theme=False` and keeps ui.css's defaults without the request. The superadmin console has no
+    event, so it links no theme and wears ui.css's platform colours."""
     full = f"{title} · {event.name}" if event and event.name else title
     # The person's look (#1600), on the root so ui.css and the event's tokens apply it before the
     # first paint; only the four known ones, never anything else into the attribute.
@@ -264,7 +266,7 @@ def document(
     root = f' data-lanstage-look="{look}"' if look in LOOKS and surface != "hub" else ""
     tokens = "admin-tokens.css" if surface == "admin" else "tokens.css"
     hrefs = list(css)
-    if surface != "platform":
+    if surface != "platform" and theme:
         hrefs[1:1] = [f"/theming/current/{tokens}"]
     links = "".join(f'<link rel="stylesheet" href="{esc(href)}">' for href in hrefs)
     if surface == "hub":

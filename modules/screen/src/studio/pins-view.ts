@@ -158,18 +158,17 @@ export function pinsView(
     now.theme_revision === 0
       ? t("pins.theme_none")
       : t("pins.theme_value", { revision: now.theme_revision });
+  // Screens draw the held software only while it is still kept (inEffect); else the platform's,
+  // and Kept says the held one is gone instead of since when it is held.
+  const kept = pin.bundle_version !== null && now.bundle_version === pin.bundle_version;
   const since = heldSince(c, pin);
-  const [bundle, pinnedTheme] = values(c, pin, since);
+  const [bundle, pinnedTheme] = values(c, pin, kept ? since : t("pins.software_gone"));
   const after =
     pin.restores === null
       ? ""
       : html`<dt>${t("pins.afterwards")}</dt>
           <dd>${values(c, pin.restores, t("pins.software_kept")).join(" · ")}</dd>`;
-  // Screens draw the held software only while it is still kept (inEffect); else the platform's.
-  const software =
-    pin.bundle_version !== null && now.bundle_version === pin.bundle_version
-      ? since
-      : t("pins.software_current");
+  const software = kept ? since : t("pins.software_current");
   return html`<div class="lanstage-studio-pins">
       <section class="lanstage-card" data-live="pins-now">
         <h2 class="lanstage-card__title">${t("pins.in_effect")}</h2>

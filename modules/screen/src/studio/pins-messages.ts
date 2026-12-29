@@ -12,6 +12,7 @@ export const PINS_EN = {
   "pins.software_current": "Current",
   "pins.software_held": "Held since {time}",
   "pins.software_kept": "Held",
+  "pins.software_gone": "No longer kept, so screens use the current one",
   "pins.theme_value": "Theme version {revision}",
   "pins.theme_none": "The built-in look: no theme is published yet",
   "pins.pinned": "Kept",

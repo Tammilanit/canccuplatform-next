@@ -50,7 +50,7 @@ def _main(page: str) -> str:
 async def test_every_privacy_sentence_of_today_is_still_on_the_page(env: Env, lang: str) -> None:
     r = await _privacy(env, lang)
     assert r.status_code == 200
-    words = _words(r.text)
+    words = _words(_main(r.text))
     for text in TODAY[lang]:
         # The topics this browser's alerts are on for are filled in by privacy.js.
         for part in text.split("{topics}"):

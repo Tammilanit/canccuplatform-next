@@ -80,7 +80,6 @@ def create_app(
         *presence_paths.PUBLIC,
         *dev_dms.ROUTES,
         *pages.ROUTES,
-        *page_web.ROUTES,
     ]
     app = Starlette(routes=routes)
     # Starlette's slash redirects would drop the /bot prefix Caddy strips.
@@ -91,9 +90,14 @@ def create_app(
     # After install(), so it replaces the kit's handler for NotSignedIn on a page.
     app.add_exception_handler(NotSignedIn, page_web.not_signed_in)
 
+    # The page's own files are the same for every hostname, one no event claims too (#1713).
+    static = Starlette(routes=page_web.ROUTES)
+    install(static, error_response=page_web.page_error)
+
     async def dispatch(scope: Scope, receive: Receive, send: Send) -> None:
         # Tenancy would 404 the internal callers' host (`bot:8080`): they skip it.
-        is_internal = scope["type"] == "http" and scope["path"].startswith("/internal/")
-        await (private if is_internal else app)(scope, receive, send)
+        path = scope["path"] if scope["type"] == "http" else ""
+        target = private if path.startswith("/internal/") else app
+        await (static if path.startswith("/static/") else target)(scope, receive, send)
 
     return dispatch

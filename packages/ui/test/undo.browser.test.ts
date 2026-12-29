@@ -64,7 +64,12 @@ declare global {
 
 const barText = (page: Page) => page.locator(".lanstage-undo").last().innerText();
 
-describe.skipIf(browser === undefined)("undo bar and in-page question (#1603)", () => {
+// The file's first test also opens the first page of a newly started Chromium, which took over
+// 5 s on a busy CI machine while the browser files ran side by side (#1713); the test itself takes
+// about 0.2 s. The other browser suites have the same limit.
+const LIMIT = { timeout: 30_000 };
+
+describe.skipIf(browser === undefined)("undo bar and in-page question (#1603)", LIMIT, () => {
   afterAll(async () => browser?.close());
 
   it("keeps a removal's request 10 s, then sends it once", async () => {

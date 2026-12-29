@@ -35,7 +35,7 @@ import type { Db } from "./db.js";
 import { DevReader } from "./dev-reader.js";
 import { dropSeen, handleMatchesEvent } from "./derive.js";
 import { handleBotEvent } from "./where-to-go.js";
-import { listen, replayFrom } from "./listen.js";
+import { listen } from "./listen.js";
 import { registerTopic } from "./topic.js";
 import { fakeArt } from "./fake-art.js";
 import { FakeReader } from "./fake-reader.js";
@@ -201,7 +201,7 @@ async function main(): Promise<void> {
       bot: (event) => handleBotEvent(deps, event),
       admin: (event) => adminSettings.handleEvent(event),
     },
-    { replayFrom: replayFrom(now()), log },
+    { now, log },
   );
 
   // Without it Notify knows no `tournament` topic: no last call, no "where to go" (#948).

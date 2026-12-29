@@ -235,7 +235,7 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
       names.filter((n) => /3840|2160x/.test(n)).map((n) => n.replace(/^theming-default-screen-|-\d+x\d+\.png$/g, "")),
     );
     assert.deepEqual([...big].sort(), ["ambient", "busy", "dashboard", "hero", "identify", "offline", "pulse", "quiet", "split", "test-pattern"]);
-    assert.ok(taken(out.shards.find((s) => s.shard === "pages")).includes("moments-screen-spotlight-4k.png"));
+    assert.ok(taken(out.shards.find((s) => s.shard === "studio")).includes("moments-screen-spotlight-4k.png"));
     assert.throws(() => plan({ event: "schedule", paths: [], book: true }), /manual/);
   });
   check("a window only the book takes: a screen at 4K or in portrait, never a phone", () => {
