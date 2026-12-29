@@ -8,7 +8,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from lanstage_kit import KitError, MissingRight, NotSignedIn, TenantResolver
+from lanstage_kit import KitError, MissingRight, NotSignedIn, TenantResolver, UnknownHost
 from lanstage_kit.rights import Session
 from lanstage_kit.starlette import page_retry
 from lanstage_kit.ui import EventInfo, error_view, front_page, menu_for, shell_page
@@ -156,9 +156,26 @@ async def front(
     claims (the superadmin's too) links no event tokens, which would answer 404 there."""
     event = await event_of(request)
     doc = front_page(
-        title, card, event=event, css=[CSS], privacy=PRIVACY, theme=event is not None, **shell
+        title, card, event=event, css=[CSS], privacy=PRIVACY, theme=await themed(request), **shell
     )
     return HTMLResponse(doc, status_code=status)
+
+
+async def themed(request: Request) -> bool:
+    """Whether the request's hostname is an event's, so its pages link the event's tokens. Only
+    an answer that no event claims it says no: while tenants does not answer (#1716), the event
+    page keeps the link, which theming may still serve from its own cache, rather than wearing
+    ui.css's colours until the failed read leaves the resolver's cache."""
+    resolver: TenantResolver | None = getattr(request.app.state, "tenants", None)
+    if resolver is None:
+        return False
+    try:
+        found = await resolver.resolve(request.headers.get("host"))
+    except UnknownHost:
+        return False
+    except KitError:  # TenantsUnavailable: a blip, not "no event"
+        return True
+    return found.kind == "tenant"
 
 
 SCRIPTS = Path(__file__).parent / "static"
