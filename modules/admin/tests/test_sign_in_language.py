@@ -11,7 +11,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
-from conftest import World
+from conftest import SIGNIN_HOST, SUPERADMIN_HOST, World
+from lanstage_kit import TenantResolver
 from lanstage_kit.tenant import tenant_scope
 
 from lanstage_admin.auth import IDLE
@@ -210,3 +211,26 @@ async def test_with_no_event_the_page_links_no_event_look(world: World) -> None:
     for page in (await get(world, NO_EVENT), await get(world, NO_EVENT, "/admin/first-run")):
         assert "/theming/current/" not in page.text, page.url
     assert "/theming/current/admin-tokens.css" in (await get(world, FINNISH_EVENT)).text
+
+
+@pytest.mark.parametrize("outage", ["timeout", "503"])
+async def test_a_tenants_outage_keeps_the_event_look(world: World, outage: str) -> None:
+    # A blip of the tenants module is not "no event" (#1716): the event's front doors keep
+    # linking its tokens, which theming can still serve from its own cache, rather than wearing
+    # ui.css's colours until the resolver's 30 s cache of the failed read ends.
+    def down(request: httpx.Request) -> httpx.Response:
+        if outage == "timeout":
+            raise httpx.ReadTimeout("tenants is slow", request=request)
+        return httpx.Response(503, json={"error": {"code": "unavailable", "message": "x"}})
+
+    app = world.internal._transport.app  # type: ignore[attr-defined]
+    app.state.tenants = TenantResolver(
+        "http://tenants",
+        platform_hosts=[SIGNIN_HOST, SUPERADMIN_HOST],
+        http=httpx.AsyncClient(transport=httpx.MockTransport(down)),
+    )
+    for path in ("/admin/sign-in", "/admin/first-run"):
+        page = await get(world, FINNISH_EVENT, path)
+        assert "/theming/current/admin-tokens.css" in page.text, path
+    # The superadmin's hostname is the platform's whatever tenants says: still no event look.
+    assert "/theming/current/" not in (await get(world, SUPERADMIN_HOST)).text

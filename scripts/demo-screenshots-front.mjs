@@ -17,7 +17,7 @@ import {
 import { discordShots } from "./demo-screenshots-discord.mjs";
 import { ARCHIVED, signInShots } from "./demo-screenshots-sign-in.mjs";
 import { GROUPS, groupOf, pickGroups } from "./demo-screenshots-groups.mjs";
-import { ownFilesAnswered, watchOwnFiles } from "./demo-screenshots-shot.mjs";
+import { openFront } from "./demo-screenshots-shot.mjs";
 
 const { values: opts } = parseArgs({
   options: {
@@ -345,23 +345,7 @@ try {
           },
         ]);
       }
-      const page = await context.newPage();
-      const files = watchOwnFiles(page, at(path, host));
-      const res = await page.goto(at(path, host));
-      files.loaded();
-      if (res?.status() !== (o.status ?? 200))
-        throw new Error(`answered HTTP ${res?.status()}`);
-      if (o.act) await o.act(page, context);
-      // Back restores the scroll an act left; a full-page shot then draws the sticky menu that far
-      // down (O1 of the step 6 book). The shot starts at the page's top, as it opens.
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await page
-        .waitForLoadState("networkidle", { timeout: 5000 })
-        .catch(() => undefined);
-      ownFilesAnswered(files);
-      const shown = await page.evaluate(() => document.body.innerText);
-      for (const t of [o.text].flat())
-        if (!shown.includes(t)) throw new Error(`does not say "${t}"`);
+      const page = await openFront(context, at(path, host), o);
       if (viewport.width === PHONE.width) {
         const height = await page.evaluate(
           () => document.documentElement.scrollHeight,
