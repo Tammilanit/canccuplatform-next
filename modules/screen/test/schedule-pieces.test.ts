@@ -11,6 +11,7 @@ import {
   blockPieces,
   coveredHours,
   freeBeside,
+  shortName,
   oneDayShown,
 } from "../src/studio/schedule-pieces.js";
 
@@ -164,14 +165,21 @@ describe("the free width beside a stretch (#1717)", () => {
     ]);
   });
 
-  it("names a split stretch in its first part tall enough", () => {
+  it("names a split stretch in its tall enough part with the most room", () => {
+    // 08:10–10:00 is tall enough but a half of the lane; from 10:00 the window spans it.
     const early = placed(block(480, 1380), 0, 2);
     const later = placed(block(490, 600), 1, 2);
     expect(wide(early, [early, later])).toEqual([
       ["plays", 480, 490, 0, 1, []],
-      ["plays", 490, 600, 0, 0, ["Evening sponsors", "08:00–23:00"]],
-      ["plays", 600, 1380, 0, 1, []],
+      ["plays", 490, 600, 0, 0, []],
+      ["plays", 600, 1380, 0, 1, ["Evening sponsors", "08:00–23:00"]],
     ]);
+  });
+
+  it("names a split stretch in its first part when the tall enough parts have the same room", () => {
+    const early = placed(block(480, 1380), 0, 2);
+    const later = placed(block(600, 700), 1, 2);
+    expect(blockPieces(early, words, [early, later]).map((p) => p.lines.length)).toEqual([2, 0, 0]);
   });
 
   it("gives a free sub-column to one block only, the one left of it", () => {
@@ -196,5 +204,22 @@ describe("the free width beside a stretch (#1717)", () => {
     const a = placed(block(600, 660), 0, 2);
     const b = placed(block(600, 1200), 1, 2);
     expect(freeBeside(b, 660, 1200, [a, b])).toEqual({ from: 0, to: 1 });
+  });
+});
+
+describe("a short name drawn wherever it fits (#1717)", () => {
+  it("splits a line that starts with a name shorter than 8 characters from what follows", () => {
+    expect(shortName("Menu", "Menu")).toEqual({ name: "Menu", rest: "" });
+    expect(shortName("Menu", "Menu 18:15–19:15")).toEqual({ name: "Menu", rest: " 18:15–19:15" });
+  });
+
+  it("keeps the limit of 8 characters and the ellipsis for a longer name", () => {
+    expect(shortName("Welcome loop", "Welcome loop")).toBeNull();
+    expect(shortName("Sponsors", "Sponsors 08:00–23:00")).toBeNull();
+  });
+
+  it("leaves a line that does not start with the name as it is", () => {
+    expect(shortName("Menu", "Waits for Welcome loop")).toBeNull();
+    expect(shortName("Menu", "Menus")).toBeNull();
   });
 });

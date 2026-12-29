@@ -281,12 +281,13 @@
   color: var(--lanstage-color-text-muted);
 }
 
-/* A stretch too narrow for 8 characters and the ellipsis draws no words, and one too narrow for
-   a whole time no second line: its title and popover still give them (#1717). The query measures
-   the stretch's content box, in its own font, where a digit is 1ch: letters such as W and m are
-   wider, so 8 of them and the ellipsis take up to about 9.5ch in a wide face (DejaVu Sans). */
+/* A stretch too narrow for 8 characters and the ellipsis draws no words, unless its name is shorter
+   and fits whole (below), and one too narrow for a whole time no second line: its title and
+   popover still give them (#1717). The query measures the stretch's content box, in its own font,
+   where a digit is 1ch: letters such as W and m are wider, so 8 of them and the ellipsis take up
+   to about 9.5ch in a wide face (DejaVu Sans). */
 @container (width < 10ch) {
-  .lanstage-sched__line {
+  .lanstage-sched__line:not(.lanstage-sched__line--short) {
     display: none;
   }
 }
@@ -295,6 +296,32 @@
   .lanstage-sched__more {
     display: none;
   }
+}
+
+/* A name shorter than 8 characters is drawn wherever it fits whole, measured in the reader's own
+   font: one that does not fit wraps out of sight below its line, past the empty item before it,
+   and the rest of its line (its time) shows as far as it fits (#1717). */
+.lanstage-sched__line--short {
+  display: flex;
+  flex-wrap: wrap;
+  height: 1lh;
+}
+
+.lanstage-sched__line--short::before {
+  content: "";
+}
+
+.lanstage-sched__name {
+  flex: none;
+}
+
+/* Its space is collapsed at the start of its box: the padding draws it. */
+.lanstage-sched__rest {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-inline-start: 0.3em;
 }
 
 /* One now line across the day; its time sits in the gutter beside it. */

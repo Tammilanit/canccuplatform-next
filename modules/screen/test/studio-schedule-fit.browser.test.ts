@@ -6,21 +6,30 @@
  * sideways, every window lies inside the calendar, and no two labels lie on each other (a
  * stretch's words as far as the stretch shows them, the hours and the now badge). #1717 adds one
  * zone over two and three days side by side, and Main hall's three windows overlapping from 18:00:
- * a drawn line is never cut to fewer than 8 characters (a stretch too narrow for them has none).
+ * a drawn line is never cut to fewer than 8 characters (a stretch too narrow for them has none),
+ * a shorter name is never cut and is drawn wherever it fits whole (Main hall's Menu at 1280 px),
+ * and a window with a part tall enough for a line and as wide as its lane names itself there (the
+ * entrance's loop beside an early menu).
  */
 import { readFile } from "node:fs/promises";
 import { html, raw, shellPage } from "@lanstage/ui";
 import { afterAll, describe, expect, it } from "vitest";
 import { launch } from "./player-browser.js";
 import { oneDayShown } from "../src/studio/schedule-pieces.js";
-import { DAYS, ZONES, schedulePage } from "./schedule-three-zones.js";
+import { DAYS, WINDOWS, ZONES, schedulePage, weekly } from "./schedule-three-zones.js";
 
 const ORIGIN = "http://studio.test";
 const STATIC = new URL("../static/", import.meta.url);
 const UI_CSS = new URL("../../../packages/ui/ui.css", import.meta.url);
 
+/**
+ * And a menu at the entrance from 06:00 to 08:00, beside the loop that plays from 07:00: the loop's
+ * first hour is a half of its lane, tall enough for a line, and from 08:00 it spans the lane.
+ */
+const WITH_EARLY_MENU = [...WINDOWS, weekly("w6", "entrance", "menu", 5, 360, 480)];
+
 function documentOf(zone: string, day: string, days: readonly string[]): string {
-  const { body, style } = schedulePage(zone, day, [...days], true);
+  const { body, style } = schedulePage(zone, day, [...days], true, undefined, WITH_EARLY_MENU);
   return String(
     shellPage({
       title: "Screen studio",
@@ -47,6 +56,8 @@ const LEAST_CHARACTERS = 8;
 
 /** What the page shows that may not be cut off or lie on another, measured in the page. */
 function measure(least: number) {
+  const nameOf = (el: Element) => (el.closest(".lanstage-sched__block")?.getAttribute("title") ?? "").split(" · ")[0] ?? ""; // prettier-ignore
+  const pen = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D;
   const region = document.querySelector(".lanstage-sched__scroll") as HTMLElement;
   const box = region.getBoundingClientRect();
   const shown = (el: Element) => (el as HTMLElement).offsetParent !== null;
@@ -62,19 +73,44 @@ function measure(least: number) {
   }
   type Label = { text: string; r: { left: number; right: number; top: number; bottom: number } };
   const labels: Label[] = [];
+  // A short name's line keeps its name whole: a name that does not fit wraps below, out of sight.
+  const drawn = (line: Element) => {
+    const name = line.querySelector(".lanstage-sched__name");
+    return shown(line) && (name === null || name.getBoundingClientRect().top < line.getBoundingClientRect().bottom - 1); // prettier-ignore
+  };
+  for (const line of document.querySelectorAll(".lanstage-sched__line--short")) {
+    const name = (line.querySelector(".lanstage-sched__name") as HTMLElement).textContent;
+    pen.font = getComputedStyle(line).font;
+    const room = (line as HTMLElement).clientWidth;
+    if (shown(line) && !drawn(line) && room >= pen.measureText(name).width + 1) out.push(`"${name}" fits in ${room}px but is not drawn`); // prettier-ignore
+  }
+  for (const block of document.querySelectorAll(".lanstage-sched__block")) {
+    if (!shown(block)) continue;
+    const lane = (block.closest(".lanstage-sched__blocks") as HTMLElement).getBoundingClientRect();
+    const tall = [...block.querySelectorAll(".lanstage-sched__piece")].some((p) => {
+      const r = p.getBoundingClientRect();
+      // A line and the stretch's padding, 0.25rem above and below.
+      const line = parseFloat(getComputedStyle(p).lineHeight) + 8;
+      return r.width >= lane.width - 2 && r.height >= line;
+    });
+    const named = [...block.querySelectorAll(".lanstage-sched__line")].some((l) => drawn(l) && l.textContent.trim().startsWith(nameOf(block))); // prettier-ignore
+    if (tall && !named) out.push(`${block.getAttribute("title")} spans its lane but names itself nowhere`); // prettier-ignore
+  }
+  const menu = [...document.querySelectorAll('[data-zone="main"] .lanstage-sched__line')].some((l) => drawn(l) && l.textContent.trim().startsWith("Menu")); // prettier-ignore
   for (const line of document.querySelectorAll(".lanstage-sched__line")) {
-    if (!shown(line) || !line.textContent.trim()) continue;
+    if (!drawn(line) || !line.textContent.trim()) continue;
     const r = line.getBoundingClientRect();
     const p = (line.closest(".lanstage-sched__piece") as HTMLElement).getBoundingClientRect();
     const seen = { left: Math.max(r.left, p.left), right: Math.min(r.right, p.right), top: Math.max(r.top, p.top), bottom: Math.min(r.bottom, p.bottom) }; // prettier-ignore
     if (seen.bottom - seen.top > 1) labels.push({ text: line.textContent.trim(), r: seen });
     const text = line.textContent.trim();
     const node = line.firstChild;
+    // A short name is never cut (it wraps instead); the rest of its line may be.
+    if (line.classList.contains("lanstage-sched__line--short")) continue;
     if (line.scrollWidth > line.clientWidth && node !== null) {
       // The characters that lie wholly before the ellipsis, which takes about a character's width.
       const range = document.createRange();
       const room = line.getBoundingClientRect().left + line.clientWidth;
-      const pen = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D;
       pen.font = getComputedStyle(line).font;
       const ellipsis = pen.measureText("…").width;
       let shownChars = 0;
@@ -103,7 +139,7 @@ function measure(least: number) {
   }
   const picker = document.querySelector<HTMLElement>('nav[aria-label="Day"]');
   const days = picker === null || !shown(picker) ? 0 : picker.querySelectorAll("a").length;
-  return { out, days, columns: [...document.querySelectorAll(".lanstage-sched__day")].filter(shown).map((d) => d.getAttribute("data-date")) }; // prettier-ignore
+  return { out, days, menu, columns: [...document.querySelectorAll(".lanstage-sched__day")].filter(shown).map((d) => d.getAttribute("data-date")) }; // prettier-ignore
 }
 
 const browser = await launch();
@@ -141,6 +177,8 @@ describe.skipIf(browser === undefined)(
                   expect(seen.out.join("\n"), what).toBe("");
                   expect(seen.days, what).toBe(one ? days.length : 0);
                   expect(seen.columns, what).toEqual(one ? [day] : days);
+                  // The accepted drawing (layout-sched-1280) names Main hall's Menu, 18:15–19:15.
+                  if (zone === "all" && width === 1280) expect(seen.menu, what).toBe(true);
                 }
               }
             }

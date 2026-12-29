@@ -48,9 +48,9 @@ type Stretch = Omit<BlockPiece, "from" | "to" | "lines">;
 /**
  * The block's stretches in order, each cut where the free room beside it in `lane` changes, so a
  * part where the window is alone spans the lane (#1717). The first stretch with a part tall enough
- * for a line names the window there, with what it waits for where it waits; the first where it
- * plays names it again, with the time it plays from to its end. A later waiting stretch says what
- * it waits for; a later playing one says nothing.
+ * for a line names the window in the widest such part, with what it waits for where it waits;
+ * the first where it plays names it again, with the time it plays from to its end. A later
+ * waiting stretch says what it waits for; a later playing one says nothing.
  */
 export function blockPieces(
   block: ScheduleBlock,
@@ -77,7 +77,11 @@ export function blockPieces(
     const parts = byRoom(block, stretch, lane);
     const first = stretch.kind === "plays" && !played;
     if (stretch.kind === "plays") played = true;
-    const part = parts.find((p) => p.endMinute - p.startMinute >= ONE_LINE);
+    // The tall enough part with the most sub-columns, the first of those with as many: a part
+    // too narrow for the name would hide it while a later one spans the lane (#1717).
+    const part = parts
+      .filter((p) => p.endMinute - p.startMinute >= ONE_LINE)
+      .reduce<BlockPiece | undefined>((best, p) => (best === undefined || p.to - p.from > best.to - best.from ? p : best), undefined); // prettier-ignore
     if (part !== undefined) {
       const tall = part.endMinute - part.startMinute;
       if (stretch.kind === "waits" && named) {
@@ -132,6 +136,22 @@ const pick = (l: { startMinute: number; endMinute: number; startsAt: string; end
   startsAt: l.startsAt,
   endsAt: l.endsAt,
 });
+
+/** A name this long or longer needs room for 8 characters and the ellipsis (studio-schedule.css). */
+const SHORT_NAME = 8;
+
+/**
+ * A stretch's first line split into its name and the rest, where the name is shorter than 8
+ * characters (#1717): such a name is drawn wherever it fits whole, though its stretch is too
+ * narrow for 8 characters, and the rest only as far as it fits. Null where the name is longer or
+ * the line does not start with it: the line keeps the limit of 8 characters and the ellipsis.
+ * The rest keeps its space, so the button's text still reads "Menu 18:15–19:15".
+ */
+export function shortName(name: string, line: string): { name: string; rest: string } | null {
+  if ([...new Intl.Segmenter().segment(name)].length >= SHORT_NAME) return null;
+  if (line === name) return { name, rest: "" };
+  return line.startsWith(`${name} `) ? { name, rest: line.slice(name.length) } : null;
+}
 
 /**
  * The hours whose label the now badge would lie on: the badge (about 22 minutes tall at 3 rem an

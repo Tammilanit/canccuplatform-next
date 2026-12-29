@@ -33,7 +33,7 @@ const PLAYLISTS = new Map([
 ]);
 
 export const weekly = (id: string, zoneKey: string, playlistId: string, priority: number, start: number, end: number): WeeklyWindow => ({ id, zoneKey, playlistId, priority, layoutId: null, days: EVERY, startMinute: start, endMinute: end, agendaItemId: null }); // prettier-ignore
-const WINDOWS = [
+export const WINDOWS = [
   weekly("w1", "entrance", "loop", 10, 420, 1440),
   weekly("w2", "main", "loop", 10, 480, 1380),
   weekly("w3", "main", "evening", 5, 1080, 120),

@@ -21,7 +21,7 @@ import type { Axis } from "./schedule-axis.js";
 import { placement } from "./calendar-pointer.js";
 import type { ScheduleBlock, ScheduleModel } from "./schedule-model.js";
 import type { EditorView } from "./schedule-editor.js";
-import { blockPieces, coveredHours } from "./schedule-pieces.js";
+import { blockPieces, coveredHours, shortName } from "./schedule-pieces.js";
 import { side, timeSpan, when } from "./schedule-side.js";
 import { STUDIO } from "./views.js";
 import type { ViewContext, ZoneSummary } from "./views.js";
@@ -279,14 +279,23 @@ function blockView(
       i === all.length - 1 && block.continuesAfter ? "lanstage-sched__piece--to-after" : "",
     ];
     const [one, two] = p.lines;
+    const short = one === undefined ? null : shortName(block.playlistName, one);
+    const first =
+      short === null
+        ? html`<span class="lanstage-sched__line">${one}</span>`
+        : html`<span class="lanstage-sched__line lanstage-sched__line--short"
+            ><span class="lanstage-sched__name">${short.name}</span>${
+              short.rest === "" ? "" : html`<span class="lanstage-sched__rest">${short.rest}</span>`
+            }</span
+          >`;
     const lines =
       one === undefined
         ? ""
-        : html`<span class="lanstage-sched__line">${one}</span>${
-              two === undefined
-                ? ""
-                : html`<span class="lanstage-sched__line lanstage-sched__more">${two}</span>`
-            }`;
+        : html`${first}${
+            two === undefined
+              ? ""
+              : html`<span class="lanstage-sched__line lanstage-sched__more">${two}</span>`
+          }`;
     return html`<span id="${pid}" class="${cls.filter(Boolean).join(" ")}">${lines}</span>`;
   });
   const losing = block.losing.map((l) =>
