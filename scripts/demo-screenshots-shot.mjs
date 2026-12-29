@@ -238,6 +238,32 @@ export function shooter({ browser, at, out, check, book = false, fail, ok }) {
 }
 
 /**
+ * The front pass's page (demo-screenshots-front.mjs), opened in `context` at `url` and checked as
+ * `o` lists: its status (200 unless `o.status`), `o.act` done, its own files answered (#1713) and
+ * every `o.text` said. Here, not in that script, which launches a browser as it loads (#1716).
+ */
+export async function openFront(context, url, o) {
+  const page = await context.newPage();
+  const files = watchOwnFiles(page, url);
+  const res = await page.goto(url);
+  files.loaded();
+  if (res?.status() !== (o.status ?? 200))
+    throw new Error(`answered HTTP ${res?.status()}`);
+  if (o.act) await o.act(page, context);
+  // Back restores the scroll an act left; a full-page shot then draws the sticky menu that far
+  // down (O1 of the step 6 book). The shot starts at the page's top, as it opens.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page
+    .waitForLoadState("networkidle", { timeout: 5000 })
+    .catch(() => undefined);
+  ownFilesAnswered(files);
+  const shown = await page.evaluate(() => document.body.innerText);
+  for (const t of [o.text].flat())
+    if (!shown.includes(t)) throw new Error(`does not say "${t}"`);
+  return page;
+}
+
+/**
  * A screen's text against the screens' readability rules (modules/screen/test/stack/readability.mjs:
  * size, contrast, clipping), as the screens' own shots are judged; a storyboard's steps and stings
  * too (#625), which drew small and dark on dark before the check saw them.

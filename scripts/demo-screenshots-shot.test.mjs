@@ -2,7 +2,7 @@
 // no description, or one longer than two sentences, fails its shot.
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { descriptionProblem, lastLine, pageHeadSeen, sequencer, shooter, tabsRowCut } from "./demo-screenshots-shot.mjs";
+import { descriptionProblem, lastLine, openFront, pageHeadSeen, sequencer, shooter, tabsRowCut } from "./demo-screenshots-shot.mjs";
 
 test("a page with a head and no description fails, naming its path", () => {
   assert.equal(
@@ -185,16 +185,18 @@ function smallPage(files, { origin = "http://demo.localhost" } = {}) {
     },
     evaluate: async () => ({ head: false, text: "" }),
     viewportSize: () => ({ width: 1280, height: 800 }),
+    locator: () => ({ first: () => ({ waitFor: async () => {} }) }),
   };
+  const context = { newPage: async () => page, addCookies: async () => {}, close: async () => {} };
   const deps = {
-    browser: { newContext: async () => ({ newPage: async () => page, close: async () => {} }) },
+    browser: { newContext: async () => context },
     at: (path) => `${origin}${path}`,
     out: "unused",
     check: true,
     fail: (what) => failed.push(what),
     ok: (what) => passed.push(what),
   };
-  return { deps, failed, passed };
+  return { deps, failed, passed, page, context };
 }
 
 function dropped(url, type) {
@@ -260,4 +262,34 @@ test("a request cut short after load, as when a shot's step leaves the page, doe
   await shooter(deps)("x", "/admin/", { width: 1280, height: 800 }, null);
   assert.deepEqual(failed, []);
   assert.equal(passed.length, 1);
+});
+
+// #1716: the front pass (demo-screenshots-front.mjs) and a storyboard's frames hold their pages to
+// the same rule as `shooter`; the bot's no-event 404 was found through the front pass.
+test("a front door whose own stylesheet answers 404 fails, naming the file", async () => {
+  const { page, context } = smallPage([["/theming/current/admin-tokens.css", 404, "stylesheet"]]);
+  page.evaluate = async () => "Sign in";
+  await assert.rejects(
+    openFront(context, "http://demo.localhost/admin/sign-in", { text: "Sign in" }),
+    /\/theming\/current\/admin-tokens\.css 404/,
+  );
+  const fine = smallPage([["/admin/static/ui.css", 200, "stylesheet"]]);
+  fine.page.evaluate = async () => "Sign in";
+  assert.equal(await openFront(fine.context, "http://demo.localhost/admin/sign-in", { text: "Sign in" }), fine.page);
+});
+
+test("a storyboard whose own script answers 404 fails before it starts, naming the file", async () => {
+  const { deps, failed } = smallPage([["/screen/static/player.js", 404, "script"]]);
+  let started = false;
+  const start = async () => {
+    started = true;
+  };
+  await sequencer(deps)("stories-x", "/screen/zones/main", { width: 1920, height: 1080 }, "c=1", start, []);
+  assert.equal(started, false);
+  assert.equal(failed.length, 1);
+  assert.match(failed[0], /^stories-x: .*\/screen\/static\/player\.js 404/);
+  const fine = smallPage([["/screen/static/player.js", 200, "script"]]);
+  await sequencer(fine.deps)("stories-x", "/screen/zones/main", { width: 1920, height: 1080 }, "c=1", start, []);
+  assert.deepEqual(fine.failed, []);
+  assert.equal(started, true);
 });
