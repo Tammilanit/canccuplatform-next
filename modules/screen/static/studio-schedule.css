@@ -283,8 +283,9 @@
 
 /* A stretch too narrow for 8 characters and the ellipsis draws no words, and one too narrow for
    a whole time no second line: its title and popover still give them (#1717). The query measures
-   the stretch's content box, in its own font, where a digit is 1ch. */
-@container (width < 9ch) {
+   the stretch's content box, in its own font, where a digit is 1ch: letters such as W and m are
+   wider, so 8 of them and the ellipsis take up to about 9.5ch in a wide face (DejaVu Sans). */
+@container (width < 10ch) {
   .lanstage-sched__line {
     display: none;
   }
@@ -400,12 +401,18 @@
     visibility: visible;
   }
 
+  /* Room for a name's first 8 characters in each of three lanes, in a wide face too: a narrower
+     gutter (an hour or the now badge still fits), blocks closer to the lane's edges (still beside
+     the break stripe) and less padding in a stretch. */
   .lanstage-sched__gutter {
-    flex-basis: 4rem;
+    flex-basis: 3.25rem;
   }
 
-  /* Room for a name's first 8 characters in each of three lanes. */
+  .lanstage-sched__blocks {
+    inset: 0 0.125rem 0 0.5rem;
+  }
+
   .lanstage-sched__piece {
-    padding-inline: 0.25rem;
+    padding-inline: 0.1875rem;
   }
 }
