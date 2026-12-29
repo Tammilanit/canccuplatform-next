@@ -5,7 +5,8 @@
  * before saving. Pure.
  */
 import { checkStory } from "./check.js";
-import { eventWords } from "./words.js";
+import { COUNT_NAMES, KEYS_ONLY, eventWords } from "./words.js";
+import type { TriggerNames } from "./words.js";
 import { fillsOf, isSting, isVideo, lastRoundKnown, roundCount } from "./model.js";
 import type { Story, Trigger } from "./model.js";
 import { RUN_SOUNDS, ROUND_SOUNDS } from "./round.js";
@@ -19,10 +20,10 @@ const s = (n: number): string => `${String(Math.round(n / 100) / 10)} s`;
 const min = (n: number): string =>
   n === 0 ? "at T" : `${n > 0 ? "+" : "−"}${String(Math.abs(n))}`;
 
-export function triggerText(t: Trigger): string {
+export function triggerText(t: Trigger, names: TriggerNames = KEYS_ONLY): string {
   switch (t.kind) {
     case "item":
-      return `${t.item_id !== null ? `The item ${t.item_id}` : t.kinds.length === 0 ? "One run-of-show item (pick it)" : `A run-of-show item of kind ${t.kinds.join(" or ")}`} · its ${t.anchor} · follows delays`;
+      return `${t.item_id !== null ? `The item ${names.item(t.item_id)}` : t.kinds.length === 0 ? "One run-of-show item (pick it)" : `A run-of-show item of kind ${t.kinds.join(" or ")}`} · its ${t.anchor} · follows delays`;
     case "domain":
       return `When ${eventWords(t.type)}${t.final_only ? " in a final" : ""}`;
     case "clock":
@@ -35,9 +36,11 @@ export function triggerText(t: Trigger): string {
     case "take":
       return "Taken by hand · On air and the phone (moments.take)";
     case "scene":
-      return `When a zone ${t.change} the scene ${t.scene_key}`;
-    case "milestone":
-      return `When ${t.count} ${t.at === null ? "reach a new peak" : `reach ${String(t.at)}`}`;
+      return `When a zone ${t.change} the scene ${names.scene(t.scene_key)}`;
+    case "milestone": {
+      const count = (COUNT_NAMES[t.count] ?? t.count).toLowerCase();
+      return `When ${count} ${t.at === null ? "reach a new peak" : `reach ${String(t.at)}`}`;
+    }
   }
 }
 

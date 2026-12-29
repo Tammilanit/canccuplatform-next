@@ -16,6 +16,7 @@ import type { Story } from "./model.js";
 import type { StorySettings } from "./store.js";
 import { toggle } from "./builder-fields.js";
 import { overviewCard } from "./builder-overview.js";
+import type { TriggerChoices } from "./builder-overview.js";
 import { roundsCard } from "./builder-rounds.js";
 import { checkCount, sideColumn } from "./builder-side.js";
 import { roundColumns } from "./builder-steps.js";
@@ -103,6 +104,8 @@ export interface BuilderView {
   step: number;
   /** A text with its placeholders filled from the story's next item (the preview's sample). */
   sample: (text: string) => string;
+  /** The triggers' scenes and items to pick from, by name; none in most tests. */
+  choices?: TriggerChoices;
   done?: string | undefined;
   error?: string | undefined;
 }
@@ -155,7 +158,7 @@ export function builderView(o: BuilderView): Html {
         >
         <fieldset class="moments-builder__part" ${o.canWrite ? "" : "disabled"}>
           <legend class="moments-visually-hidden">What plays it and when</legend>
-          ${overviewCard(st, o.zones, o.zoneName)} ${roundsCard(st, d, o.cues)}
+          ${overviewCard(st, o.zones, o.zoneName, o.choices)} ${roundsCard(st, d, o.cues)}
         </fieldset>
         ${roundColumns({ story: st, d, cues: o.cues, step, canWrite: o.canWrite, placeholders: sharedPlaceholders(st), sample: o.sample })}
         ${sideColumn({ d, zones: o.zones, zoneName: o.zoneName, settings: o.settings, canTake: o.canTake, fullScreen: st.full_screen, steps })}

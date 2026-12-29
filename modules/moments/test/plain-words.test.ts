@@ -283,10 +283,10 @@ describe("the Moments pages in plain words (#1697)", () => {
     const words = said(page);
     expect(words).toContain("Mon 28 Dec");
     expect(words).not.toContain("2026-12-28");
-    expect(words).toContain("will do in Main hall");
+    expect(page).toMatch(/aria-label="Bars for"[^]*?aria-current="true">Main hall</);
     expect(words).toContain("Layout in Main hall");
     expect(words).toContain("Layout in Entrance");
-    expect(page).toMatch(/for="zone-main">Main hall</);
+    expect(page).toMatch(/name="zone"\s+value="main"\s*\/><span>Main hall</);
     expect(words).not.toContain("outside signal");
     // Peak now keeps its natural width on a desk (the phone's full width is CSS).
     expect(page).not.toMatch(/lanstage-button--block"[^>]*>\s*Peak now/);

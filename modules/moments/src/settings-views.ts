@@ -8,6 +8,7 @@ import { timesView } from "./times-view.js";
 import { UNFILLED } from "./arbiter.js";
 import type { Class } from "./arbiter.js";
 import { ACTIONS } from "./history.js";
+import { actionWords, originWords, outcomeWords, whyWords } from "./history-words.js";
 import type { HistoryFilter, HistoryRow } from "./history.js";
 import { PREFIX } from "./page-kit.js";
 import type { ZoneName } from "./page-kit.js";
@@ -220,14 +221,14 @@ function airtime(air: AirSettings, canWrite: boolean, revision: number): Html {
     ${field(
       "min_on_air_seconds",
       "Minimum time on air (s)",
-      "A shown moment keeps the hero this long; only the emergency and a person's new action cut in. 60–120.",
+      "A shown moment keeps the main spot this long; only the emergency and a person's new action cut in. 60–120.",
       air.min_on_air_ms / 1000,
       60,
       120,
     )}${field(
       "gap_seconds",
       "Gap between moments (s)",
-      "The hero shows the zone's own content this long between two moments. 0–30.",
+      "The main spot shows the zone's own content this long between two moments. 0–30.",
       air.gap_ms / 1000,
       0,
       30,
@@ -265,12 +266,6 @@ function airtime(air: AirSettings, canWrite: boolean, revision: number): Html {
 }
 
 const ORIGINS = ["rule", "crew", "emergency", "module"];
-// A spotlight's stored why ends in its class key (content.ts: "Demo Crew · spotlight"); the page
-// says the class's name, the stored row and the CSV keep the key (#1697).
-const whyWords = (why: string): string =>
-  why.endsWith(" · spotlight")
-    ? `${why.slice(0, -"spotlight".length)}${CLASS_NAMES.spotlight}`
-    : why;
 const REGIONS = ["full", "hero", "rail", "venue_rail", "ticker", "overlay"];
 
 export function historyView(o: {
@@ -280,6 +275,8 @@ export function historyView(o: {
   filter: HistoryFilter;
   timeZone: string;
   more: number | null;
+  /** A scene's name for a story's scene trigger; its key when absent. */
+  sceneName?: (key: string) => string;
 }): Html {
   const query = new URLSearchParams(
     Object.entries(o.filter).filter(([, v]) => v !== undefined) as [string, string][],
@@ -334,13 +331,15 @@ export function historyView(o: {
                     </td>
                     <td data-label="Moment">
                       <b>${r.title}</b><br /><span class="lanstage-small lanstage-muted"
-                        >${r.action}</span
+                        >${actionWords(r.action)}</span
                       >
                     </td>
                     <td data-label="Region">${r.region === null ? "—" : roleName(r.region)}</td>
-                    <td data-label="Why">${whyWords(r.why)}</td>
+                    <td data-label="Why">${whyWords(r.why, o.sceneName)}</td>
                     <td data-label="Displaced">${r.displaced ?? "—"}</td>
-                    <td data-label="Ended or outcome">${r.outcome ?? "—"}</td>
+                    <td data-label="Ended or outcome">
+                      ${r.outcome === null ? "—" : outcomeWords(r.outcome)}
+                    </td>
                   </tr>`,
               )}
             </tbody>
@@ -351,7 +350,7 @@ export function historyView(o: {
       method="get"
       action="${PREFIX}history"
     >
-      ${select("zone", "Zone", o.zones, o.zoneName)}${select("region", "Region", REGIONS, roleName)}${select("origin", "Source", ORIGINS)}${select("action", "Outcome", ACTIONS)}
+      ${select("zone", "Zone", o.zones, o.zoneName)}${select("region", "Region", REGIONS, roleName)}${select("origin", "Source", ORIGINS, originWords)}${select("action", "Outcome", ACTIONS, actionWords)}
       <div class="lanstage-cluster">
         <button class="lanstage-button lanstage-button--secondary" type="submit">Filter</button
         ><a

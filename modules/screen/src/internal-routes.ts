@@ -2,8 +2,9 @@
  * What Moments asks Screen (contracts/screen.md, For Moments): a zone's energy and its sound
  * screen for the sound gates (D16, E12, E13), an asset its library links (D23), and the event's
  * images with their files for the crew spotlight's photo picker (#624), and the zones' names its
- * pages show instead of keys (#638), and how long "Pizza is here" holds the full screen, which
- * admin gives only to Screen as Screen's setting (#1184); and admin's control center asks how many
+ * pages show instead of keys (#638), the layouts its Scenes editor picks from (#1705), and how
+ * long "Pizza is here" holds the full screen, which admin gives only to Screen as Screen's setting
+ * (#1184); and admin's control center asks how many
  * screens are paired and online (#744). Module calls
  * by the service name, so they name the event in `tenant_id` and need the kit's service identity
  * (app.ts installs it for `/internal/screen/`); no Caddy route reaches them.
@@ -17,10 +18,13 @@ import { filePath } from "./assets/files.js";
 import { ASSET_SELECT, fileUrl, viewAsset } from "./assets/store.js";
 import type { AssetRow } from "./assets/store.js";
 import { foodFullMinutesOf } from "./compose/arc.js";
+import { LIVING } from "./compose/layouts-living.js";
 import { composeZone } from "./compose/state.js";
 import type { ComposeDeps, ZoneComposed } from "./compose/state.js";
 import { healthOf } from "./health.js";
 import { notFound } from "./http.js";
+import { layoutsOf } from "./studio/event-layouts.js";
+import { LAYOUT_EN } from "./studio/layout-messages.js";
 
 type Query = { Querystring: { tenant_id?: string } };
 
@@ -92,6 +96,25 @@ export function internalRoutes(
       deps.db.tenant((c) => c.query(`SELECT key, name FROM screen_zones ORDER BY key`, [])),
     );
     return { zones: rows.map((r) => ({ key: r.key as string, name: r.name as string })) };
+  });
+
+  // The Scenes editor picks a layout as Studio offers it: its name and its boxes in miniature.
+  // Living comes first, as in Studio's zone editor (shape-words.ts withLiving), drawn on One big's
+  // boxes: no shape is playing for a scene still to come.
+  app.get<Query>("/internal/screen/layouts", async (request) => {
+    const ctx = await event(request.query.tenant_id);
+    const known = await layoutsOf(deps.sources, ctx.tenant_id);
+    const pulse = known.find((l) => l.id === "pulse");
+    const layouts = pulse === undefined ? known : [{ ...pulse, id: LIVING, name: LAYOUT_EN["layout.living"] }, ...known]; // prettier-ignore
+    return {
+      layouts: layouts.map((l) => ({
+        id: l.id,
+        name: typeof l.name === "string" && l.name !== "" ? l.name : l.id,
+        aspect: l.aspect,
+        grid: l.grid,
+        areas: l.regions.map((r) => r.area),
+      })),
+    };
   });
 
   app.get<Query>("/internal/screen/food-hold", async (request) => {

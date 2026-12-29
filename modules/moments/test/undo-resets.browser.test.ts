@@ -92,7 +92,8 @@ const PAGES: Record<string, () => Html> = {
       crew: null,
       days: [],
       chartZone: "main",
-      edit: null,
+      // The scene's Delete is in its editor (#1705).
+      edit: SCENE,
       canWrite: true,
       canTake: false,
       timeZone: "UTC",

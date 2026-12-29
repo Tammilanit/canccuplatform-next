@@ -116,3 +116,26 @@ async def test_now_is_for_the_screen_and_bot_modules_only(env: Env) -> None:
             headers=SCREEN.headers("agenda"),
         )
         assert bad_zone.status_code == 400 and bad_zone.json()["error"]["code"] == "invalid_request"
+
+
+KINDS_URL = "/internal/agenda/kinds"
+MOMENTS = ServiceIdentity("moments", KEY)
+
+
+async def test_a_module_reads_the_event_kinds_as_people_see_them(env: Env) -> None:
+    h = env.writer()
+    async with env.client() as c:
+        added = await c.put("/api/agenda/kinds/cosplay", json={"name": "Cosplay"}, headers=h)
+        assert added.status_code == 201, added.text
+        public = (await c.get("/api/agenda/kinds", headers=h)).json()
+    async with env.internal() as c:
+        r = await c.get(KINDS_URL, params={"tenant_id": "ev-a"}, headers=MOMENTS.headers("agenda"))
+        unsigned = await c.get(KINDS_URL, params={"tenant_id": "ev-a"})
+        unknown = await c.get(
+            KINDS_URL, params={"tenant_id": "ev-gone"}, headers=MOMENTS.headers("agenda")
+        )
+    assert r.status_code == 200, r.text
+    assert r.json() == public
+    assert r.json()["kinds"][-1]["name"] == "Cosplay"
+    assert unsigned.status_code == 401
+    assert unknown.status_code == 404 and unknown.json()["error"]["code"] == "not_found"

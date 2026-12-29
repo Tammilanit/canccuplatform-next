@@ -114,7 +114,7 @@ test("demo-screenshots ends every run that shot something through its last line"
 
 // A minimal DOM for tabsRowCut (#1671): a row 358 px wide inside 16 px of padding, its children
 // boxes that end at `right`, `none` for one that is not shown.
-function tabsDoc(rights, { scroll = 358, page = 390 } = {}) {
+function tabsDoc(rights, { scroll = 358, page = 390, row = true } = {}) {
   const kid = ([text, right]) => ({
     textContent: text,
     shown: right !== null,
@@ -125,7 +125,7 @@ function tabsDoc(rights, { scroll = 358, page = 390 } = {}) {
     children: rights.map(kid),
     scrollWidth: scroll,
     clientWidth: 358,
-    shown: true,
+    shown: row,
     getBoundingClientRect: () => ({ right: 390 }),
   };
   const view = {
@@ -150,6 +150,10 @@ test("a tab past the row's edge, a row that scrolls or a page wider than the win
     "a row that scrolls sideways",
     "a page 430 px wide",
   ]);
+});
+
+test("a tab row the page hides cuts nothing (a phone's Scenes editor, scene-390, has none)", () => {
+  assert.deepEqual(tabsRowCut(tabsDoc([["Scenes", 100], ["5 more", 380]], { row: false })), []);
 });
 
 // #1713: a page whose own stylesheet, script or font answers 404 draws unstyled or half-working,

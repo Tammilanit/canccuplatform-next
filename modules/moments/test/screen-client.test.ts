@@ -65,3 +65,22 @@ describe("Pizza is here's full screen (#1184)", () => {
     await expect(screenClient("http://screen", service, odd.fetch).foodFullMinutes("demo")).rejects.toThrow(); // prettier-ignore
   });
 });
+
+describe("Screen's layouts for the Scenes editor (#1705)", () => {
+  it("lists each layout with its name and boxes, and null when Screen does not answer", async () => {
+    const layouts = [
+      {
+        id: "pulse",
+        name: "One big",
+        aspect: "16:9",
+        grid: { columns: 12, rows: 12 },
+        areas: [{ column: 1, row: 1, columns: 12, rows: 1 }],
+      },
+    ];
+    const ok = screen(() => Response.json({ layouts: [...layouts, { id: 3 }] }));
+    expect(await screenClient("http://screen", service, ok.fetch).layouts("demo")).toEqual(layouts);
+    expect(ok.asked).toEqual(["/internal/screen/layouts?tenant_id=demo"]);
+    const down = screen(() => new Response("", { status: 503 }));
+    expect(await screenClient("http://screen", service, down.fetch).layouts("demo")).toBeNull();
+  });
+});

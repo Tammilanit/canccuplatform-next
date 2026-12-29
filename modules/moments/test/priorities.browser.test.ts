@@ -204,6 +204,35 @@ describe.skipIf(browser === undefined)("Priorities in Chromium", { timeout: 30_0
     expect(wide).toBeLessThanOrEqual(390);
   });
 
+  it("keeps each row's Drop after box clear of the dividers and the next box on a PC (#1705)", async () => {
+    const page = await open(1280);
+    const boxes = await page.$$eval(".moments-order__row", (rows) =>
+      rows.flatMap((row) => {
+        const box = row.querySelector(".moments-order__minutes");
+        if (box === null) return [];
+        const r = row.getBoundingClientRect();
+        const b = box.getBoundingClientRect();
+        return [{ top: b.top - r.top, bottom: r.bottom - b.bottom, at: b.top, end: b.bottom }];
+      }),
+    );
+    expect(boxes.length).toBeGreaterThan(3);
+    for (const [i, b] of boxes.entries()) {
+      expect(b.top, `row ${String(i)}`).toBeGreaterThanOrEqual(4);
+      expect(b.bottom, `row ${String(i)}`).toBeGreaterThanOrEqual(4);
+      if (i > 0) expect(b.at - (boxes[i - 1]?.end ?? 0)).toBeGreaterThanOrEqual(8);
+    }
+  });
+
+  it("names the built-in rules with a capital and the hero as the main spot (#1705)", async () => {
+    const page = await open(1280);
+    const rule = await page.locator(".moments-rule__name label").textContent();
+    expect(rule?.trim()).toBe("Standings");
+    const regions = await page.locator(".moments-rule__regions").textContent();
+    expect(regions).toContain("Main spot");
+    expect(regions).not.toContain("Hero");
+    expect(await page.locator("#moments-airtime").textContent()).not.toMatch(/\bhero\b/);
+  });
+
   it("says a rule's seconds in words as its slider moves, and fits a phone", async () => {
     const page = await open(390);
     await page.locator('input[name="ttl_seconds"]').fill("90");

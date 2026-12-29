@@ -24,6 +24,8 @@ import { duplicated, toggled } from "./picker.js";
 import type { PickerItem } from "./picker.js";
 import { pickerView } from "./picker-view.js";
 import { builderHead, builderView } from "./builder.js";
+import type { TriggerChoices } from "./builder-overview.js";
+import { loadScenes } from "../scene-store.js";
 import { fireResult, untilEventAt } from "./fire-words.js";
 import { crewStories, fireChoices, takesWords } from "./views.js";
 import type { ItemChoice, RunView } from "./views.js";
@@ -55,6 +57,28 @@ async function state(deps: AppDeps, request: FastifyRequest) {
     now: deps.now().getTime(),
     agenda: agenda as PickerItem[],
   };
+}
+
+/**
+ * The scenes and items triggers name by key, by their names (#1705): only items the person may see,
+ * as on Fire; a stored one they may not see keeps its select place under a neutral label.
+ */
+async function triggerChoices(deps: AppDeps, r: FastifyRequest, agenda: readonly PickerItem[]) {
+  const { scenes } = await deps.db.tenant((c) => loadScenes(c));
+  const sceneOf = new Map(scenes.map((x) => [x.key, x.name]));
+  const seen = agenda.filter((i) => canSee(i, r.session?.rights ?? new Set<string>()));
+  const itemOf = new Map(seen.map((i) => [i.id, i.title]));
+  const inAgenda = (id: string) => agenda.some((i) => i.id === id);
+  return {
+    names: {
+      scene: (k) => sceneOf.get(k) ?? k,
+      item: (id) => itemOf.get(id) ?? (inAgenda(id) ? "A crew-only item" : id),
+    },
+    scenes: scenes.map((x) => [x.key, x.name] as const),
+    items: seen
+      .filter((i) => (i.status ?? "scheduled") === "scheduled")
+      .map((i) => [i.id, i.title] as const),
+  } satisfies TriggerChoices;
 }
 
 /** On air's and the phone's storyboards card (SU2). */
@@ -105,6 +129,7 @@ export function storyPages(pages: FastifyInstance, deps: AppDeps): void {
           "Short shows for the big moments: when each starts, what it shows and the sound it plays.",
         body: pickerView({
           ...s,
+          names: (await triggerChoices(deps, request, s.agenda)).names,
           ctx: { items: s.agenda, now: deps.now().getTime(), event: doc.event },
           canWrite: has(request, SETTINGS),
           canTake: has(request, TAKE),
@@ -156,6 +181,7 @@ export function storyPages(pages: FastifyInstance, deps: AppDeps): void {
         canTake: has(request, TAKE),
         step: Number(request.query.step ?? 0) || 0,
         sample: (text) => fillText(text, fill),
+        choices: await triggerChoices(deps, request, s.agenda),
         done: request.query.done,
         error: request.query.error,
       }),

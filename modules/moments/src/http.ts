@@ -17,6 +17,7 @@ import { rankOf } from "./arbiter.js";
 import type { Audit } from "./audit.js";
 import type { Cues } from "./cues/service.js";
 import type { ScreenClient } from "./cues/screen.js";
+import type { KindsReader } from "./agenda.js";
 import type { Db } from "./db.js";
 import type { Engine, RequestResult } from "./engine.js";
 import { once } from "./idempotency.js";
@@ -48,6 +49,8 @@ export interface AppDeps {
   now: () => Date;
   /** The event's agenda, for the scenes' agenda conditions; none in most tests. */
   agenda?: AgendaReader;
+  /** The event's kinds by name, for the Scenes editor's run-of-show pick; none in most tests. */
+  kinds?: KindsReader;
   /** The superadmin's hostname: the venue-wide emergency answers only there. */
   superadminHost: string | undefined;
   /** A dev server's tools (`LANSTAGE_VERSION=dev`): the test-run cleanup's paths (dev-cleanup.ts). */

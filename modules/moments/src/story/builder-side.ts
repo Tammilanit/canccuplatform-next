@@ -158,7 +158,7 @@ export const checkCount = (d: Described): { ok: number; look: number } => ({
 
 function checks(o: Side): Html {
   const { d } = o;
-  const where = o.fullScreen ? "the full screen" : "the hero";
+  const where = o.fullScreen ? "the full screen" : "the main spot";
   return html`<section class="lanstage-card moments-builder__checks" data-tab="preview" id="checks">
     <h2 class="lanstage-card__title">Before you save</h2>
     ${
@@ -167,7 +167,7 @@ function checks(o: Side): Html {
         : meter(
             `Airtime on ${where}`,
             d.loop_share,
-            `${String(Math.round(d.loop_share * 100))} % of its loop; the floor and the gap pace the hero`,
+            `${String(Math.round(d.loop_share * 100))} % of its loop; the floor and the gap pace the main spot`,
           )
     }
     ${meter(
@@ -176,7 +176,7 @@ function checks(o: Side): Html {
       `${String(d.sounds_per_run)} of ${String(RUN_SOUNDS)} · at most 2 a round`,
     )}
     <p class="lanstage-small lanstage-muted">
-      A round waits its turn when the hero is held, and plays late rather than never.
+      A round waits its turn when the main spot is held, and plays late rather than never.
     </p>
     <ul class="moments-storychecks">
       ${d.checks.map(

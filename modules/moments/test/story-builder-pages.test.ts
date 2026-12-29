@@ -9,11 +9,11 @@ import { pageProblems } from "@lanstage/ui";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { storeAgenda } from "../src/scene-store.js";
 import { addZone } from "../src/store.js";
-import { ensureStories } from "../src/story/store.js";
+import { ensureStories, writeStories } from "../src/story/store.js";
 import { DATABASE_URL, freshDatabase } from "./helpers.js";
 import { appWorld } from "./app.js";
 import type { AppWorld } from "./app.js";
-import { ITEM, TABLES } from "./story-kit.js";
+import { ITEM, TABLES, story } from "./story-kit.js";
 
 const form = { form: true };
 
@@ -34,6 +34,35 @@ describe.skipIf(!DATABASE_URL)("the storyboard builder's page", () => {
       await addZone(c, "main");
       await storeAgenda(c, { agenda_version: 1, items: [ITEM] });
     });
+  });
+
+  // #1709 review: the trigger's item select and names follow agenda.crew.read, as Fire does.
+  it("names and offers a crew-only item only to a crew reader", async () => {
+    const secret = { ...ITEM, id: "it_crew", title: "Crew briefing", visibility: "crew" };
+    const trigger = {
+      kind: "item" as const,
+      kinds: [],
+      item_id: "it_crew",
+      anchor: "start" as const,
+    };
+    await w.tx("demo", async (c) => {
+      await storeAgenda(c, { agenda_version: 2, items: [ITEM, secret] });
+      const doc = await ensureStories(c);
+      await writeStories(
+        c,
+        [...doc.stories, story({ triggers: [trigger] })],
+        doc.settings,
+        doc.revision + 1,
+      );
+    });
+    const reader = (await w.call("reader", "GET", "/storyboards?edit=test")).body;
+    expect(reader).toContain("Demo Game Cup final");
+    expect(reader).not.toContain("Crew briefing");
+    // The stored item stays selected under a neutral label, so a save keeps it.
+    expect(reader).toMatch(/<option value="it_crew"[^>]*selected[^>]*>A crew-only item</);
+    expect((await w.call("reader", "GET", "/storyboards")).body).not.toContain("Crew briefing");
+    const lead = (await w.call("lead", "GET", "/storyboards?edit=test")).body;
+    expect(lead).toMatch(/<option value="it_crew"[^>]*selected[^>]*>Crew briefing</);
   });
 
   it("opens the chosen step's form beside the strip and keeps the others in the form", async () => {

@@ -87,7 +87,7 @@ describe.skipIf(!DATABASE_URL)("the Storyboards pages", () => {
       "Play round",
       "Whole loop",
       "Before you save",
-      "Airtime on the hero",
+      "Airtime on the main spot",
       "Sounds per run, per zone",
       // On a phone: three parts and the checks in one line (sheet 06).
       "Overview",

@@ -10,7 +10,9 @@ import type { Html } from "@lanstage/ui";
 import { attrs, html, statusChip, undoAttrs } from "@lanstage/ui";
 import { PREFIX, formKey } from "../page-kit.js";
 import type { Story } from "./model.js";
-import { roundsShort, soundShort, statusOf, triggerShort } from "./picker.js";
+import { roundsShort, soundShort, statusOf } from "./picker.js";
+import { triggerChip } from "./words.js";
+import type { TriggerNames } from "./words.js";
 import type { PickerCtx } from "./picker.js";
 import { PRESETS, PRESET_INFO } from "./presets.js";
 import type { PresetGroup } from "./presets.js";
@@ -54,7 +56,13 @@ const item = (action: string, revision: number, label: string) =>
     </button>
   </form>`;
 
-function card(r: Row, ctx: PickerCtx, canWrite: boolean, revision: number): Html {
+function card(
+  r: Row,
+  ctx: PickerCtx,
+  canWrite: boolean,
+  revision: number,
+  names?: TriggerNames,
+): Html {
   const s = r.story;
   const number = s.preset === null ? null : PRESET_INFO[s.preset]?.number;
   const status = statusOf(s, ctx);
@@ -74,7 +82,7 @@ function card(r: Row, ctx: PickerCtx, canWrite: boolean, revision: number): Html
       }
     </div>
     <span class="lanstage-table__sub"
-      >${number === undefined || number === null ? "" : `${String(number)} · `}${s.triggers.map(triggerShort).join("; ")}</span
+      >${number === undefined || number === null ? "" : `${String(number)} · `}${s.triggers.map((t) => triggerChip(t, names)).join("; ")}</span
     >
     <span class="lanstage-small">${roundsShort(s)} · ♪ ${soundShort(s)}</span>
     ${status.map((x) => html`<span class="lanstage-table__sub">${x}</span>`)}
@@ -103,7 +111,7 @@ function group(
   text: string,
   rows: Row[],
   empty: string,
-  o: { ctx: PickerCtx; canWrite: boolean; revision: number },
+  o: { ctx: PickerCtx; canWrite: boolean; revision: number; names?: TriggerNames | undefined },
 ): Html {
   return html`<section class="moments-group">
     <h2 class="moments-group__title">${title}</h2>
@@ -112,7 +120,7 @@ function group(
       rows.length === 0
         ? html`<p class="moments-group__none lanstage-small">${empty}</p>`
         : html`<ul class="lanstage-grid moments-presets">
-            ${rows.map((r) => card(r, o.ctx, o.canWrite, o.revision))}
+            ${rows.map((r) => card(r, o.ctx, o.canWrite, o.revision, o.names))}
           </ul>`
     }
   </section>`;
@@ -141,6 +149,8 @@ export function pickerView(o: {
   canWrite: boolean;
   canTake: boolean;
   revision: number;
+  /** The triggers' scenes and items by name; their keys when absent. */
+  names?: TriggerNames;
   done?: string | undefined;
   error?: string | undefined;
 }): Html {
@@ -175,7 +185,7 @@ export function pickerView(o: {
     settings: o.settings,
     title: "Fire a storyboard",
   });
-  const opts = { ctx: o.ctx, canWrite: o.canWrite, revision: o.revision };
+  const opts = { ctx: o.ctx, canWrite: o.canWrite, revision: o.revision, names: o.names };
   return html`${flash(o.done, o.error)} ${fire} ${actions}
     <p class="lanstage-small lanstage-muted">
       Built-ins become the event's own when first used, so an update never changes them: edit one

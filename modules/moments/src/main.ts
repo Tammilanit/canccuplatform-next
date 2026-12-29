@@ -32,7 +32,7 @@ import { ValkeyCounters } from "./cues/counters.js";
 import { screenClient } from "./cues/screen.js";
 import { Cues } from "./cues/service.js";
 import { SceneTicker, StatusTicker, TICK_MS, tickAll, upkeep } from "./tick.js";
-import { httpAgenda, timeZones } from "./agenda.js";
+import { httpAgenda, httpKinds, timeZones } from "./agenda.js";
 import { registerTopic } from "./announce/topic.js";
 import { languageReader } from "./language.js";
 import { shutdown } from "./shutdown.js";
@@ -182,6 +182,7 @@ async function main(): Promise<void> {
     audit: tenantsAudit(tenantsUrl, service),
     service,
     agenda,
+    kinds: httpKinds(env("LANSTAGE_AGENDA_URL"), service),
     log,
     now,
     devTools: config.version === "dev",

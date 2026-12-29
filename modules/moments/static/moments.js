@@ -1,6 +1,7 @@
 // The Moments pages' script: the emergency's press and hold, On air kept live, Priorities' drag
 // and drop and its preview in the real player, and the rules' sliders; the sound desk has its own
-// (sound-desk.js). Each page works without it (contracts/moments.md, Pages).
+// (sound-desk.js), and the Scenes editor's layout pickers' face. Each page works without it
+// (contracts/moments.md, Pages).
 "use strict";
 (function () {
   // The player previews draw a 1920 × 1080 screen, scaled to their box's width (organiser.css).
@@ -286,5 +287,30 @@
     // The frame's player listens once it has loaded; drawing again on load covers a slow frame.
     announce.addEventListener("load", () => void draw());
     void draw();
+  }
+  // Scenes (#1705): a layout picker's face shows the one picked. A click on a picture closes the
+  // list, as do Enter and Escape (the arrow keys only move the pick). Without this the face shows
+  // the stored one, and the form still sends the pick.
+  for (const pick of document.querySelectorAll("details.moments-pick")) {
+    const face = pick.querySelector("[data-pick-face]");
+    const close = () => {
+      pick.open = false;
+      pick.querySelector("summary")?.focus();
+    };
+    pick.addEventListener("change", (event) => {
+      const option = event.target.closest(".moments-pick__opt");
+      if (face === null || option === null) return;
+      const parts = [...option.childNodes].filter((n) => n.nodeName !== "INPUT");
+      face.replaceChildren(...parts.map((n) => n.cloneNode(true)));
+    });
+    pick.addEventListener("click", (event) => {
+      if (event.detail > 0 && event.target.closest(".moments-pick__opt") !== null) close();
+    });
+    pick.addEventListener("keydown", (event) => {
+      if (!pick.open || (event.key !== "Enter" && event.key !== "Escape")) return;
+      if (event.target.closest(".moments-pick__menu") === null && event.key === "Enter") return;
+      event.preventDefault();
+      close();
+    });
   }
 })();
