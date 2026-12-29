@@ -28,7 +28,10 @@ export interface BlockPiece {
   startsAt: string;
   endsAt: string;
   /** For a waiting stretch, the playlist that plays instead. */
-  to: string | null;
+  playlist: string | null;
+  /** The sub-columns of its lane it takes: its block's, and the free room beside it (#1717). */
+  from: number;
+  to: number;
   /** Its words: none, one line, or the name over a second line. */
   lines: string[];
 }
@@ -40,46 +43,84 @@ export interface PieceWords {
   span: (startsAt: string, endsAt: string) => string;
 }
 
+type Stretch = Omit<BlockPiece, "from" | "to" | "lines">;
+
 /**
- * The block's stretches in order. The first stretch tall enough for a line names the window, with
- * what it waits for where it waits; the first where it plays names it again, with the time it plays
- * from to its end. A later waiting stretch says what it waits for; a later playing one says nothing.
+ * The block's stretches in order, each cut where the free room beside it in `lane` changes, so a
+ * part where the window is alone spans the lane (#1717). The first stretch with a part tall enough
+ * for a line names the window there, with what it waits for where it waits; the first where it
+ * plays names it again, with the time it plays from to its end. A later waiting stretch says what
+ * it waits for; a later playing one says nothing.
  */
-export function blockPieces(block: ScheduleBlock, words: PieceWords): BlockPiece[] {
-  const pieces: BlockPiece[] = [];
+export function blockPieces(
+  block: ScheduleBlock,
+  words: PieceWords,
+  lane: readonly ScheduleBlock[] = [block],
+): BlockPiece[] {
+  const stretches: Stretch[] = [];
   let at = { minute: block.startMinute, iso: block.startsAt };
   const plays = (endMinute: number, endsAt: string) => {
     if (endMinute > at.minute) {
-      pieces.push({ kind: "plays", startMinute: at.minute, endMinute, startsAt: at.iso, endsAt, to: null, lines: [] }); // prettier-ignore
+      stretches.push({ kind: "plays", startMinute: at.minute, endMinute, startsAt: at.iso, endsAt, playlist: null }); // prettier-ignore
     }
   };
   for (const l of block.losing) {
     plays(l.startMinute, l.startsAt);
-    pieces.push({ ...pick(l), kind: "waits", to: l.to, lines: [] });
+    stretches.push({ ...pick(l), kind: "waits", playlist: l.to });
     at = { minute: l.endMinute, iso: l.endsAt };
   }
   plays(block.endMinute, block.endsAt);
+  const pieces: BlockPiece[] = [];
   let named = false;
   let played = false;
-  for (const p of pieces) {
-    const tall = p.endMinute - p.startMinute;
-    const first = p.kind === "plays" && !played;
-    if (p.kind === "plays") played = true;
-    if (tall < ONE_LINE) continue;
-    if (p.kind === "waits" && named) {
-      p.lines = [words.waits(p.to ?? "")];
-    } else if (!named || first) {
-      // The name, over the time it plays from to its end, or over what it waits for.
-      const second = p.kind === "waits" ? words.waits(p.to ?? "") : words.span(p.startsAt, block.endsAt); // prettier-ignore
-      p.lines =
-        tall >= TWO_LINES ? [block.playlistName, second] : [`${block.playlistName} ${second}`];
-      named = true;
+  for (const stretch of stretches) {
+    const parts = byRoom(block, stretch, lane);
+    const first = stretch.kind === "plays" && !played;
+    if (stretch.kind === "plays") played = true;
+    const part = parts.find((p) => p.endMinute - p.startMinute >= ONE_LINE);
+    if (part !== undefined) {
+      const tall = part.endMinute - part.startMinute;
+      if (stretch.kind === "waits" && named) {
+        part.lines = [words.waits(stretch.playlist ?? "")];
+      } else if (!named || first) {
+        // The name, over the time it plays from to its end, or over what it waits for.
+        const second = stretch.kind === "waits" ? words.waits(stretch.playlist ?? "") : words.span(stretch.startsAt, block.endsAt); // prettier-ignore
+        part.lines =
+          tall >= TWO_LINES ? [block.playlistName, second] : [`${block.playlistName} ${second}`];
+        named = true;
+      }
     }
+    pieces.push(...parts);
   }
   // A block too short for any line keeps its name, clipped, as a short block always did.
-  const first = pieces[0];
-  if (!named && first !== undefined) first.lines = [block.playlistName];
+  const head = pieces[0];
+  if (!named && head !== undefined) head.lines = [block.playlistName];
   return pieces;
+}
+
+/** A stretch cut where another block of the lane starts or ends; parts with the same room are one. */
+function byRoom(block: ScheduleBlock, s: Stretch, lane: readonly ScheduleBlock[]): BlockPiece[] {
+  // Each cut's instant is the other block's own, so a clock change inside a stretch moves nothing.
+  const cuts = new Map([[s.startMinute, s.startsAt], [s.endMinute, s.endsAt]]);
+  for (const b of lane) {
+    if (b.startMinute > s.startMinute && b.startMinute < s.endMinute) cuts.set(b.startMinute, b.startsAt); // prettier-ignore
+    if (b.endMinute > s.startMinute && b.endMinute < s.endMinute) cuts.set(b.endMinute, b.endsAt);
+  }
+  const minutes = [...cuts.keys()].sort((a, b) => a - b);
+  const parts: BlockPiece[] = [];
+  for (let i = 0; i + 1 < minutes.length; i += 1) {
+    const [start, end] = [minutes[i] as number, minutes[i + 1] as number];
+    const room = freeBeside(block, start, end, lane);
+    const last = parts.at(-1);
+    if (last !== undefined && last.from === room.from && last.to === room.to) {
+      last.endMinute = end;
+      last.endsAt = cuts.get(end) as string;
+      continue;
+    }
+    const startsAt = cuts.get(start) as string;
+    parts.push({ ...s, startMinute: start, endMinute: end, startsAt, endsAt: cuts.get(end) as string, ...room, lines: [] }); // prettier-ignore
+  }
+  return parts;
 }
 
 const pick = (l: { startMinute: number; endMinute: number; startsAt: string; endsAt: string }) => ({
@@ -95,4 +136,28 @@ const pick = (l: { startMinute: number; endMinute: number; startsAt: string; end
  */
 export function coveredHours(minute: number): (hour: number) => boolean {
   return (hour) => hour > minute - 34 && hour < minute + 12;
+}
+
+/**
+ * The sub-columns of its lane a stretch of `block` from `start` to `end` may take (#1717): its
+ * block's own, and beside it every one no other block lies in at any time of the stretch, as a
+ * calendar widens an event into free room. Only the block's own overlap group shares its
+ * sub-columns, and no other group overlaps it in time, so the lane's blocks are checked by time.
+ */
+export function freeBeside(
+  block: ScheduleBlock,
+  start: number,
+  end: number,
+  lane: readonly ScheduleBlock[],
+): { from: number; to: number } {
+  const free = (column: number) =>
+    lane.every(
+      (b) =>
+        b === block || b.column !== column || b.endMinute <= start || b.startMinute >= end,
+    );
+  let from = block.column;
+  let to = block.column;
+  while (from > 0 && free(from - 1)) from -= 1;
+  while (to < block.columns - 1 && free(to + 1)) to += 1;
+  return { from, to };
 }

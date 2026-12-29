@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { ScheduleBlock } from "../src/studio/schedule-model.js";
-import { blockPieces, coveredHours, oneDayShown } from "../src/studio/schedule-pieces.js";
+import { blockPieces, coveredHours, freeBeside, oneDayShown } from "../src/studio/schedule-pieces.js";
 
 const hhmm = (iso: string) => iso.slice(11, 16);
 const words = {
@@ -108,5 +108,64 @@ describe("the now badge", () => {
     // 14:20: the badge reaches up to the 14:00 label's line.
     expect(coveredHours(14 * 60 + 20)(14 * 60)).toBe(true);
     expect(coveredHours(14 * 60 + 40)(14 * 60)).toBe(false);
+  });
+});
+
+describe("the free width beside a stretch (#1717)", () => {
+  // Main hall from 18:00: the welcome loop, the evening sponsors and the menu, side by side.
+  const placed = (b: ScheduleBlock, column: number, columns: number) =>
+    Object.assign(b, { column, columns });
+  const loop = placed(block(480, 1380), 0, 3);
+  const evening = placed(block(1080, 1560), 1, 3);
+  const menu = placed(block(1095, 1155), 2, 3);
+  const lane = [loop, evening, menu];
+
+  it("gives a stretch every sub-column free beside it over its whole time", () => {
+    expect(freeBeside(evening, 1380, 1560, lane)).toEqual({ from: 0, to: 2 });
+    expect(freeBeside(evening, 1155, 1380, lane)).toEqual({ from: 1, to: 2 });
+    expect(freeBeside(loop, 1155, 1380, lane)).toEqual({ from: 0, to: 0 });
+  });
+
+  it("keeps a stretch to its own sub-column where others lie on both sides", () => {
+    expect(freeBeside(evening, 1095, 1155, lane)).toEqual({ from: 1, to: 1 });
+    expect(freeBeside(menu, 1095, 1155, lane)).toEqual({ from: 2, to: 2 });
+  });
+
+  const wide = (b: ScheduleBlock, l: readonly ScheduleBlock[]) =>
+    blockPieces(b, words, l).map((p) => [p.kind, p.startMinute, p.endMinute, p.from, p.to, p.lines]); // prettier-ignore
+
+  it("splits a stretch where the room beside it changes, and names it where it is wide", () => {
+    // The loop is alone until 18:00: its name lies across the lane, not in a third of it.
+    expect(wide(loop, lane)).toEqual([
+      ["plays", 480, 1080, 0, 2, ["Evening sponsors", "08:00–23:00"]],
+      ["plays", 1080, 1380, 0, 0, []],
+    ]);
+  });
+
+  it("widens each wait of the evening sponsors by itself, and fills the lane from 23:00", () => {
+    const waiting = Object.assign(
+      block(1080, 1560, [
+        [1080, 1095, "Welcome loop"],
+        [1095, 1155, "Menu"],
+        [1155, 1380, "Welcome loop"],
+      ]),
+      { column: 1, columns: 3 },
+    );
+    expect(wide(waiting, [loop, waiting, menu])).toEqual([
+      ["waits", 1080, 1095, 1, 2, []],
+      ["waits", 1095, 1155, 1, 1, ["Evening sponsors", "Waits for Menu"]],
+      ["waits", 1155, 1380, 1, 2, ["Waits for Welcome loop"]],
+      ["plays", 1380, 1560, 0, 2, ["Evening sponsors", "23:00–02:00"]],
+    ]);
+  });
+
+  it("names a split stretch in its first part tall enough", () => {
+    const early = placed(block(480, 1380), 0, 2);
+    const later = placed(block(490, 600), 1, 2);
+    expect(wide(early, [early, later])).toEqual([
+      ["plays", 480, 490, 0, 1, []],
+      ["plays", 490, 600, 0, 0, ["Evening sponsors", "08:00–23:00"]],
+      ["plays", 600, 1380, 0, 1, []],
+    ]);
   });
 });

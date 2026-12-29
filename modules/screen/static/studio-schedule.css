@@ -242,8 +242,9 @@
 }
 
 /* A stretch where the window plays (filled) or waits (dashed); it clips its own words, so no two
-   labels lie on each other. */
+   labels lie on each other. It may be wider than its block, into free room beside it (#1717). */
 .lanstage-sched__piece {
+  container-type: inline-size;
   position: absolute;
   left: 0;
   right: 0;
@@ -278,6 +279,21 @@
 
 .lanstage-sched__more {
   color: var(--lanstage-color-text-muted);
+}
+
+/* A stretch too narrow for 8 characters and the ellipsis draws no words, and one too narrow for
+   a whole time no second line: its title and popover still give them (#1717). The query measures
+   the stretch's content box, in its own font, where a digit is 1ch. */
+@container (width < 9ch) {
+  .lanstage-sched__line {
+    display: none;
+  }
+}
+
+@container (width < 11ch) {
+  .lanstage-sched__more {
+    display: none;
+  }
 }
 
 /* One now line across the day; its time sits in the gutter beside it. */
@@ -379,7 +395,17 @@
     display: none;
   }
 
+  /* Without its badge the gutter labels every hour. */
+  .lanstage-sched__hours:has(> .lanstage-sched__now-badge--off) .lanstage-sched__hour--covered {
+    visibility: visible;
+  }
+
   .lanstage-sched__gutter {
     flex-basis: 4rem;
+  }
+
+  /* Room for a name's first 8 characters in each of three lanes. */
+  .lanstage-sched__piece {
+    padding-inline: 0.25rem;
   }
 }

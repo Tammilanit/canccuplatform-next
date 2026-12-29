@@ -178,8 +178,10 @@ function grid(c: ViewContext, d: ScheduleViewData, place: Place, rules: string[]
     const badgeId = next();
     nowId = next();
     rules.push(`#${badgeId}{top:${top}%}`, `#${nowId}{top:${top}%}`);
+    // A phone hides the badge off the day it shows, and then labels every hour (the CSS); a PC
+    // shows it beside the days side by side, whichever is picked (#1717).
     const off = model.now.date === d.day ? "" : " lanstage-sched__now-badge--off";
-    if (off === "") covered = coveredHours(model.now.minute);
+    covered = coveredHours(model.now.minute);
     const time = timeLabel(new Date(c.nowMs).toISOString(), c.timeZone);
     badge = html`<span${attrs({ id: badgeId, class: `lanstage-sched__now-badge${off}` })}>${t("schedule.now_line", { time })}</span>`; // prettier-ignore
   }
@@ -191,7 +193,7 @@ function grid(c: ViewContext, d: ScheduleViewData, place: Place, rules: string[]
         return html`<div${attrs({ id, class: "lanstage-sched__break" })}></div>`;
       });
       const blocks = lane.blocks.map((block) =>
-        blockView(c, block, next, place, d.editor !== null),
+        blockView(c, block, lane.blocks, next, place, d.editor !== null),
       );
       return html`<div class="lanstage-sched__lane" data-zone="${lane.zoneKey}">
         ${bands}
@@ -239,6 +241,7 @@ function grid(c: ViewContext, d: ScheduleViewData, place: Place, rules: string[]
 function blockView(
   c: ViewContext,
   block: ScheduleBlock,
+  lane: readonly ScheduleBlock[],
   next: () => string,
   place: Place,
   editable: boolean,
@@ -254,13 +257,22 @@ function blockView(
     (x) => x !== null,
   );
   const within: [number, number] = [block.startMinute, block.endMinute];
-  const all = blockPieces(block, {
-    waits: (playlist) => t("schedule.waits_for", { playlist }),
-    span: (starts_at, ends_at) => timeSpan(c, { starts_at, ends_at }),
-  });
+  const all = blockPieces(
+    block,
+    {
+      waits: (playlist) => t("schedule.waits_for", { playlist }),
+      span: (starts_at, ends_at) => timeSpan(c, { starts_at, ends_at }),
+    },
+    lane,
+  );
   const pieces = all.map((p, i) => {
     const pid = next();
-    place(pid, p.startMinute, p.endMinute, { within });
+    // A stretch takes the free room beside its block's sub-column, in widths of the block (#1717).
+    const wide = p.from !== block.column || p.to !== block.column;
+    place(pid, p.startMinute, p.endMinute, {
+      within,
+      ...(wide ? { across: [(p.from - block.column) * 100, (p.to - p.from + 1) * 100] } : {}), // prettier-ignore
+    });
     const cls = [
       `lanstage-sched__piece lanstage-sched__piece--${p.kind}`,
       i === 0 && block.continuesBefore ? "lanstage-sched__piece--from-before" : "",

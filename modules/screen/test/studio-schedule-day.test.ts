@@ -63,6 +63,13 @@ describe("the schedule of three zones over four days", () => {
     expect(two).toContain('<h2 class="lanstage-sched__date">Mon 28 Dec</h2>');
   });
 
+  it("keeps the hour under the now badge unlabelled beside now's day, with another day picked", () => {
+    // A PC shows the badge beside the days side by side; a phone hides it on the 29th (#1717).
+    const two = page("main", "2026-12-29", DAYS.slice(0, 2));
+    expect(two).toContain("lanstage-sched__now-badge lanstage-sched__now-badge--off");
+    expect(two).toContain('<span class="lanstage-sched__hour--covered">15:00</span>');
+  });
+
   it("keeps the editor's marks in both views: the axis, the day, the lane, the window and its edge", () => {
     for (const body of [
       page("all", "2026-12-28", DAYS, true),
