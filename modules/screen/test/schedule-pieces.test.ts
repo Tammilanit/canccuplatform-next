@@ -7,7 +7,12 @@
  */
 import { describe, expect, it } from "vitest";
 import type { ScheduleBlock } from "../src/studio/schedule-model.js";
-import { blockPieces, coveredHours, freeBeside, oneDayShown } from "../src/studio/schedule-pieces.js";
+import {
+  blockPieces,
+  coveredHours,
+  freeBeside,
+  oneDayShown,
+} from "../src/studio/schedule-pieces.js";
 
 const hhmm = (iso: string) => iso.slice(11, 16);
 const words = {

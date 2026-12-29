@@ -101,7 +101,10 @@ export function blockPieces(
 /** A stretch cut where another block of the lane starts or ends; parts with the same room are one. */
 function byRoom(block: ScheduleBlock, s: Stretch, lane: readonly ScheduleBlock[]): BlockPiece[] {
   // Each cut's instant is the other block's own, so a clock change inside a stretch moves nothing.
-  const cuts = new Map([[s.startMinute, s.startsAt], [s.endMinute, s.endsAt]]);
+  const cuts = new Map([
+    [s.startMinute, s.startsAt],
+    [s.endMinute, s.endsAt],
+  ]);
   for (const b of lane) {
     if (b.startMinute > s.startMinute && b.startMinute < s.endMinute) cuts.set(b.startMinute, b.startsAt); // prettier-ignore
     if (b.endMinute > s.startMinute && b.endMinute < s.endMinute) cuts.set(b.endMinute, b.endsAt);
@@ -152,8 +155,7 @@ export function freeBeside(
 ): { from: number; to: number } {
   const free = (column: number) =>
     lane.every(
-      (b) =>
-        b === block || b.column !== column || b.endMinute <= start || b.startMinute >= end,
+      (b) => b === block || b.column !== column || b.endMinute <= start || b.startMinute >= end,
     );
   let from = block.column;
   let to = block.column;
