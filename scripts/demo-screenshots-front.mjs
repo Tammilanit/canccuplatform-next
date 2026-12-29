@@ -17,6 +17,7 @@ import {
 import { discordShots } from "./demo-screenshots-discord.mjs";
 import { ARCHIVED, signInShots } from "./demo-screenshots-sign-in.mjs";
 import { GROUPS, groupOf, pickGroups } from "./demo-screenshots-groups.mjs";
+import { ownFilesAnswered, watchOwnFiles } from "./demo-screenshots-shot.mjs";
 
 const { values: opts } = parseArgs({
   options: {
@@ -345,7 +346,9 @@ try {
         ]);
       }
       const page = await context.newPage();
+      const files = watchOwnFiles(page, at(path, host));
       const res = await page.goto(at(path, host));
+      files.loaded();
       if (res?.status() !== (o.status ?? 200))
         throw new Error(`answered HTTP ${res?.status()}`);
       if (o.act) await o.act(page, context);
@@ -355,6 +358,7 @@ try {
       await page
         .waitForLoadState("networkidle", { timeout: 5000 })
         .catch(() => undefined);
+      ownFilesAnswered(files);
       const shown = await page.evaluate(() => document.body.innerText);
       for (const t of [o.text].flat())
         if (!shown.includes(t)) throw new Error(`does not say "${t}"`);

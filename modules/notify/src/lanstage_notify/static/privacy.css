@@ -1,0 +1,88 @@
+/* Privacy (#1708; drawings priv-1280 and priv-390): a title, one line and three cards at a
+   readable width. From the hub's PC width (60rem, as ui.css's menu) each card sets its two halves
+   side by side; a phone keeps the same order in one column. Headings inside a card are words, not
+   boxes: no box in a box. */
+@layer lanstage-module {
+  .lanstage-privacy {
+    display: grid;
+    gap: 1.25rem;
+    max-width: 76rem;
+    margin: 0 auto;
+    padding: 1.25rem 1rem 6rem;
+  }
+  .lanstage-privacy__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    justify-self: start;
+    min-height: 2.75rem;
+    margin: 0 0 -1rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--lanstage-ink-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .lanstage-privacy__back:hover { color: var(--lanstage-ink-primary); }
+  .lanstage-privacy__back:focus-visible {
+    outline: 2px solid var(--lanstage-color-primary);
+    outline-offset: 2px;
+  }
+  .lanstage-privacy__title {
+    margin: 0;
+    font-family: var(--lanstage-font-heading);
+    font-size: 1.75rem;
+    line-height: 1.2;
+  }
+  .lanstage-privacy__lead {
+    margin: -0.75rem 0 0;
+    color: var(--lanstage-ink-muted);
+    font-size: 1.0625rem;
+  }
+  .lanstage-privacy__card {
+    display: grid;
+    gap: 1.25rem;
+    padding: 1.25rem 1.5rem 1.5rem;
+  }
+  .lanstage-privacy__card h2 {
+    margin: 0;
+    font-size: var(--lanstage-text-xl);
+    font-weight: 500;
+  }
+  .lanstage-privacy__card h3 {
+    margin: 0;
+    font-size: var(--lanstage-text-lg);
+    font-weight: 500;
+  }
+  .lanstage-privacy__cols { display: grid; gap: 1.25rem; }
+  .lanstage-privacy__part { display: grid; gap: 0.5rem; align-content: start; }
+  .lanstage-privacy__part p { margin: 0; line-height: 1.55; }
+  .lanstage-privacy__part h2 { font-size: var(--lanstage-text-lg); }
+
+  /* What this browser has given us (#1559, U12 A; app_views.browser_data, privacy.js). */
+  .lanstage-browserdata__given,
+  .lanstage-browserdata__kept {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+    align-content: start;
+  }
+  .lanstage-browserdata p { margin: 0; }
+  .lanstage-browserdata[hidden],
+  .lanstage-browserdata [hidden] { display: none; }
+
+  @media (min-width: 60rem) {
+    .lanstage-privacy { padding: 2.5rem 2rem 4rem; }
+    .lanstage-privacy__title { font-size: 2rem; }
+    .lanstage-privacy__card { padding: 1.5rem 2rem 1.75rem; }
+    .lanstage-privacy__card--pair,
+    .lanstage-privacy__cols,
+    .lanstage-browserdata {
+      /* lanstage-grid: fixed shell — Privacy at a PC's width: each card's two halves side by side */
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 3rem;
+    }
+    .lanstage-privacy__cols { row-gap: 2rem; }
+  }
+}

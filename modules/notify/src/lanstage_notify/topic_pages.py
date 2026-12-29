@@ -8,6 +8,7 @@ setting `topics` when nothing changed (config.effective)."""
 
 from __future__ import annotations
 
+import itertools
 import json
 from datetime import date
 from typing import Any
@@ -36,9 +37,10 @@ from .web import (
     page,
     page_session,
     redirect,
-    switch,
     writer_session,
 )
+
+_SWITCHES = itertools.count(1)
 
 DESCRIPTION = (
     "Choose what attendees can be notified about."
@@ -64,7 +66,7 @@ SWITCH_TIP = (
 )
 
 
-def _switch_form(found: dict[str, Any], *, enabled: bool, label: str, undo: bool = False) -> str:
+def _switch_form(found: dict[str, Any], *, enabled: bool, undo: bool = False) -> str:
     """The form one kind's switch saves through; Undo is the same form, sending the old value."""
     config = found["config"]
     key = found["topic_type"]["key"]
@@ -78,20 +80,39 @@ def _switch_form(found: dict[str, Any], *, enabled: bool, label: str, undo: bool
         )
     return (
         f'<form method=post action="{TOPICS}/{esc(key)}" class="lanstage-notify-switchform">'
-        f"{fields}{switch('enabled', label, enabled, SWITCH_TIP)}"
+        f"{fields}{_head_switch(found['topic_type']['title'], enabled)}"
         '<button class="lanstage-button lanstage-button--secondary lanstage-notify-save">Save'
         "</button>"
         "</form>"
     )
 
 
+def _head_switch(title: str, enabled: bool) -> str:
+    """The switch in a kind's title line (sheet 01, marker 4): named by its kind for a screen
+    reader, with On or Off beside it, which notify.css picks from the switch itself, so it
+    follows a change before Save without a script."""
+    fid = f"lanstage-kind-{next(_SWITCHES)}"
+    checked = " checked" if enabled else ""
+    return (
+        '<div class="lanstage-notify-state">'
+        f'<label for="{fid}"><span class="lanstage-sr-only">{esc(title)}</span>'
+        '<span class="lanstage-notify-state__on" aria-hidden="true">On</span>'
+        '<span class="lanstage-notify-state__off" aria-hidden="true">Off</span></label>'
+        f'<input class=lanstage-switch type=checkbox role=switch id="{fid}" name=enabled'
+        f' value="on"{checked}>{info_tip(SWITCH_TIP)}</div>'
+    )
+
+
 def _example(reg: dict[str, Any], zone: str, today: date) -> str:
+    """What a phone shows, as one row (sheet 01, marker 3): the mark, its words, "now"."""
     title, body = example_for(reg, zone, today)
     if not title and not body:
         return ""
     return (
         '<figure class="lanstage-notify-example"><div class="lanstage-notify-example__phone">'
-        f'<p class="lanstage-notify-example__title">{esc(title)}</p><p>{esc(body)}</p>'
+        f'<span class="lanstage-notify-example__mark">{icon("bell")}</span>'
+        f'<div class="lanstage-notify-example__words"><p class="lanstage-notify-example__title">'
+        f"{esc(title)}</p><p>{esc(body)}</p></div>"
         '<span class="lanstage-notify-muted">now</span></div>'
         "<figcaption class=lanstage-notify-muted>Example of what a phone shows</figcaption>"
         "</figure>"
@@ -100,26 +121,23 @@ def _example(reg: dict[str, Any], zone: str, today: date) -> str:
 
 def _kind(found: dict[str, Any], zone: str, today: date, writable: bool) -> str:
     reg, enabled = found["topic_type"], found["config"]["enabled"]
-    gid, source = origin(found)
-    where = "Your own kind" if gid == "own" else f"Comes from {source}"
-    chips = (
-        status_chip("plain", source, where + ".")
-        + " "
-        + (
+    _, source = origin(found)
+    about = f"<p>{esc(reg['description'])}</p>" if reg.get("description") else ""
+    if writable:
+        control = _switch_form(found, enabled=enabled)
+    else:
+        # A reader without the write right sees the state in words where the switch would be.
+        control = (
             status_chip("ok", "On", "People can choose it in their hub.")
             if enabled
             else status_chip("plain", "Off", "Nobody at this event gets it.")
         )
-    )
-    about = f"<p>{esc(reg['description'])}</p>" if reg.get("description") else ""
-    title = reg["title"]
-    control = _switch_form(found, enabled=enabled, label=f"{title} on") if writable else ""
     return (
         f'<section class="lanstage-card lanstage-notify-kind" id="{esc(reg["key"])}">'
-        f'<div class="lanstage-notify-kind__head"><h3 class="lanstage-card__title">{esc(title)}'
-        "</h3>"
-        f'<span class="lanstage-cluster">{chips}</span></div>{about}'
-        f"{_example(reg, zone, today)}{control}</section>"
+        f'<div class="lanstage-notify-kind__head"><h3 class="lanstage-card__title">'
+        f"{esc(reg['title'])}</h3>"
+        f'<span class="lanstage-notify-kind__from">{esc(source)}</span>{control}</div>'
+        f"{about}{_example(reg, zone, today)}</section>"
     )
 
 
@@ -133,7 +151,7 @@ def _switched(found: dict[str, Any] | None) -> str:
         if enabled
         else f"Saved. {title} is now off for everyone."
     )
-    undo = _switch_form(found, enabled=not enabled, label="", undo=True)
+    undo = _switch_form(found, enabled=not enabled, undo=True)
     return ui_notice("ok", words, actions=undo)
 
 
@@ -195,6 +213,7 @@ async def topics_page(request: Request) -> Response:
         actions=new + advanced,
         description=DESCRIPTION,
         script=writable,
+        narrow=False,
     )
 
 

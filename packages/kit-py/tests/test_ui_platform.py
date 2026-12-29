@@ -62,6 +62,15 @@ def test_the_console_wears_the_platform_s_colours_not_an_event_s() -> None:
     assert '<link rel="stylesheet" href="/admin/static/ui.css">' in doc
 
 
+def test_a_page_on_a_hostname_no_event_claims_links_no_event_tokens() -> None:
+    # They answer 404 there (contracts/theming.md, The current tokens, for pages; #1713).
+    for doc in (
+        front_page("Sign in", "", css=["/ui/ui.css"], theme=False),
+        shell_page("Discord", "<p>x</p>", css=["/ui/ui.css"], plain=True, theme=False),
+    ):
+        assert "/theming/current/" not in doc and '<link rel="stylesheet" href="/ui/ui.css">' in doc
+
+
 class EventAdmin:
     """An event's session that says it is the superadmin's (#744): the room for #52's support
     window, where a superadmin acts in an event."""

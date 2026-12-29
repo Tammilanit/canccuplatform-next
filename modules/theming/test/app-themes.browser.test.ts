@@ -2,7 +2,7 @@
 /**
  * The app on the phone's views (#1559; drawings ios-390 and more-390, the offline mark of
  * 17-states.svg) in each demo theme, as theming publishes them, in Chromium at 390 and 1280 px:
- * the iPhone's steps on Add a shortcut, the offer on Now, Privacy's part for this browser and a page
+ * the iPhone's steps on Add a shortcut, the offer on Now, Privacy with its part for this browser and a page
  * kept for offline use with its mark, as Notify draws them (its tests keep the fixtures equal to
  * the pages) with ui.css and Notify's sheets, shown as app.js, privacy.js and sw.js show them;
  * each in English and in Finnish (the fixtures' `-fi` twins, #1601), and the Language page too.
@@ -22,7 +22,7 @@ const THEMES = new URL("../../../events/demo/themes/", import.meta.url);
 const NOTIFY = new URL("../../notify/", import.meta.url);
 const UI_CSS = await readFile(new URL("../node_modules/@lanstage/ui/ui.css", import.meta.url), "utf8"); // prettier-ignore
 const SHEETS = await Promise.all(
-  ["notify.css", "alerts.css", "now.css", "app.css", "language.css"].map((f) =>
+  ["notify.css", "alerts.css", "now.css", "app.css", "language.css", "privacy.css"].map((f) =>
     readFile(new URL(`src/lanstage_notify/static/${f}`, NOTIFY), "utf8"),
   ),
 );
@@ -47,7 +47,7 @@ for (const [lang, end] of [
 ] as const) {
   VIEWS[`steps${end}`] = () => fixture(`app-page${end}.html`);
   VIEWS[`offer${end}`] = async () => card("lanstage-now", await fixture(`app-offer${end}.html`));
-  VIEWS[`privacy${end}`] = async () => card("lanstage-front", await fixture(`privacy-browser${end}.html`)); // prettier-ignore
+  VIEWS[`privacy${end}`] = () => fixture(`privacy-page${end}.html`);
   VIEWS[`offline${end}`] = async () => (await fixture(`now-guest${end}.html`)).replace(/<main\b[^>]*>/, (m) => m + mark(lang)); // prettier-ignore
   VIEWS[`language${end}`] = () => fixture(`language${end}.html`);
 }

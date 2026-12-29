@@ -81,8 +81,13 @@ describe("the tournament's readers", () => {
     await Promise.all(stops.map((s) => s()));
     stops = [];
   });
-  const start = (streams: MemoryStreamStore, readers: Readers, from = "$") => {
-    const r = listen(() => new Connection(streams), readers, { replayFrom: from });
+  /**
+   * The memory store's ids count from 1 instead of holding the time: this clock puts the replay
+   * start a day back at "0-0", the first id, as a real one puts it a day back in a stream's times.
+   */
+  const clock = () => new Date(SEEN_KEEP_MS / 2);
+  const start = (streams: MemoryStreamStore, readers: Readers) => {
+    const r = listen(() => new Connection(streams), readers, { now: clock });
     stops.push(r.close);
     return r;
   };
@@ -118,7 +123,14 @@ describe("the tournament's readers", () => {
     await send(streams, "admin", "admin.role.granted", true);
     await send(streams, "tenants", "tenants.tenant.updated", true);
     await expect
-      .poll(() => got.map((g) => `${g.reader} ${g.type}`).sort(), { timeout: 8000 })
+      .poll(
+        () =>
+          got
+            .filter((g) => !g.type.endsWith(".stream.opened"))
+            .map((g) => `${g.reader} ${g.type}`)
+            .sort(),
+        { timeout: 8000 },
+      )
       .toEqual([
         "admin admin.settings.changed",
         "bot bot.voice_members.moved",
@@ -131,14 +143,16 @@ describe("the tournament's readers", () => {
   it("a restart reads what came while the readers were down", async () => {
     const streams = new MemoryStreamStore();
     const before = recorder();
-    const first = start(streams, before.readers, "0");
+    const first = start(streams, before.readers);
     await send(streams, "matches", "matches.run.locked");
     await expect.poll(() => before.got.map((g) => g.type)).toContain("matches.run.locked");
     await first.close();
     await send(streams, "matches", "matches.match.scored");
     await send(streams, "bot", "bot.voice_members.moved");
     const after = recorder();
-    start(streams, after.readers, "0");
+    // The readers pick where to start from the clock alone (main.ts gives none), so they read
+    // what came while they were down instead of only what comes next.
+    start(streams, after.readers);
     // What was handled before comes again: its handler drops a seen event id (tournament_seen).
     await expect
       .poll(() => after.got.map((g) => g.type).sort(), { timeout: 3000 })

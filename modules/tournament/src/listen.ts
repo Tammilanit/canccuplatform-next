@@ -28,11 +28,15 @@ export function replayFrom(now: Date): string {
   return `${now.getTime() - SEEN_KEEP_MS / 2}-0`;
 }
 
-/** Starts the readers on connections from `connect`; `close` stops them and closes those. */
+/**
+ * Starts the readers on connections from `connect`; `close` stops them and closes those. The
+ * event's streams start at `replayFrom(now())`, chosen here and not by the caller, so a restart
+ * never goes back to `$` and loses what came while the module was down (#1713).
+ */
 export function listen(
   connect: () => StreamStore,
   readers: Readers,
-  options: { replayFrom: string; log?: Logger },
+  options: { now: () => Date; log?: Logger },
 ): { close: () => Promise<void> } {
   const stores = [connect(), connect()] as const;
   const [platform, tenants] = stores.map((s) => new Bus(s, "tournament", options.log)) as [
@@ -49,7 +53,7 @@ export function listen(
           : event.source === "bot"
             ? readers.bot(event)
             : readers.admin(event),
-      { fromId: options.replayFrom },
+      { fromId: replayFrom(options.now()) },
     ),
   ];
   return {

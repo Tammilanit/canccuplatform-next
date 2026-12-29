@@ -158,11 +158,3 @@ def offline_view(say: Words) -> str:
         again,
         offline=True,
     )
-    return _error(
-        "warn",
-        "You're offline",
-        "Your phone has no connection, so the page can't load. Nothing is wrong with the event.",
-        "It loads by itself when you're back online.",
-        again,
-        offline=True,
-    )

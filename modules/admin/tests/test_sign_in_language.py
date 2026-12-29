@@ -201,3 +201,12 @@ async def test_the_offline_page_says_this_device_in_the_visitors_language(finnis
     assert "Yritä uudelleen" in fi and "Try again" not in fi
     chosen = await get(finnish, FINNISH_EVENT, "/admin/offline", cookies={"lanstage_lang": "en"})
     assert lang_of(chosen) == "en" and "This device has no connection" in chosen.text
+
+
+async def test_with_no_event_the_page_links_no_event_look(world: World) -> None:
+    # A hostname no event claims answers 404 for the event's tokens (contracts/theming.md, The
+    # current tokens, for pages): its front doors link none and wear ui.css's own (#1713). An
+    # event's hostname still links them.
+    for page in (await get(world, NO_EVENT), await get(world, NO_EVENT, "/admin/first-run")):
+        assert "/theming/current/" not in page.text, page.url
+    assert "/theming/current/admin-tokens.css" in (await get(world, FINNISH_EVENT)).text

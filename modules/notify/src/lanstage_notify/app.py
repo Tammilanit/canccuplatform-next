@@ -37,6 +37,7 @@ from . import (
     module_off,
     news_page,
     play_page,
+    privacy_page,
     push,
     registry,
     schedule_page,
@@ -77,6 +78,7 @@ def create_app(
         + topic_pages.ROUTES
         + web.ROUTES
         + checkin_page.ROUTES
+        + privacy_page.ROUTES
         + play_page.ROUTES
         + schedule_page.ROUTES
         + news_page.ROUTES

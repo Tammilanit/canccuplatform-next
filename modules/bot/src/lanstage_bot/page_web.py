@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-from lanstage_kit import KitError, MissingRight, NotSignedIn, ui
+from lanstage_kit import KitError, MissingRight, NotSignedIn, UnknownHost, ui
 from lanstage_kit.access import TenantContext, check_admin_access, tailscale_cidrs
 from lanstage_kit.rights import Session
 from lanstage_kit.starlette import page_retry, sign_in_return
@@ -235,6 +235,7 @@ def render(
     status: int = 200,
     actions: str = "",
     plain: bool = False,
+    theme: bool = True,
 ) -> HTMLResponse:
     """The page in the organiser shell; `tab` is the open tab's path, which draws the tab bar and
     the phone's tab menu. `body` and `actions` are HTML."""
@@ -254,6 +255,7 @@ def render(
         tabs=tabs,
         actions=actions,
         plain=plain,
+        theme=theme,
     )
     response = HTMLResponse(doc, status_code=status)
     host = request.url.hostname or "localhost"
@@ -297,7 +299,9 @@ async def page_error(request: Request, exc: KitError) -> Response | None:
         back=(f"{BASE}/", "Back to Discord"),
     )
     del title
-    return render(request, None, body, description="", status=exc.status, plain=True)
+    # A hostname no event claims has no event tokens to link: they answer 404 there.
+    themed = not isinstance(exc, UnknownHost)
+    return render(request, None, body, description="", status=exc.status, plain=True, theme=themed)
 
 
 async def static_file(request: Request) -> Response:
@@ -319,4 +323,6 @@ def time_words(value: Any, zone: str, today: Any) -> str:
     return f"{shown:%a} {clock}"
 
 
+# Served on every hostname, outside tenant resolution (app.py): the 404 page of a hostname no event
+# claims draws with them too.
 ROUTES = [Route("/static/{name}", static_file, methods=["GET"])]
