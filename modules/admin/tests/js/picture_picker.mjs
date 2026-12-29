@@ -43,6 +43,13 @@ class Node_ {
     if (on) this.attrs.hidden = "";
     else delete this.attrs.hidden;
   }
+  get disabled() {
+    return "disabled" in this.attrs;
+  }
+  set disabled(on) {
+    if (on) this.attrs.disabled = "";
+    else delete this.attrs.disabled;
+  }
   get src() {
     return this.attrs.src ?? "";
   }
@@ -191,7 +198,8 @@ const select = field.querySelector("select");
 const view = field.querySelector("[data-lanstage-picture-view]");
 const dialog = field.querySelector("[data-lanstage-picker]");
 const q = (sel) => field.querySelector(sel);
-const click = (node) => fire("click", node);
+// As a browser: a disabled button takes no click.
+const click = (node) => (node.disabled ? false : fire("click", node));
 const tile = (id) => dialog.querySelectorAll("[data-lanstage-picker-tile]").find((t) => t.dataset.id === id);
 
 // With the script: the list hides and the chosen picture shows, by name, with Change and Remove.
@@ -203,8 +211,11 @@ assert.equal(q("[data-lanstage-picture-open]").textContent, "Change");
 assert.equal(q("[data-lanstage-picture-remove]").hidden, false);
 
 // Change opens the picker on the chosen picture; search narrows the tiles, and says when none.
+// Drawn waiting for a picture: the script lets it go once one is picked.
+assert.equal(q("[data-lanstage-picker-use]").disabled, true);
 click(q("[data-lanstage-picture-open]"));
 assert.equal(dialog.open, true);
+assert.equal(q("[data-lanstage-picker-use]").disabled, false);
 assert.equal(focused, q("[data-lanstage-picker-search]"));
 assert.equal(tile("as_poster").getAttribute("aria-pressed"), "true");
 const search = q("[data-lanstage-picker-search]");
@@ -260,6 +271,15 @@ await flush();
 assert.equal(q("[data-lanstage-picture-name]").textContent, "This picture is gone");
 assert.equal(q("[data-lanstage-picture-thumb]").hidden, true);
 assert.equal(q("[data-lanstage-picture-open]").textContent, "Choose a picture");
+
+// "Use this picture" waits for a picture (#1717): a gone one is no tile, so none is picked yet.
+const use = q("[data-lanstage-picker-use]");
+click(q("[data-lanstage-picture-open]"));
+assert.equal(use.disabled, true);
+click(tile("as_sunset"));
+assert.equal(use.disabled, false);
+click(q("[data-lanstage-picker-cancel]"));
+assert.equal(select.value, "as_gone");
 
 // Upload posts the file to Screen as the person; the new picture lands first, picked.
 click(q("[data-lanstage-picture-open]"));

@@ -55,9 +55,14 @@ function choose(field, id, words) {
   show(field);
 }
 
+// "Use this picture" waits until a tile is picked (#1717).
 function press(dialog, id) {
-  for (const tile of tiles(dialog))
+  let picked = false;
+  for (const tile of tiles(dialog)) {
     tile.setAttribute("aria-pressed", String(tile.dataset.id === id));
+    if (tile.dataset.id === id) picked = true;
+  }
+  dialog.querySelector("[data-lanstage-picker-use]").disabled = !picked;
 }
 
 const say = (dialog, words) => {
@@ -88,10 +93,7 @@ function open(field) {
 function use(field) {
   const { dialog } = parts(field);
   const picked = tiles(dialog).find((t) => t.getAttribute("aria-pressed") === "true");
-  if (!picked) {
-    say(dialog, "Pick a picture first.");
-    return;
-  }
+  if (!picked) return;
   choose(field, picked.dataset.id, picked.dataset.name);
   dialog.close();
   field.querySelector("[data-lanstage-picture-open]").focus();

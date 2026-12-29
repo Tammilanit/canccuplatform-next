@@ -112,8 +112,9 @@ def _picker(fid: str, choice: PictureChoice) -> str:
         f'<p class="lanstage-field__hint" data-lanstage-picker-empty'
         f"{'' if not pictures else ' hidden'}>{esc(empty)}</p>"
         '<div class="lanstage-picker__actions">'
+        # Disabled until a tile is picked; picture.js lets it go (#1717).
         '<button type=button class="lanstage-button lanstage-button--primary"'
-        " data-lanstage-picker-use>Use this picture</button>"
+        " data-lanstage-picker-use disabled>Use this picture</button>"
         '<button type=button class="lanstage-button lanstage-button--ghost"'
         " data-lanstage-picker-cancel>Cancel</button></div></dialog>"
     )
