@@ -36,7 +36,7 @@ export const POOL_EN = {
   "pool.size.small": "small",
   "pool.size.medium": "medium",
   "pool.size.large": "large",
-  "pool.size.hero": "hero only",
+  "pool.size.hero": "main spot only",
   "pool.now.showing": "Showing now · {box} ({layout})",
   "pool.now.news": "New {minutes} min ago: jumps ahead",
   "pool.now.news_just": "New just now: jumps ahead",

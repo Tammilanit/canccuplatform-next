@@ -44,9 +44,9 @@ describe("Studio texts in plain words (#1672)", () => {
     expect(t("render.font_missing.one", { font: "Brand Sans", slides: "2" })).toBe(
       "Brand Sans is not installed for slides: slide 2 uses a stand-in font.",
     );
-    expect(t("schedule.breaks_desc")).toBe(
-      "A break pauses the zone's playlist and picks it up again where it left off.",
+    // #1706 says what plays where #1699 said the zone's pool, and Breaks lost its line as drawn.
+    expect(t("schedule.now_idle")).toBe(
+      "Nothing scheduled: the main spot shows what is new at the event",
     );
-    expect(t("schedule.idle")).toBe("Nothing scheduled: the hero picks from the zone's pool");
   });
 });

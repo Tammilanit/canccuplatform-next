@@ -32,8 +32,6 @@ export interface EditorData {
 export interface EditorView {
   add: Html;
   dialog: Html;
-  /** How to drag, under the calendar's key. */
-  hint: Html;
 }
 
 export function editorView(c: ViewContext, d: EditorData): EditorView {
@@ -204,8 +202,7 @@ export function editorView(c: ViewContext, d: EditorData): EditorView {
       </form>
     </dialog>
     ${windowsJson(d.windows)}`;
-  const hint = html`<p class="lanstage-small lanstage-muted">${t("window.drag_hint")}</p>`;
-  return { add, dialog, hint };
+  return { add, dialog };
 }
 
 /** A kept choice: hidden, and disabled since iOS Safari's picker still offers a hidden option. */

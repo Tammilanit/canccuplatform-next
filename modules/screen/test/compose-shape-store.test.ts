@@ -5,7 +5,7 @@
  */
 import { withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { readShape, writeShape } from "../src/compose/shape-store.js";
+import { readShape, readShapes, writeShape } from "../src/compose/shape-store.js";
 import type { ShapeRow } from "../src/compose/shape-step.js";
 import { DATABASE_URL, harness } from "./helpers.js";
 import type { Harness } from "./helpers.js";
@@ -61,5 +61,27 @@ run("the shape row", () => {
 
   it("keeps each event's rows to itself", async () => {
     expect(await tx("beta", (c) => readShape(c, "main", "e2"))).toBeNull();
+  });
+
+  it("reads every zone's shape as its landscape layout's id, for the zones list", async () => {
+    await tx("alpha", async (c) => {
+      for (const [key, epoch, shape] of [
+        ["big1", "e1", "big"],
+        ["six1", "e1", "six"],
+        ["busy1", "e1", "busy"],
+        ["old1", "e1", "quiet"],
+      ] as const) {
+        await c.query(`INSERT INTO screen_zones (key, name, epoch) VALUES ($1, $1, $2)`, [key, key === "old1" ? "e9" : epoch]); // prettier-ignore
+        await c.query(
+          `INSERT INTO screen_zone_shapes (zone_key, epoch, shape, since, wanted, wanted_since)
+           VALUES ($1, $2, $3, 0, $3, 0)`,
+          [key, epoch, shape],
+        );
+      }
+    });
+    const shapes = await tx("alpha", (c) => readShapes(c));
+    expect(Object.fromEntries(shapes)).toMatchObject({ big1: "pulse", six1: "dashboard", busy1: "busy" }); // prettier-ignore
+    // A zone made again under its key has none.
+    expect(shapes.has("old1")).toBe(false);
   });
 });

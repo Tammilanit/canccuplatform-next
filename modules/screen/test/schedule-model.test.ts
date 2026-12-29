@@ -10,7 +10,7 @@ import type { CalendarBreak, ZoneCalendar } from "../src/schedule/calendar.js";
 import type { ScheduleWindow, WeeklyWindow } from "../src/schedule/winner.js";
 import { breakOverlaps } from "../src/studio/break-overlap.js";
 import { clipCalendar, dayStartMs, FULL_DAY, scheduleAxis } from "../src/studio/schedule-axis.js";
-import { eventDays, pageOfDays, scheduleModel } from "../src/studio/schedule-model.js";
+import { eventDays, scheduleModel } from "../src/studio/schedule-model.js";
 import type { ScheduleModelInput } from "../src/studio/schedule-model.js";
 import { zoneInsight } from "../src/studio/schedule-insights.js";
 
@@ -94,7 +94,7 @@ function input(calendar: Calendar, nowIso = "2026-04-17T07:00:00.000Z"): Schedul
   };
 }
 
-describe("eventDays and pageOfDays", () => {
+describe("eventDays", () => {
   test("the event's local dates, its last day included only when it reaches into it", () => {
     expect(eventDays("2026-03-13T08:00:00Z", "2026-03-15T22:00:00Z", "UTC", 0)).toEqual([
       "2026-03-13",
@@ -115,21 +115,6 @@ describe("eventDays and pageOfDays", () => {
     const days = eventDays(undefined, undefined, TZ, Date.parse("2026-04-17T22:30:00Z"));
     expect(days).toHaveLength(7);
     expect(days[0]).toBe("2026-04-18");
-  });
-
-  test("pages seven days at a time, starting at the day asked for", () => {
-    const days = eventDays("2026-03-01T00:00:00Z", "2026-03-11T00:00:00Z", "UTC", 0);
-    expect(pageOfDays(days, undefined)).toEqual({
-      days: days.slice(0, 7),
-      prev: null,
-      next: "2026-03-08",
-    });
-    expect(pageOfDays(days, "2026-03-08")).toEqual({
-      days: days.slice(7),
-      prev: "2026-03-01",
-      next: null,
-    });
-    expect(pageOfDays(days, "1999-01-01").days[0]).toBe("2026-03-01");
   });
 
   test("a day's start is local midnight, also on a daylight-saving day", () => {

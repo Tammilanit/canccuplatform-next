@@ -243,7 +243,7 @@ describe("hiding the box that holds the hero role", () => {
       form.querySelector(`[data-hero="${id}"]`)?.getAttribute("aria-pressed");
     expect(pressed("hero")).toBe("true");
     expect(pressed("online")).toBe("false");
-    expect(changes()).toContain(t("change.hero", { from: "Online", to: "Hero" }));
+    expect(changes()).toContain(t("change.hero", { from: "Online", to: "Main spot" }));
     await submit();
     expect(calls[0]?.body.hero_region).toBeNull();
   });
@@ -264,9 +264,9 @@ describe("the hero's rotation in Studio", () => {
     expect(rows.every((r) => switchOf(r).checked)).toBe(true);
     toggle(switchOf(rows[1] as Element));
     expect(changes()).toContain(
-      t("change.switched_off", { region: "Hero", widget: "Food status" }),
+      t("change.switched_off", { region: "Main spot", widget: "Food status" }),
     );
-    expect(changes().some((l) => l.includes(t("change.removed", { region: "Hero", widget: "Food status" })))).toBe(false); // prettier-ignore
+    expect(changes().some((l) => l.includes(t("change.removed", { region: "Main spot", widget: "Food status" })))).toBe(false); // prettier-ignore
     await submit();
     const saved = (calls.at(-1)?.body.regions as Record<string, { widgets: unknown[] }>).hero;
     expect(saved?.widgets[1]).toEqual({ widget: "food_status", enabled: false });

@@ -39,11 +39,11 @@ export const LAYOUT_EN = {
   "box.hide": "Hide this box",
   "box.hide_hint": "Its space goes to the boxes beside it.",
   "box.show_blocked": "Make room first: the box's place is taken.",
-  "hero.title": "Which box is the hero?",
+  "hero.title": "Which box is the main spot?",
   "hero.overline": "{layout} · {zone}",
-  "hero.role": "Hero",
+  "hero.role": "Main spot",
   "hero.hint":
-    "Click another box to give it the role. The hero box plays the Director's features, and grows to four cells when something is showcased.",
+    "Click another box to give it the role. The main spot plays the Director's features, and grows to four cells when something is showcased.",
   "hero.grow": "Grow for a showcase",
   "hero.grow_hint":
     "A crew spotlight, a surging game or a called match. Off: the showcase plays in the box at its normal size.",
@@ -51,7 +51,7 @@ export const LAYOUT_EN = {
   "change.size": "{box}: new size",
   "change.hidden": "{box}: hidden",
   "change.shown": "{box}: shown",
-  "change.hero": "Hero role: {from} → {to}",
+  "change.hero": "Main spot: {from} → {to}",
   "gap.right": "{count} columns on the right of {box} are empty",
   "gap.right.one": "1 column on the right of {box} is empty",
   "gap.left": "{count} columns on the left of {box} are empty",

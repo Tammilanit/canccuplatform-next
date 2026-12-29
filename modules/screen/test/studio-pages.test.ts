@@ -169,11 +169,11 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     expect(card).toMatch(/<p class="lanstage-small">Now: [^<]+<\/p>/);
     expect(card).toContain("lanstage-studio-thumb--portrait");
     expect(card).toContain('data-src="/screen/zones/main?orientation=portrait"');
-    // Only the zone's name is its link in the zones list; its screens and layout are muted, the
-    // layout named as the zone's page names it, and the key not at all (#1699).
+    // The zone's row is its link, its layout and screens muted under its name: the layout named
+    // as the zone's page names it, and the key not at all (#1699, #1706).
     const zones = (await page("/admin/screen/zones", "zoner")).body;
-    expect(zones).toMatch(/<a href="\/admin\/screen\/zones\/main">[^<·]+<\/a>/);
-    expect(zones).toMatch(/<p class="lanstage-list__meta">\d+ screens? · its layout: One big<\/p>/);
+    expect(zones).toMatch(/<a class="lanstage-list__row" href="\/admin\/screen\/zones\/main">/);
+    expect(zones).toMatch(/list__meta">(Living: )?One big · \d+ screens?<\/span>/);
     expect(zones).not.toMatch(/>main ·|Layout pulse|Theme's layout/);
   });
 
@@ -335,7 +335,7 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
       expect(body).toContain(word);
     }
     expect(body).toContain("Reset to the built-in layout…");
-    expect(body).not.toContain("Which box is the hero?");
+    expect(body).not.toContain("Which box is the main spot?");
     // Sheet 16: the screen name with the header box, the wall's settings with a box of photos.
     const headerPart = /<section[^>]*data-region="header"[\s\S]*?<\/section>/.exec(body)?.[0] ?? "";
     expect(headerPart).toContain('name="screen_name"');
@@ -351,7 +351,7 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     const dash = (await page("/admin/screen/zones/main?layout=dashboard", "zoner")).body;
     expect(dash).toContain('data-layout="dashboard"');
     expect(dash).toMatch(/data-layout-pick="dashboard"[^>]*aria-current="true"/);
-    expect(dash).toContain("Which box is the hero?");
+    expect(dash).toContain("Which box is the main spot?");
     expect(dash).toMatch(/data-hero="hero"[^>]*aria-pressed="true"/);
     expect(dash).toContain('name="grow_for_showcase"');
     // The gallery says where its statistics come from (#416), the bot's counts (#851).

@@ -1,18 +1,17 @@
 /**
- * The schedule page's side panel (plan #190, S3; mockup 09): what plays now in each zone shown,
- * "what plays at…" (#267), the break playlists and where they share time, and the conflicts and
- * gaps, in plain words.
+ * The schedule page's side panel (plan #190, S3; mockup 09; #1706, drawings sched-1280 and
+ * sched-390): Now for every zone, the break playlists, "Worth a look" (the picked day's gaps and
+ * waiting windows, in sentences) and "what plays at…" (#267), closed until asked.
  */
 import { dayLabel, html, timeLabel } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import type { Span, ZoneCalendar } from "../schedule/calendar.js";
 import { breakOverlaps } from "./break-overlap.js";
-import { counted } from "./messages.js";
 import { zoneInsight } from "./schedule-insights.js";
 import type { ScheduleViewData } from "./schedule-view.js";
 import type { ViewContext } from "./views.js";
 
-/** Lines per side-panel list before "and N more": the panel stays readable on a phone. */
+/** Lines of "Worth a look" before "and N more": the panel stays readable on a phone. */
 const LIST_MAX = 6;
 
 /** "13:00–14:00"; an end at midnight is 24:00 of the day it ends, as the grid draws it. */
@@ -35,127 +34,164 @@ export function when(c: ViewContext, s: Span): string {
   return `${start}–${endDay === day(s.starts_at) ? "" : `${endDay} `}${end}`;
 }
 
+/** "18:15", or "midnight" for the end of a day. */
+function until(c: ViewContext, iso: string): string {
+  const time = timeLabel(iso, c.timeZone);
+  return time === "00:00" ? c.t("schedule.midnight") : time;
+}
+
 export function side(c: ViewContext, d: ScheduleViewData): Html {
+  return html`${nowCard(c, d)}${breaksCard(c, d)}${lookCard(c, d)}${d.at}`;
+}
+
+const nameIn = (d: ScheduleViewData, zone: ZoneCalendar, scheduleId: string | null): string => {
+  const w = zone.windows.find((x) => x.schedule_id === scheduleId);
+  return d.playlists.get(w?.playlist_id ?? "")?.name ?? "";
+};
+const zoneName = (d: ScheduleViewData, key: string): string =>
+  d.zones.find((z) => z.key === key)?.name ?? key;
+
+/** What every zone plays now, until when, and what follows it straight after. */
+function nowCard(c: ViewContext, d: ScheduleViewData): Html | string {
   const { t } = c;
-  const name = (zone: ZoneCalendar, scheduleId: string | null) => {
-    const w = zone.windows.find((x) => x.schedule_id === scheduleId);
-    return d.playlists.get(w?.playlist_id ?? "")?.name ?? "";
-  };
-  const zoneName = (key: string) => d.zones.find((z) => z.key === key)?.name ?? key;
-  const range = { starts_at: d.calendar.from, ends_at: d.calendar.to };
-  const many = d.calendar.zones.length > 1;
-  const heading = (zone: ZoneCalendar) =>
-    many ? html`<h3 class="lanstage-sched__zone">${zoneName(zone.zone_key)}</h3>` : "";
+  if (d.now === null) return "";
+  const range = { starts_at: d.now.from, ends_at: d.now.to };
+  const rows = d.now.zones.map((zone) => {
+    const i = zoneInsight(zone, c.nowMs, range);
+    // The playing window goes on until the winner next changes, over segment edges where
+    // another window starts and loses to it.
+    const then = i.next?.winner == null ? null : nameIn(d, zone, i.next.winner);
+    const text =
+      i.now === null
+        ? then === null || i.next === null
+          ? t("schedule.now_idle")
+          : t("schedule.now_idle_then", { time: until(c, i.next.at), next: then })
+        : t(then === null ? "schedule.now_plays" : "schedule.now_then", {
+            playlist: nameIn(d, zone, i.now.winner),
+            time: until(c, i.next?.at ?? i.now.until),
+            next: then ?? "",
+          });
+    return html`<li>
+      <h3 class="lanstage-sched__zone">${zoneName(d, zone.zone_key)}</h3>
+      <p class="lanstage-small lanstage-muted">${text}</p>
+    </li>`;
+  });
+  return html`<section class="lanstage-card">
+    <h2 class="lanstage-card__title">${t("schedule.now")}</h2>
+    <ul class="lanstage-sched__rows">
+      ${rows}
+    </ul>
+  </section>`;
+}
 
-  const nowCard =
-    d.model.now === null
-      ? ""
-      : html`<section class="lanstage-card">
-          <h2 class="lanstage-card__title">${t("schedule.now")}</h2>
-          ${d.calendar.zones.map((zone) => {
-            const i = zoneInsight(zone, c.nowMs, range);
-            const time = (iso: string) => timeLabel(iso, c.timeZone);
-            const plays =
-              i.now === null
-                ? null
-                : { playlist: name(zone, i.now.winner), time: time(i.now.until) };
-            const nowText =
-              i.now === null || plays === null
-                ? t("schedule.idle")
-                : i.now.overlapping === 1
-                  ? t("schedule.plays", plays)
-                  : counted(t, "schedule.plays_over", i.now.overlapping - 1, plays);
-            const next =
-              i.next === null
-                ? ""
-                : i.next.winner === null
-                  ? t("schedule.next_idle", { time: time(i.next.at) })
-                  : t("schedule.next_change", {
-                      playlist: name(zone, i.next.winner),
-                      time: time(i.next.at),
-                    });
-            return html`${heading(zone)}
-              <p>${nowText}</p>
-              ${next === "" ? "" : html`<p class="lanstage-small lanstage-muted">${next}</p>`}`;
-          })}
-        </section>`;
-
+/** The break playlists of the zones shown, each once; a zone's own named so when zones differ. */
+function breaksCard(c: ViewContext, d: ScheduleViewData): Html {
+  const { t } = c;
   const minutes = (m: number) =>
     `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   const length = (s: number) =>
     s % 60 === 0 ? t("schedule.min", { n: s / 60 }) : t("schedule.s", { n: s });
-  const breaksCard = html`<section class="lanstage-card">
-    <h2 class="lanstage-card__title">${t("schedule.breaks")}</h2>
-    <p class="lanstage-small lanstage-muted">${t("schedule.breaks_desc")}</p>
-    ${d.calendar.zones.map((zone) => {
-      const lines = zone.breaks.map((b) => {
-        const rules = d.playlists.get(b.playlist_id)?.break;
-        const hours =
-          rules?.window_start_minute == null || rules.window_end_minute == null
-            ? t("schedule.break_always")
-            : t("schedule.break_hours", {
-                start: minutes(rules.window_start_minute),
-                end: minutes(rules.window_end_minute),
-              });
-        const text = t("schedule.break", {
-          playlist: d.playlists.get(b.playlist_id)?.name ?? b.playlist_id,
-          period: length(b.period_seconds),
-          length: length(b.break_seconds),
-        });
-        return html`<li>${text} · ${hours}</li>`;
+  const lines = new Map<string, string[]>();
+  const warnings = new Set<string>();
+  for (const zone of d.calendar.zones) {
+    for (const b of zone.breaks) {
+      const rules = d.playlists.get(b.playlist_id)?.break;
+      const hours =
+        rules?.window_start_minute == null || rules.window_end_minute == null
+          ? t("schedule.break_always")
+          : t("schedule.break_hours", {
+              start: minutes(rules.window_start_minute),
+              end: minutes(rules.window_end_minute),
+            });
+      const text = t("schedule.break", {
+        playlist: d.playlists.get(b.playlist_id)?.name ?? b.playlist_id,
+        period: length(b.period_seconds),
+        length: length(b.break_seconds),
+        hours,
       });
-      const overlaps = breakOverlaps(zone.breaks).map(
-        (o) =>
-          html`<li class="lanstage-sched__warn">
-            ${t("schedule.break_overlap", {
-              a: d.playlists.get(o.a)?.name ?? o.a,
-              b: d.playlists.get(o.b)?.name ?? o.b,
-              when: when(c, o),
-            })}
-          </li>`,
+      lines.set(text, [...(lines.get(text) ?? []), zoneName(d, zone.zone_key)]);
+    }
+    for (const o of breakOverlaps(zone.breaks)) {
+      warnings.add(
+        t("schedule.break_overlap", {
+          a: d.playlists.get(o.a)?.name ?? o.a,
+          b: d.playlists.get(o.b)?.name ?? o.b,
+          when: when(c, o),
+        }),
       );
-      return html`${heading(zone)}${
-        lines.length === 0
-          ? html`<p class="lanstage-small">${t("schedule.breaks_none")}</p>`
-          : html`<ul class="lanstage-sched__list">
-              ${lines}${overlaps}
-            </ul>`
-      }`;
-    })}
+    }
+  }
+  const every = d.calendar.zones.length;
+  const items = [...lines].map(([text, zones]) =>
+    zones.length === every || every < 2 ? text : `${zones.join(", ")}: ${text}`,
+  );
+  return html`<section class="lanstage-card">
+    <h2 class="lanstage-card__title">${t("schedule.breaks")}</h2>
+    ${
+      items.length === 0
+        ? html`<p class="lanstage-small lanstage-muted">${t("schedule.breaks_none")}</p>`
+        : html`<ul class="lanstage-sched__rows">
+            ${items.map((x) => html`<li>${x}</li>`)}
+            ${[...warnings].map((x) => html`<li class="lanstage-sched__warn">${x}</li>`)}
+          </ul>`
+    }
   </section>`;
+}
 
-  const conflictsCard = html`<section class="lanstage-card">
-    <h2 class="lanstage-card__title">${t("schedule.conflicts")}</h2>
-    ${d.calendar.zones.map((zone) => {
-      const i = zoneInsight(zone, c.nowMs, range);
-      const items = [
-        ...i.conflicts.map((x) => ({
-          at: x.starts_at,
-          text: t("schedule.conflict", {
-            when: when(c, x),
-            loser: name(zone, x.loser),
-            winner: name(zone, x.winner),
-            rule: t(`schedule.lost.${x.lost_on}`),
-          }),
-        })),
-        ...i.gaps.map((g) => ({ at: g.starts_at, text: t("schedule.gap", { when: when(c, g) }) })),
-      ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-      const shown = items.slice(0, LIST_MAX).map((x) => html`<li>${x.text}</li>`);
-      const more =
-        items.length > LIST_MAX
-          ? html`<li class="lanstage-muted">
-              ${t("schedule.more", { n: items.length - LIST_MAX })}
-            </li>`
-          : "";
-      return html`${heading(zone)}${
-        items.length === 0
-          ? html`<p class="lanstage-small">${t("schedule.conflicts_none")}</p>`
-          : html`<ul class="lanstage-sched__list">
-              ${shown}${more}
-            </ul>`
-      }`;
-    })}
+/** The picked day's gaps and waiting windows of the zones shown, in sentences, in time order. */
+export function worthALook(c: ViewContext, d: ScheduleViewData): string[] {
+  const { t } = c;
+  const from = Date.parse(d.look.starts_at);
+  const to = Date.parse(d.look.ends_at);
+  const items: { at: number; text: string }[] = [];
+  for (const zone of d.calendar.zones) {
+    const i = zoneInsight(zone, c.nowMs, d.look);
+    // The calendar may hold the next day too (days side by side): a gap ends with the day.
+    for (const g of i.gaps) {
+      const end = Math.min(Date.parse(g.ends_at), to);
+      if (end <= Date.parse(g.starts_at)) continue;
+      items.push({
+        at: Date.parse(g.starts_at),
+        text: t("schedule.gap", {
+          zone: zoneName(d, zone.zone_key),
+          start: timeLabel(g.starts_at, c.timeZone),
+          end: until(c, new Date(end).toISOString()),
+        }),
+      });
+    }
+    for (const x of i.conflicts) {
+      const start = Math.max(Date.parse(x.starts_at), from);
+      const end = Math.min(Date.parse(x.ends_at), to);
+      if (end <= start) continue;
+      items.push({
+        at: start,
+        text: t("schedule.waits", {
+          loser: nameIn(d, zone, x.loser),
+          winner: nameIn(d, zone, x.winner),
+          time: until(c, new Date(end).toISOString()),
+        }),
+      });
+    }
+  }
+  return items.sort((a, b) => a.at - b.at).map((x) => x.text);
+}
+
+function lookCard(c: ViewContext, d: ScheduleViewData): Html {
+  const { t } = c;
+  const items = worthALook(c, d);
+  const shown = items.slice(0, LIST_MAX).map((x) => html`<li>${x}</li>`);
+  const more =
+    items.length > LIST_MAX
+      ? html`<li class="lanstage-muted">${t("schedule.more", { n: items.length - LIST_MAX })}</li>`
+      : "";
+  return html`<section class="lanstage-card">
+    <h2 class="lanstage-card__title">${t("schedule.look")}</h2>
+    ${
+      items.length === 0
+        ? html`<p class="lanstage-small lanstage-muted">${t("schedule.look_none")}</p>`
+        : html`<ul class="lanstage-sched__rows">
+            ${shown}${more}
+          </ul>`
+    }
   </section>`;
-
-  return html`${nowCard}${d.at}${breaksCard}${conflictsCard}`;
 }

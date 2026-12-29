@@ -1,0 +1,112 @@
+/**
+ * The calendar's shapes (#1706, drawings sched-1280 and sched-390): one day at a time where the
+ * days do not fit side by side; a window drawn dashed where it waits, with one line that says for
+ * what, and filled from the time it plays; and no two labels on each other: each stretch's words
+ * stay inside it, the first tall enough names the window, and the now badge hides the hour it
+ * would lie on.
+ */
+import { describe, expect, it } from "vitest";
+import type { ScheduleBlock } from "../src/studio/schedule-model.js";
+import { blockPieces, coveredHours, oneDayShown } from "../src/studio/schedule-pieces.js";
+
+const hhmm = (iso: string) => iso.slice(11, 16);
+const words = {
+  waits: (playlist: string) => `Waits for ${playlist}`,
+  span: (a: string, b: string) => `${hhmm(a)}–${hhmm(b)}`,
+};
+const at = (minute: number) => new Date(Date.UTC(2026, 11, 28) + minute * 60_000).toISOString();
+const block = (start: number, end: number, losing: [number, number, string][] = []) =>
+  ({
+    scheduleId: "w",
+    playlistName: "Evening sponsors",
+    priority: 5,
+    boundTo: null,
+    continuesBefore: false,
+    continuesAfter: false,
+    column: 0,
+    columns: 1,
+    startMinute: start,
+    endMinute: end,
+    startsAt: at(start),
+    endsAt: at(end),
+    losing: losing.map(([s, e, to]) => ({
+      startMinute: s,
+      endMinute: e,
+      startsAt: at(s),
+      endsAt: at(e),
+      to,
+      lostOn: "priority",
+    })),
+  }) as ScheduleBlock;
+const shape = (b: ScheduleBlock) =>
+  blockPieces(b, words).map((p) => [p.kind, p.startMinute, p.endMinute, p.lines]);
+
+describe("one day at a time", () => {
+  it("shows one day for every zone or many days, and a few days of one zone side by side", () => {
+    expect(oneDayShown(3, 4)).toBe(true);
+    expect(oneDayShown(1, 4)).toBe(true);
+    expect(oneDayShown(2, 2)).toBe(true);
+    expect(oneDayShown(1, 2)).toBe(false);
+    expect(oneDayShown(1, 3)).toBe(false);
+    expect(oneDayShown(3, 1)).toBe(true);
+  });
+});
+
+describe("a window's stretches", () => {
+  it("is one filled stretch, named with its time, where it never waits", () => {
+    expect(shape(block(420, 1440))).toEqual([["plays", 420, 1440, ["Evening sponsors", "07:00–00:00"]]]); // prettier-ignore
+  });
+
+  it("is dashed while it waits, saying for what, and filled from the time it plays", () => {
+    // 19:15–02:00, waiting for the welcome loop until 23:00 (the drawing's evening sponsors).
+    expect(shape(block(1155, 1560, [[1155, 1380, "Welcome loop"]]))).toEqual([
+      ["waits", 1155, 1380, ["Evening sponsors", "Waits for Welcome loop"]],
+      ["plays", 1380, 1560, ["Evening sponsors", "23:00–02:00"]],
+    ]);
+  });
+
+  it("names a later wait with one line, and a stretch after it with none", () => {
+    expect(shape(block(480, 1380, [[1095, 1155, "Menu"]]))).toEqual([
+      ["plays", 480, 1095, ["Evening sponsors", "08:00–23:00"]],
+      ["waits", 1095, 1155, ["Waits for Menu"]],
+      ["plays", 1155, 1380, []],
+    ]);
+  });
+
+  it("gives each of two waits in a row its own line", () => {
+    expect(
+      shape(
+        block(1080, 1560, [
+          [1080, 1095, "Welcome loop"],
+          [1095, 1155, "Menu"],
+          [1155, 1380, "Welcome loop"],
+        ]),
+      ),
+    ).toEqual([
+      // prettier-ignore
+      // 15 minutes is too short for a line: the next stretch names the window.
+      ["waits", 1080, 1095, []],
+      ["waits", 1095, 1155, ["Evening sponsors", "Waits for Menu"]],
+      ["waits", 1155, 1380, ["Waits for Welcome loop"]],
+      ["plays", 1380, 1560, ["Evening sponsors", "23:00–02:00"]],
+    ]);
+  });
+
+  it("puts both words on one line where two do not fit, and keeps a tiny block's name", () => {
+    expect(shape(block(600, 630))).toEqual([["plays", 600, 630, ["Evening sponsors 10:00–10:30"]]]); // prettier-ignore
+    expect(shape(block(600, 615))).toEqual([["plays", 600, 615, ["Evening sponsors"]]]);
+  });
+});
+
+describe("the now badge", () => {
+  it("hides the hour label it would lie on, and only that one", () => {
+    // 14:51, as drawn: 15:00 goes, 14:00 stays.
+    const covered = coveredHours(14 * 60 + 51);
+    expect(covered(15 * 60)).toBe(true);
+    expect(covered(14 * 60)).toBe(false);
+    expect(covered(16 * 60)).toBe(false);
+    // 14:20: the badge reaches up to the 14:00 label's line.
+    expect(coveredHours(14 * 60 + 20)(14 * 60)).toBe(true);
+    expect(coveredHours(14 * 60 + 40)(14 * 60)).toBe(false);
+  });
+});

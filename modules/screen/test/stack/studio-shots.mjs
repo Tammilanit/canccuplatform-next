@@ -153,6 +153,8 @@ async function gapOnLoad(page) {
  * dinner has just ended with it, moved by its delay (scheduleFixture).
  */
 async function askEvening(page) {
+  // Closed until asked (#1706): open it first.
+  await page.locator("#lanstage-sched-at > summary").click();
   await page.locator("#lanstage-sched-at-zone").selectOption("main");
   await page.locator("#lanstage-sched-at-time").fill(EVENING);
   await page.locator("#lanstage-sched-at button[type=submit]").click();
@@ -160,13 +162,14 @@ async function askEvening(page) {
 }
 
 /**
- * The Schedule page (#190, #267; mockup 09), last, on windows made for it and removed after it:
- * the zone it opens on, every zone, a phone's one day, a window's details on tap, the window
+ * The Schedule page (#190, #267; mockup 09; #1706 at 1280 and 390 px, drawings sched-1280 and
+ * sched-390), last, on windows made for it and removed after it: the zone it opens on, every zone
+ * one day at a time, a phone's one day, a window's details on tap, the window
  * editor for a new window and for one there, and "what plays at…" answered.
  */
 export const SCHEDULE_PAGES = [
-  ["screen-schedule", "/admin/screen/schedule", WIDE],
-  ["screen-schedule-all-zones", "/admin/screen/schedule?zone=all", WIDE],
+  ["screen-schedule", "/admin/screen/schedule", DESK],
+  ["screen-schedule-all-zones", "/admin/screen/schedule?zone=all", DESK],
   ["screen-schedule-all-zones-phone", "/admin/screen/schedule?zone=all", PHONE],
   ["screen-schedule-phone", "/admin/screen/schedule", PHONE],
   [
@@ -175,14 +178,14 @@ export const SCHEDULE_PAGES = [
     PHONE,
     { ready: openDetails, fullPage: false },
   ],
-  ["screen-schedule-editor", "/admin/screen/schedule", WIDE, { ready: openNew, fullPage: false }],
+  ["screen-schedule-editor", "/admin/screen/schedule", DESK, { ready: openNew, fullPage: false }],
   [
     "screen-schedule-editor-phone",
     "/admin/screen/schedule",
     PHONE,
     { ready: openEdit, fullPage: false },
   ],
-  ["screen-schedule-at", "/admin/screen/schedule", WIDE, { ready: askEvening }],
+  ["screen-schedule-at", "/admin/screen/schedule", DESK, { ready: askEvening }],
   ["screen-schedule-at-phone", "/admin/screen/schedule", PHONE, { ready: askEvening }],
 ];
 

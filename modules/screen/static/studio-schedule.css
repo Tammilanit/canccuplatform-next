@@ -1,8 +1,10 @@
-/* The schedule page (mockup 09), on top of ui.css and studio.css: the week calendar beside the
-   side panel; on a phone one day at a time, full width, with the panel below. Places come from the
-   page's own style block (top, height, left, width and the axis's hour count), never from inline
-   styles (the CSP). */
+/* The schedule page (mockup 09; #1706, sched-1280 and sched-390), on top of ui.css and studio.css:
+   the pickers and Add window in one row, the calendar beside the side panel; one day at a time
+   where the days do not fit, and on a phone always, full width, with the panel below. Places come
+   from the page's own style block (top, height, left, width and the axis's hour count), never from
+   inline styles (the CSP). */
 @import url("studio-schedule-edit.css");
+@import url("studio-schedule-side.css");
 
 .lanstage-sched__bar {
   display: flex;
@@ -12,19 +14,34 @@
   margin-bottom: 1rem;
 }
 
-.lanstage-sched__bar p {
-  margin: 0;
+/* A picker: the kit's chips as one group, as drawn; the chosen one stands out. */
+.lanstage-sched__pick {
+  flex-wrap: nowrap;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  overflow-x: auto;
+  border: var(--lanstage-border-width) solid var(--lanstage-line-field);
+  border-radius: calc(var(--lanstage-radius) + 3px);
+  scrollbar-width: none;
 }
 
-.lanstage-sched__zones,
-.lanstage-sched__days {
-  align-items: center;
+.lanstage-sched__pick .lanstage-chip {
+  border-color: transparent;
+  border-radius: var(--lanstage-radius);
 }
 
-/* The day switch is the phone's; wider screens show every day of the page. */
-.lanstage-sched__switch {
+.lanstage-sched__pick .lanstage-chip[aria-current="page"] {
+  border-color: var(--lanstage-color-primary);
+}
+
+/* The days side by side need no picker on a PC: a phone shows one of them. */
+.lanstage-sched__pick--phone {
   display: none;
-  margin-bottom: 1rem;
+}
+
+.lanstage-sched__add {
+  margin-left: auto;
 }
 
 .lanstage-sched__layout {
@@ -75,13 +92,13 @@
 }
 
 .lanstage-sched__swatch--wins,
-.lanstage-sched__block {
+.lanstage-sched__piece--plays {
   background: color-mix(in srgb, var(--lanstage-color-primary) 22%, var(--lanstage-color-surface));
   border: var(--lanstage-border-width) solid var(--lanstage-color-primary);
 }
 
 .lanstage-sched__swatch--loses,
-.lanstage-sched__lose {
+.lanstage-sched__piece--waits {
   background: var(--lanstage-color-surface);
   border: var(--lanstage-border-width) dashed var(--lanstage-color-text-muted);
 }
@@ -106,14 +123,15 @@
 /* `--lanstage-sched-hours` (the axis's length) comes from the page's style block. */
 .lanstage-sched__grid {
   --lanstage-sched-hour: 3rem;
-  --lanstage-sched-head: 2.5rem;
+  --lanstage-sched-head: 2.75rem;
   --lanstage-sched-height: calc(var(--lanstage-sched-hours, 24) * var(--lanstage-sched-hour));
   display: flex;
-  min-width: min-content;
+  padding-top: 0.75rem;
 }
 
-.lanstage-sched__grid--lanes {
-  --lanstage-sched-head: 4.25rem;
+/* One day of one zone: no head, the pickers say which. */
+.lanstage-sched__grid--bare {
+  --lanstage-sched-head: 0rem;
 }
 
 .lanstage-sched__head {
@@ -140,10 +158,9 @@
   text-align: right;
 }
 
-/* `--lanstage-sched-across` (from the page's style block) is how many windows sit side by side
-   in the day: each keeps room for its playlist's name. */
+/* The days share the width: a block's words end in "…" before the calendar is cut off. */
 .lanstage-sched__day {
-  flex: 1 0 max(10rem, calc(var(--lanstage-sched-across, 1) * 6.5rem));
+  flex: 1 1 0;
   min-width: 0;
   border-left: var(--lanstage-border-width) solid var(--lanstage-color-border);
 }
@@ -156,15 +173,14 @@
 
 .lanstage-sched__lane-names {
   display: flex;
+  align-items: center;
   margin: 0;
-  font-size: var(--lanstage-text-xs);
-  color: var(--lanstage-color-text-muted);
 }
 
 .lanstage-sched__lane-names span {
   flex: 1 1 0;
   min-width: 0;
-  padding: 0 0.5rem;
+  padding: 0 0.75rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -202,19 +218,15 @@
   inset: 0 0.25rem 0 0.625rem;
 }
 
-/* A button, for the tap that opens its details: its text starts at the top, as a block's does. */
+/* A button, for the tap that opens its details: the window's run, drawn by its stretches. */
 .lanstage-sched__block {
   position: absolute;
   z-index: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: stretch;
-  overflow: hidden;
-  padding: 0.25rem 0.375rem;
-  border-left-width: 4px;
-  border-radius: calc(var(--lanstage-radius) / 2);
-  box-shadow: 0 0 0 1px var(--lanstage-color-surface);
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--lanstage-color-text);
   font: inherit;
   font-size: var(--lanstage-text-xs);
@@ -229,43 +241,43 @@
   z-index: 3;
 }
 
-.lanstage-sched__block--from-before {
+/* A stretch where the window plays (filled) or waits (dashed); it clips its own words, so no two
+   labels lie on each other. */
+.lanstage-sched__piece {
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  padding: 0.25rem 0.375rem;
+  border-radius: calc(var(--lanstage-radius) / 2);
+  box-shadow: 0 0 0 1px var(--lanstage-color-surface);
+}
+
+.lanstage-sched__piece--plays {
+  border-left-width: 4px;
+}
+
+.lanstage-sched__piece--waits {
+  color: var(--lanstage-color-text-muted);
+}
+
+.lanstage-sched__piece--from-before {
   border-top-style: dashed;
 }
 
-.lanstage-sched__block--to-after {
+.lanstage-sched__piece--to-after {
   border-bottom-style: dashed;
 }
 
 .lanstage-sched__line {
-  position: relative;
-  z-index: 1;
   display: block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.lanstage-sched__time,
 .lanstage-sched__more {
   color: var(--lanstage-color-text-muted);
-}
-
-.lanstage-sched__block--short .lanstage-sched__more {
-  display: none;
-}
-
-/* Where the window loses: greyed and dashed over the block, below its text. */
-.lanstage-sched__lose {
-  position: absolute;
-  left: 0;
-  right: 0;
-  overflow: hidden;
-  padding: 0.125rem 0.375rem;
-  border-radius: 3px;
-  color: var(--lanstage-color-text-muted);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 /* One now line across the day; its time sits in the gutter beside it. */
@@ -276,6 +288,16 @@
   z-index: 2;
   border-top: 2px solid var(--lanstage-color-status-down);
   pointer-events: none;
+}
+
+/* An hour's label is as tall as its words, at the top of its row, under its hour line. */
+.lanstage-sched__hours > div > span {
+  align-self: start;
+}
+
+/* The hour the now badge would lie on keeps its row, unlabelled. */
+.lanstage-sched__hour--covered {
+  visibility: hidden;
 }
 
 .lanstage-sched__now-badge {
@@ -291,51 +313,9 @@
   white-space: nowrap;
 }
 
-/* A block's details, on tap or Enter: the browser's popover, centred, no script. */
-.lanstage-sched__about {
-  max-width: min(26rem, calc(100vw - 2rem));
-  padding: 1rem 1.25rem;
-  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
-  border-radius: var(--lanstage-radius);
-  background: var(--lanstage-raised);
-  color: var(--lanstage-color-text);
-  box-shadow: var(--lanstage-shadow);
-}
-
-.lanstage-sched__about > * {
-  margin: 0;
-}
-
-.lanstage-sched__about > * + * {
-  margin-top: 0.5rem;
-}
-
-.lanstage-sched__zone {
-  margin: 0.75rem 0 0;
-  font-size: var(--lanstage-text-sm);
-}
-
-.lanstage-sched__list {
-  margin: 0;
-  padding-left: 1.25rem;
-  font-size: var(--lanstage-text-sm);
-}
-
-.lanstage-sched__list li + li {
-  margin-top: 0.25rem;
-}
-
-.lanstage-sched__warn {
-  color: var(--lanstage-ink-degraded);
-}
-
-/* The window editor (#267): writers drag on the days; a drag never selects text. Readers keep
-   selection, so they can copy what the calendar says. */
-.lanstage-sched__main > p {
-  margin: 0;
-}
-
 .lanstage-sched__grid--edit .lanstage-sched__body {
+  /* The window editor (#267): writers drag on the days; a drag never selects text. Readers keep
+     selection, so they can copy what the calendar says. */
   user-select: none;
 }
 
@@ -375,16 +355,23 @@
   }
 }
 
-/* A phone: one day, full width, picked with the day switch. */
+/* A phone: one day, full width, picked with the day picker; the pickers and Add window wrap. */
 @media (max-width: 40rem) {
-  /* It scrolls sideways within the page: without the containment its row of days would set the
-     page's minimum width. */
-  .lanstage-sched__switch {
+  .lanstage-sched__pick--phone {
     display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    contain: inline-size;
-    scrollbar-width: none;
+  }
+
+  /* One picker a row, each as wide as its chips and scrolling sideways when they are more: a
+     scroller still counts its chips in the page's least width, which the zero track stops. */
+  .lanstage-sched__bar {
+    display: grid;
+    /* lanstage-grid: fixed control — the phone's pickers and Add window, one a row */
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+
+  .lanstage-sched__add {
+    margin-left: 0;
   }
 
   .lanstage-sched__day--off,
@@ -392,11 +379,7 @@
     display: none;
   }
 
-  .lanstage-sched__day {
-    flex: 1 1 auto;
-  }
-
-  .lanstage-sched__grid {
-    min-width: 0;
+  .lanstage-sched__gutter {
+    flex-basis: 4rem;
   }
 }

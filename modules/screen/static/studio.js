@@ -196,33 +196,4 @@
       reloadWith(form.dataset.done);
     });
   }
-
-  // A new zone: the key follows the name until it is edited; the Pulse's hero counts down to the
-  // next item, as the contract has Studio offer first.
-  const newZone = document.querySelector("form[data-new-zone]");
-  if (newZone) {
-    const key = newZone.elements.key;
-    newZone.elements.name.addEventListener("input", (e) => {
-      if (key.dataset.edited) return;
-      key.value = e.target.value
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "")
-        .slice(0, 32);
-    });
-    key.addEventListener("input", () => (key.dataset.edited = "1"));
-    newZone.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const body = {
-        key: key.value,
-        name: newZone.elements.name.value.trim(),
-        regions: { hero: { idle: "next" } },
-      };
-      const r = await api("POST", "/api/screen/zones", body);
-      if (!r.ok) return show(failure(r));
-      location.assign(`/admin/screen/zones/${encodeURIComponent(body.key)}`);
-    });
-  }
 })();

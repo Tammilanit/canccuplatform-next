@@ -98,20 +98,6 @@ export function eventDays(
   return days;
 }
 
-/** Seven days at a time, from the day asked for (or the first), so one read stays a week. */
-export function pageOfDays(
-  days: readonly string[],
-  from: string | undefined,
-): { days: string[]; prev: string | null; next: string | null } {
-  const at = from === undefined ? -1 : days.indexOf(from);
-  const start = at < 0 ? 0 : at;
-  return {
-    days: days.slice(start, start + WEEK),
-    prev: start === 0 ? null : (days[Math.max(0, start - WEEK)] ?? null),
-    next: days[start + WEEK] ?? null,
-  };
-}
-
 export function scheduleModel(input: ScheduleModelInput): ScheduleModel {
   const { calendar, axis } = input;
   const tz = calendar.time_zone;

@@ -190,3 +190,38 @@ export function clipCalendar(calendar: Calendar, range: Span): Calendar {
     })),
   };
 }
+
+/**
+ * The days the page may open on, asked without a day it has (#1706): today, or the first day
+ * outside the event, and the day before, since past midnight the evening before's column, whose
+ * axis runs on into the small hours, may still hold now. A day asked for is the only one. Sorted.
+ */
+export function dayChoices(
+  days: readonly string[],
+  asked: string | undefined,
+  today: string,
+): string[] {
+  if (asked !== undefined && days.includes(asked)) return [asked];
+  const fallback = days.includes(today) ? today : (days[0] ?? today);
+  const before = addDays(today, -1);
+  return days.includes(before) && before !== fallback ? [before, fallback].sort() : [fallback];
+}
+
+/**
+ * Of `choices` (dayChoices), the day whose column holds now on the axis it is drawn on, else
+ * today (or the first day): the one that is not the day before.
+ */
+export function openingDay(
+  choices: readonly string[],
+  today: string,
+  axisOf: (day: string) => Axis,
+  nowMs: number,
+  timeZone: string,
+): string {
+  const holdsNow = (day: string) => {
+    const span = columnSpan(day, axisOf(day), timeZone);
+    return Date.parse(span.starts_at) <= nowMs && nowMs < Date.parse(span.ends_at);
+  };
+  const before = addDays(today, -1);
+  return choices.find(holdsNow) ?? choices.find((d) => d !== before) ?? (choices[0] as string);
+}
