@@ -73,14 +73,18 @@ export function blockPieces(
   const pieces: BlockPiece[] = [];
   let named = false;
   let played = false;
+  const fits = (p: Stretch) => p.endMinute - p.startMinute >= ONE_LINE;
   for (const stretch of stretches) {
-    const parts = byRoom(block, stretch, lane);
+    // A stretch tall enough for a line whose cut parts all are not stays whole in its own
+    // sub-column, as before the widening, so its line is drawn whole, not clipped (#1717).
+    const cut = byRoom(block, stretch, lane);
+    const parts = fits(stretch) && !cut.some(fits) ? [{ ...stretch, from: block.column, to: block.column, lines: [] }] : cut; // prettier-ignore
     const first = stretch.kind === "plays" && !played;
     if (stretch.kind === "plays") played = true;
     // The tall enough part with the most sub-columns, the first of those with as many: a part
     // too narrow for the name would hide it while a later one spans the lane (#1717).
     const part = parts
-      .filter((p) => p.endMinute - p.startMinute >= ONE_LINE)
+      .filter(fits)
       .reduce<BlockPiece | undefined>((best, p) => (best === undefined || p.to - p.from > best.to - best.from ? p : best), undefined); // prettier-ignore
     if (part !== undefined) {
       const tall = part.endMinute - part.startMinute;

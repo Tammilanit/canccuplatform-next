@@ -182,6 +182,24 @@ describe("the free width beside a stretch (#1717)", () => {
     expect(blockPieces(early, words, [early, later]).map((p) => p.lines.length)).toEqual([2, 0, 0]);
   });
 
+  it("keeps a short stretch whole in its own sub-column where no cut part fits its line", () => {
+    // A 10:00–10:30 beside B 10:15–12:00: cut at 10:15, neither 15-minute part fits a line.
+    const a = placed(block(600, 630), 0, 2);
+    const b = placed(block(615, 720), 1, 2);
+    expect(wide(a, [a, b])).toEqual([["plays", 600, 630, 0, 0, ["Evening sponsors 10:00–10:30"]]]);
+  });
+
+  it("keeps a 30-minute wait's line where the cut parts are too short for it", () => {
+    const a = placed(block(480, 1380, [[600, 630, "Menu"]]), 0, 2);
+    const b = placed(block(615, 720), 1, 2);
+    expect(wide(a, [a, b])).toEqual([
+      ["plays", 480, 600, 0, 1, ["Evening sponsors", "08:00–23:00"]],
+      ["waits", 600, 630, 0, 0, ["Waits for Menu"]],
+      ["plays", 630, 720, 0, 0, []],
+      ["plays", 720, 1380, 0, 1, []],
+    ]);
+  });
+
   it("gives a free sub-column to one block only, the one left of it", () => {
     // A 10:00–20:00, B 10:00–11:00, C 10:30–20:00: B's column is free from 11:00 on.
     const a = placed(block(600, 1200), 0, 3);
