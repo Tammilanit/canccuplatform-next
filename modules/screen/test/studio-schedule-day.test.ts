@@ -6,7 +6,7 @@
  * and 390 px) is studio-schedule-fit.browser.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import { DAYS, NOW, ZONES, openedDay, schedulePage } from "./schedule-three-zones.js";
+import { DAYS, NOW, ZONES, openedDay, schedulePage, weekly } from "./schedule-three-zones.js";
 
 const tight = (body: string) => body.replace(/>\s+/g, ">").replace(/\s+</g, "<");
 const page = (zone: string, day: string, days = DAYS, editable = false, nowMs = NOW) =>
@@ -61,6 +61,28 @@ describe("the schedule of three zones over four days", () => {
     expect(sections(two)).toEqual(["2026-12-28 lanstage-sched__day--off", "2026-12-29"]);
     expect(two).toContain('class="lanstage-chips lanstage-sched__pick lanstage-sched__pick--phone" aria-label="Day"'); // prettier-ignore
     expect(two).toContain('<h2 class="lanstage-sched__date">Mon 28 Dec</h2>');
+  });
+
+  it("names no false end in Now for a window that plays on past the two days read", () => {
+    // A loop all day every day; in Main hall a lower window from 18:00 loses to it (#1717).
+    const windows = [
+      weekly("a", "entrance", "loop", 10, 0, 1440),
+      weekly("b", "main", "loop", 10, 0, 1440),
+      weekly("c", "main", "evening", 5, 1080, 1440),
+    ];
+    const now = (zone: string) => {
+      const side = String(schedulePage(zone, DAYS[0] as string, DAYS, false, NOW, windows).body);
+      return /<p class="lanstage-small lanstage-muted">([^<]*)<\/p>/.exec(side.slice(side.indexOf(">Now</h2>")))?.[1]; // prettier-ignore
+    };
+    expect(now("entrance")).toBe("Welcome loop, with no end in the next two days");
+    expect(now("main")).toBe("Welcome loop, with no end in the next two days");
+  });
+
+  it("keeps the hour under the now badge unlabelled beside now's day, with another day picked", () => {
+    // A PC shows the badge beside the days side by side; a phone hides it on the 29th (#1717).
+    const two = page("main", "2026-12-29", DAYS.slice(0, 2));
+    expect(two).toContain("lanstage-sched__now-badge lanstage-sched__now-badge--off");
+    expect(two).toContain('<span class="lanstage-sched__hour--covered">15:00</span>');
   });
 
   it("keeps the editor's marks in both views: the axis, the day, the lane, the window and its edge", () => {

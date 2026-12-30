@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from typing import Any
 
@@ -237,3 +238,20 @@ def test_form_integer_list() -> None:
     assert from_form([s], {"k": "30, 5"}) == {"k": [30, 5]}
     with pytest.raises(BadSettings):
         from_form([s], {"k": "30, x"})
+
+
+def test_screen_settings_speak_as_the_moments_pages_do() -> None:
+    """Screens' settings say "main spot", as Moments does, and "the picture below" (#1717): no
+    inner word (the hero, the fallback) in what the form shows. The find's words may keep them."""
+    screen = load_declarations(DECL)["screen"]
+    shown = [
+        (s.key, text)
+        for s in screen.settings
+        for text in (s.label, s.short, s.help, *(t for t, _ in s.strip))
+    ] + [(g.id, text) for g in screen.groups for text in (g.label, g.description)]
+    inner = [(key, text) for key, text in shown if re.search(r"\bhero|fallback", text, re.I)]
+    assert inner == []
+    by_key = {s.key: s for s in screen.settings}
+    assert by_key["hero_turn_seconds"].short == "Main spot turn"
+    assert "(the main spot, never full screen)" in by_key["hot_game_seconds"].help
+    assert by_key["ready_timeout_seconds"].help.endswith("shows the picture below.")

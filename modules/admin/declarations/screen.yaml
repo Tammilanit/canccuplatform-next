@@ -64,7 +64,7 @@ settings:
     min: 1
     max: 30
     label: Wait for content to be ready (seconds)
-    help: "How long a screen waits for a slide to load before it shows the fallback."
+    help: "How long a screen waits for a slide to load before it shows the picture below."
     default: 8
   # Stored as the picture's asset id; the form picks it by looking at it (#1707).
   - key: ready_fallback_asset_id
@@ -110,7 +110,7 @@ settings:
     max: 300
     label: "A hot game: first in its box for (seconds)"
     short: Hot game
-    help: "When many start one game at once, it jumps to the front of its box (the hero, never full screen) for this long, then takes its turns."
+    help: "When many start one game at once, it jumps to the front of its box (the main spot, never full screen) for this long, then takes its turns."
     default: 60
   # The big moments' holds and the takeover arc (#1184, frame r5-08a). Moments reads
   # food_full_minutes for "Pizza is here"; Screen the rest.
@@ -153,11 +153,11 @@ settings:
     max: 300
     label: "Timed takeovers: opening full screen for (seconds)"
     short: Opening full screen
-    help: "The last call, the finalist intro and the food order's last call open full screen, then take the hero or its box. 0 turns the opening off."
+    help: "The last call, the finalist intro and the food order's last call open full screen, then take the main spot or its box. 0 turns the opening off."
     default: 90
     strip:
       - { text: "{value}", full: true }
-      - { text: "then the hero or its box" }
+      - { text: "then the main spot or its box" }
       - { text: "final stretch", full: true }
   - key: takeover_final_minutes
     type: integer
@@ -169,7 +169,7 @@ settings:
     default: 5
     strip:
       - { text: "opening", full: true }
-      - { text: "the hero or its box" }
+      - { text: "the main spot or its box" }
       - { text: "the last {value}", full: true }
   # Every time the hall sees (#1486): the defaults, ranges and their reads are the screen
   # module's (modules/screen/src/compose/times.ts); a value out of range plays the default.
@@ -185,8 +185,8 @@ settings:
     type: integer
     min: 15
     max: 300
-    label: "The hero: each turn for (seconds)"
-    short: Hero turn
+    label: "The main spot: each turn for (seconds)"
+    short: Main spot turn
     help: "The big box of the built-in layouts, long enough to read across the hall. The venue box beside it turns with it."
     default: 45
   - key: shape_min_minutes
@@ -227,7 +227,7 @@ settings:
     max: 60
     label: "The band over the slideshow: names what starts within (minutes)"
     short: Band names the next item
-    help: "The band at the foot of the hero's slideshow says what is next when it starts within this time. 0: never."
+    help: "The band at the foot of the main spot's slideshow says what is next when it starts within this time. 0: never."
     default: 15
   - key: lower_third_seconds
     type: integer
@@ -262,11 +262,11 @@ settings:
     max: 300
     label: "A tournament's lobby, teams and called matches: full screen for (seconds)"
     short: Tournament call full screen
-    help: "When each opens, before it shares the screen. 0: straight to the hero. The champion's and the finalists' timings are each tournament's own."
+    help: "When each opens, before it shares the screen. 0: straight to the main spot. The champion's and the finalists' timings are each tournament's own."
     default: 60
     strip:
       - { text: "{value}", full: true }
-      - { text: "then the hero" }
+      - { text: "then the main spot" }
   # The marks on the live numbers and a switch per kind of milestone (#1497, L6 B, O7, U8 A): the
   # limits' ranges and defaults are the screen module's (modules/screen/src/compose/live-marks.ts).
   - key: busy_mark

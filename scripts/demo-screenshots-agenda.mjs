@@ -83,6 +83,8 @@ export const DAY_VIEW = [
   ],
   ["agenda-wide", WIDE, { ready: miniDrawn }],
   ["agenda-phone", PHONE, {}],
+  // The Now label scrolled under the phone's bottom bar stays under it (#1717).
+  ["agenda-now-under-bar-phone", PHONE, { ready: nowUnderBar, fullPage: false }],
   ["agenda-item", DESK, { pick: "Demo Game Cup, semis", fullPage: false }],
   [
     "agenda-item-phone",
@@ -115,6 +117,27 @@ export const DAY_VIEW = [
     { pick: "Demo Game Cup, semis", ...REMOVE_HELD },
   ],
 ];
+async function nowUnderBar(page) {
+  const label = page.locator(".lanstage-agenda-nowline span");
+  const bar = page.locator(".lanstage-tabbar");
+  const middle = (box) => box.y + box.height / 2;
+  const [l, b] = [await label.boundingBox(), await bar.boundingBox()];
+  if (l === null || b === null) throw new Error("no Now label or no bottom bar");
+  await page.evaluate((by) => window.scrollBy(0, by), middle(l) - middle(b));
+  await page.waitForTimeout(300);
+  // The label lets the pointer through (gap.css): let it take it to ask what is on top.
+  const top = await label.evaluate((el) => {
+    el.style.setProperty("pointer-events", "auto", "important");
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    el.style.removeProperty("pointer-events");
+    const inBar = hit?.closest(".lanstage-tabbar") !== null;
+    const what = hit === null ? "nothing" : `${hit.tagName.toLowerCase()} ${hit.className}`.trim();
+    return { under: r.bottom > innerHeight - 80, inBar, hit: what };
+  });
+  if (!top.under) throw new Error("the Now label could not be scrolled under the bottom bar");
+  if (!top.inBar) throw new Error(`the Now label lies on the bottom bar (${top.hit} on top)`);
+}
 async function menuFootAtEnd(page) {
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.waitForTimeout(300);

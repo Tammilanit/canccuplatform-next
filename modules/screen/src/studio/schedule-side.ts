@@ -59,18 +59,21 @@ function nowCard(c: ViewContext, d: ScheduleViewData): Html | string {
   const rows = d.now.zones.map((zone) => {
     const i = zoneInsight(zone, c.nowMs, range);
     // The playing window goes on until the winner next changes, over segment edges where
-    // another window starts and loses to it.
+    // another window starts and loses to it; with no change in the read, its end is unknown
+    // (#1717), so its segment's end would be a false one.
     const then = i.next?.winner == null ? null : nameIn(d, zone, i.next.winner);
     const text =
       i.now === null
         ? then === null || i.next === null
           ? t("schedule.now_idle")
           : t("schedule.now_idle_then", { time: until(c, i.next.at), next: then })
-        : t(then === null ? "schedule.now_plays" : "schedule.now_then", {
-            playlist: nameIn(d, zone, i.now.winner),
-            time: until(c, i.next?.at ?? i.now.until),
-            next: then ?? "",
-          });
+        : i.next === null
+          ? t("schedule.now_on", { playlist: nameIn(d, zone, i.now.winner) })
+          : t(then === null ? "schedule.now_plays" : "schedule.now_then", {
+              playlist: nameIn(d, zone, i.now.winner),
+              time: until(c, i.next.at),
+              next: then ?? "",
+            });
     return html`<li>
       <h3 class="lanstage-sched__zone">${zoneName(d, zone.zone_key)}</h3>
       <p class="lanstage-small lanstage-muted">${text}</p>

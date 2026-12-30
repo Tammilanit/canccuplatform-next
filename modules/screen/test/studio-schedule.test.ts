@@ -134,7 +134,8 @@ describe.skipIf(!DATABASE_URL)("studio schedule page", () => {
     expect(body).toMatch(
       /class="lanstage-sched__piece lanstage-sched__piece--plays"><span class="lanstage-sched__line">Welcome loop<\/span><span class="lanstage-sched__line lanstage-sched__more">09:00–17:00<\/span><\/span><span id="lanstage-sched-\d+" class="lanstage-sched__piece lanstage-sched__piece--waits"><span class="lanstage-sched__line">Waits for Menu<\/span><\/span><span id="lanstage-sched-\d+" class="lanstage-sched__piece lanstage-sched__piece--plays"><\/span>/,
     );
-    expect(body).toMatch(/<span class="lanstage-sched__line">Menu<\/span><span class="lanstage-sched__line lanstage-sched__more">13:00–14:00<\/span>/); // prettier-ignore
+    // A name under 8 characters is drawn whole wherever it fits (the fit browser test measures it).
+    expect(body).toMatch(/<span class="lanstage-sched__line lanstage-sched__line--short"\s*><span class="lanstage-sched__name">Menu<\/span><\/span\s*><span class="lanstage-sched__line lanstage-sched__more">13:00–14:00<\/span>/); // prettier-ignore
     expect(body).toMatch(/popovertarget="lanstage-sched-\d+-about"/);
     expect(body).toMatch(
       /<div id="lanstage-sched-\d+-about" class="lanstage-sched__about" popover>/,
