@@ -10,7 +10,13 @@ Each piece of news is told once: its key goes into `bot_finals_told` in the tran
 its event to the outbox. The first read of a newly connected app tells nothing old (its keys are
 written without events), only champions within their time of `finished_at`. While the app does
 not answer, or answers nonsense, the last state stays and `failing_since` says since when; the
-internal read stops showing it after 10 minutes."""
+internal read stops showing it after 10 minutes.
+
+A save of another connection may land during a read. So the read takes the address, the key and
+the last state in one statement with the connection's stamp (revision and tested_at: a cleared
+and saved again connection starts at revision 1 again), and keeps what it read only while the
+stamp is still the same, under a share lock the save's update waits for. Otherwise the new key
+could go to the old address, or one app's news be told under the other."""
 
 from __future__ import annotations
 
@@ -23,9 +29,9 @@ from typing import Any
 from . import enabled, finals_news, finals_view
 from .deps import Deps
 from .finals_app import FinalsError
-from .finals_connection import PROVIDER, stored
+from .finals_connection import PROVIDER
 from .finals_settings import screens
-from .providers import bearer
+from .providers import opened
 
 log = logging.getLogger("lanstage_bot.finals_reader")
 
@@ -67,38 +73,55 @@ def _open(v: dict[str, Any] | None) -> bool:
     return v is not None and v["season"]["state"] in ("register", "active")
 
 
+async def _connection(d: Deps, tenant: str) -> Any:
+    async with d.db.tenant(tenant) as conn:
+        return await conn.fetchrow(
+            "SELECT c.address, c.revision, c.tested_at, k.secret, s.view, s.marks, s.answered_at"
+            " FROM bot_finals_connections c"
+            " LEFT JOIN bot_provider_secrets k ON k.provider = $1"
+            " LEFT JOIN bot_finals_state s ON true",
+            PROVIDER,
+        )
+
+
+async def _unchanged(conn: Any, stamp: tuple[Any, Any]) -> bool:
+    row = await conn.fetchrow("SELECT revision, tested_at FROM bot_finals_connections FOR SHARE")
+    return row is not None and (row["revision"], row["tested_at"]) == stamp
+
+
 async def read(d: Deps, tenant: str) -> None:
     """One read of one event's app, its news told and its state kept."""
     ctx = await d.tenants.by_id(tenant)
-    conn_row = await stored(d, tenant)
-    if ctx is None or conn_row is None:
+    row = None if ctx is None else await _connection(d, tenant)
+    if ctx is None or row is None:
         async with d.db.platform() as conn:
             await conn.execute("DELETE FROM bot_finals_routes WHERE tenant_id = $1", tenant)
         return
     if not on(ctx):
         await _next(d, tenant, QUIET)
         return
-    async with d.db.tenant(tenant) as conn:
-        row = await conn.fetchrow("SELECT view, marks, answered_at FROM bot_finals_state")
-    before = None if row is None or row["view"] is None else json.loads(row["view"])
-    key = await bearer(d, tenant, PROVIDER)
+    stamp = (row["revision"], row["tested_at"])
+    before = None if row["view"] is None else json.loads(row["view"])
+    key = opened(d, tenant, PROVIDER, row["secret"])
     try:
         if key is None:
             raise FinalsError("auth", "unauthorized")
         also = before["season"]["id"] if before is not None and _open(before) else None
-        raw = await d.finals.read(conn_row["address"], key, also)
+        raw = await d.finals.read(row["address"], key, also)
         v = None if raw is None else finals_view.view(raw)
     except (FinalsError, finals_view.Nonsense) as exc:
         code = exc.code if isinstance(exc, FinalsError) else "nonsense"
-        await _failed(d, tenant, code)
-        await _next(d, tenant, BUSY if _open(before) else QUIET)
+        if await _failed(d, tenant, stamp, code):
+            await _next(d, tenant, BUSY if _open(before) else QUIET)
         return
     marks = {} if raw is None else finals_view.marks(raw, key)
-    first = row is None or row["answered_at"] is None
+    first = row["answered_at"] is None
     played = not first and finals_view.active_changed(json.loads(row["marks"]), marks)
     minutes = (await screens(d, tenant))["champions_minutes"]
     now = d.now()
     async with d.db.tenant(tenant) as conn:
+        if not await _unchanged(conn, stamp):
+            return  # another connection was saved meanwhile: its own first read keeps its state
         await conn.execute(
             "INSERT INTO bot_finals_state (view, marks, checked_at, answered_at, last_activity_at)"
             " VALUES ($1::jsonb, $2::jsonb, $3, $3, $4) ON CONFLICT (tenant_id) DO UPDATE SET"
@@ -129,9 +152,12 @@ async def read(d: Deps, tenant: str) -> None:
     await _next(d, tenant, BUSY if _open(v) else QUIET)
 
 
-async def _failed(d: Deps, tenant: str, code: str) -> None:
+async def _failed(d: Deps, tenant: str, stamp: tuple[Any, Any], code: str) -> bool:
+    """The failure kept, unless another connection was saved meanwhile (then False)."""
     now = d.now()
     async with d.db.tenant(tenant) as conn:
+        if not await _unchanged(conn, stamp):
+            return False
         await conn.execute(
             "INSERT INTO bot_finals_state (checked_at, failing_since, failure) VALUES ($1, $1, $2)"
             " ON CONFLICT (tenant_id) DO UPDATE SET checked_at = $1, failure = $2,"
@@ -140,6 +166,7 @@ async def _failed(d: Deps, tenant: str, code: str) -> None:
             code,
         )
     log.warning("the mini tourney of %s did not answer: %s", tenant, code)
+    return True
 
 
 async def tick(d: Deps) -> None:

@@ -136,6 +136,49 @@ async def test_down_keeps_the_last_state_ten_minutes(env: Env, app: FakeApp, clo
     assert (await internal(env)).json()["finals"]["answering"] is True
 
 
+async def test_a_round_that_is_not_a_number_is_nonsense(
+    env: Env, app: FakeApp, clock: Clock
+) -> None:
+    app.answer = stage("live3")
+    await read(env.deps, "ev-a")
+    app.answer = {**stage("live3"), "rounds": {"x": {}}}
+    clock.now = NOW + timedelta(minutes=1)
+    await read(env.deps, "ev-a")
+    assert (await internal(env)).json()["finals"]["answering"] is False
+    clock.now = NOW + timedelta(minutes=12)
+    await read(env.deps, "ev-a")
+    assert (await internal(env)).json() == {"finals": None}
+
+
+async def test_a_read_in_flight_while_a_new_app_is_saved_writes_nothing(
+    env: Env, app: FakeApp
+) -> None:
+    app.answer = stage("live5")
+    await read(env.deps, "ev-a")
+    already = told(env)
+    real, raced = env.deps.finals.read, list[str]()
+
+    async def racing(address: str, key: str, also: str | None = None) -> Any:
+        answer = await real(address, key, also)
+        if not raced:  # the old app has answered; a new one is saved before the read is kept
+            raced.append(address)
+            app.answer = stage("live5")
+            async with env.client() as c:
+                lead = env.rights.sign_in("u_lead", "bot.settings.write")
+                r = await c.put(
+                    PATH, json={"address": "https://other.example.org", "key": KEY}, headers=lead
+                )
+            assert r.status_code == 200, r.text
+        return answer
+
+    app.answer = stage("done")
+    env.deps.finals.read = racing
+    await read(env.deps, "ev-a")
+    assert told(env) == already  # nothing old of the new app, nor the old app's under it
+    [row] = await env.fetch("ev-a", "SELECT view FROM bot_finals_state")
+    assert json.loads(row["view"])["season"]["state"] == "active"  # the new app's first read
+
+
 async def test_being_played_follows_the_last_activity(env: Env, app: FakeApp, clock: Clock) -> None:
     app.answer = stage("live5")
     await read(env.deps, "ev-a")  # results appeared since the read without a season

@@ -94,6 +94,11 @@ async def bearer(d: Deps, tenant: str, provider: str) -> str | None:
         sealed = await conn.fetchval(
             "SELECT secret FROM bot_provider_secrets WHERE provider = $1", provider
         )
+    return opened(d, tenant, provider, sealed)
+
+
+def opened(d: Deps, tenant: str, provider: str, sealed: str | None) -> str | None:
+    """A sealed provider secret opened, for a caller that read it in its own statement."""
     if sealed is None:
         return None
     try:
