@@ -556,7 +556,8 @@ paths:
       summary: Set an outside provider's bearer secret for the event
       description: |
         The event-admin role itself (bot.md, Provider secrets). Write-only: encrypted, bound to the event and the
-        provider, never answered, logged or emitted; audited without the value. 409 `event_archived`.
+        provider, never answered, logged or emitted; audited without the value. 409 `event_archived`; 409
+        `set_with_connection` for `finals`, whose key is set only with its connection (`PUT /api/bot/finals/connection`).
       requestBody:
         required: true
         content:

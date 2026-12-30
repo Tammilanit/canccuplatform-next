@@ -20,7 +20,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON bot_finals_connections TO lanstage_bot_a
 -- What the reader last saw, public fields only (never a lobby code, a Discord id or a link):
 -- `view` is the internal read's season part, `marks` a keyed digest per match of what counts as
 -- activity (its result, its reports, its lobby code), so a change is seen after a restart
--- without keeping the code itself. `failing_since` is set while the app does not answer.
+-- without keeping the code itself (JSON null after a new key: nothing to compare with).
+-- `failing_since` is set while the app does not answer.
 CREATE TABLE IF NOT EXISTS bot_finals_state (
   tenant_id text PRIMARY KEY DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   view jsonb,

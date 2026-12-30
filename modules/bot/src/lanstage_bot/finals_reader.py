@@ -116,7 +116,9 @@ async def read(d: Deps, tenant: str) -> None:
         return
     marks = {} if raw is None else finals_view.marks(raw, key)
     first = row["answered_at"] is None
-    played = not first and finals_view.active_changed(json.loads(row["marks"]), marks)
+    # JSON null after a new key (finals_connection.py): the old digests would all look changed.
+    seen = None if first else json.loads(row["marks"])
+    played = seen is not None and finals_view.active_changed(seen, marks)
     minutes = (await screens(d, tenant))["champions_minutes"]
     now = d.now()
     async with d.db.tenant(tenant) as conn:

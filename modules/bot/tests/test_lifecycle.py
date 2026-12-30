@@ -74,6 +74,28 @@ async def test_a_deleted_event_leaves_no_row_route_or_secret(env: Env) -> None:
     assert SHARED_ID not in guild.bots  # the shared bot left the deleted event's guild
 
 
+async def finals(env: Env, tenant: str) -> None:
+    await env.sql(
+        tenant,
+        "INSERT INTO bot_finals_connections (address, tested_at)"
+        " VALUES ('https://finals.example.org', now())",
+    )
+    await env.sql(tenant, "INSERT INTO bot_finals_state (view) VALUES ('{\"teams\": []}')")
+    await env.sql(tenant, "INSERT INTO bot_finals_told (news_key, told_at) VALUES ('k', now())")
+    await env.platform_sql("INSERT INTO bot_finals_routes VALUES ($1, now())", tenant)
+
+
+async def test_a_deleted_event_leaves_no_finals_row_and_another_keeps_its_own(env: Env) -> None:
+    await finals(env, "ev-a")
+    await finals(env, "ev-b")
+    await on_platform(env.deps, platform_event("tenants.tenant.deleted", tenant_id="ev-a"))
+    for table in ("bot_finals_connections", "bot_finals_state", "bot_finals_told"):
+        assert await env.fetch("ev-a", f"SELECT 1 FROM {table}") == [], table
+        assert len(await env.fetch("ev-b", f"SELECT 1 FROM {table}")) == 1, table
+    routes = await env.fetch(None, "SELECT tenant_id FROM bot_finals_routes")
+    assert [r["tenant_id"] for r in routes] == ["ev-b"]
+
+
 async def test_the_legacy_import_table_is_gone(env: Env) -> None:
     """Nothing is migrated (ADR 0033): 010 drops the legacy import's table."""
     [found] = await env.fetch(None, "SELECT to_regclass('bot_legacy') AS t")

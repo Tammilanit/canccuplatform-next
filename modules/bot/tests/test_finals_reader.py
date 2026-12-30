@@ -197,6 +197,26 @@ async def test_being_played_follows_the_last_activity(env: Env, app: FakeApp, cl
     assert (await internal(env)).json()["finals"]["being_played"] is False
 
 
+async def test_a_new_key_at_the_same_address_is_no_activity(
+    env: Env, app: FakeApp, clock: Clock
+) -> None:
+    app.answer = stage("live5")
+    await read(env.deps, "ev-a")
+    clock.now = NOW + timedelta(minutes=1)
+    app.key = "finals-key-2"  # the app's key replaced, nothing played meanwhile
+    async with env.client() as c:
+        lead = env.rights.sign_in("u_lead", "bot.settings.write")
+        r = await c.put(PATH, json={"address": ADDRESS, "key": app.key}, headers=lead)
+    assert r.status_code == 200, r.text
+    clock.now = NOW + timedelta(minutes=2)
+    await read(env.deps, "ev-a")
+    assert (await internal(env)).json()["finals"]["last_activity_at"] == "2026-11-27T10:00:00Z"
+    app.answer["matches"][-1]["lobbyId"] = "VEGAS-5555"
+    clock.now = NOW + timedelta(minutes=3)
+    await read(env.deps, "ev-a")  # play under the new key still counts
+    assert (await internal(env)).json()["finals"]["last_activity_at"] == "2026-11-27T10:03:00Z"
+
+
 async def test_the_internal_read_holds_nothing_private(env: Env, app: FakeApp) -> None:
     app.answer = stage("signup")
     await read(env.deps, "ev-a")

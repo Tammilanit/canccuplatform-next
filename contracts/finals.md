@@ -18,7 +18,7 @@ Both with the bearer (the app lets it through its read gate). The app's times ar
 
 ## The reader
 In the bot: each connected event is read every 30 s while its season is `register` or `active`, every 5 minutes otherwise; one reader per event across restarts and copies of the container (the next read is a row each container claims in one statement).
-- **What it keeps:** the public view below, and per match a keyed digest of its result, its reports and its lobby code, never the code.
+- **What it keeps:** the public view below, and per match a digest of its result, its reports and its lobby code keyed with the connection's key, never the code. A new key at the same address drops the digests: the first read after it counts nothing as activity.
 - **`last_activity_at`:** when the reader last saw a result, a team's report or a lobby code appear or change. The app gives no time for a match, so this is the only sign: a season is **being played** while it is `active`, has a live round, and its last activity is within an hour.
 - **The app down or answering nonsense:** the last state stays, `failing_since` says since when; after 10 minutes the internal read answers `null` and Finals leaves the screens quietly. The Discord page's Finals tab says since when it does not answer.
 

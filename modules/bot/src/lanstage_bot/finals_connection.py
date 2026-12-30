@@ -7,7 +7,8 @@ the address people open and its key, set on the Discord page's Finals tab.
 - The key is the provider secret `finals` (providers.py), sealed and never shown. A save without
   a key keeps the stored one only for the same address: a new address gets the key typed again
   (422 `key_required`), so the stored key never goes to an address it was not tested with.
-- A new address is a new app: what the reader saw and told of the old one goes.
+- A new address is a new app: what the reader saw and told of the old one goes. A new key at the
+  same address keeps it, but its activity marks go (finals_reader.py).
 - The rights of the bot's settings (O5), under the event's admin-access rule; audited without
   the key. 10 tests per event per 10 minutes, saves included (429 `rate_limited`)."""
 
@@ -31,11 +32,11 @@ from .finals_app import FinalsError, origin
 from .finals_settings import HIGH, LOW, MINUTES, SHOW, screens
 from .finals_view import Nonsense, view
 from .guild import audit
-from .providers import MAX_SECRET, bearer, secret_aad
+from .providers import FINALS, MAX_SECRET, bearer, secret_aad
 from .stats import write_settings
 
 log = logging.getLogger("lanstage_bot.finals_connection")
-PROVIDER = "finals"
+PROVIDER = FINALS
 TESTS_PER_WINDOW = 10
 TEST_WINDOW_MS = 10 * 60 * 1000
 
@@ -142,6 +143,7 @@ async def put_connection(request: Request) -> Response:
     except Nonsense as exc:
         raise FinalsTestFailed("answer", "nonsense") from exc
     now, moved = d.now(), old is not None and old["address"] != address
+    rekeyed = not moved and old is not None and key != await bearer(d, tenant, PROVIDER)
     sealed = d.secrets.seal(key, secret_aad(tenant, PROVIDER))
     async with d.db.tenant(tenant) as conn:
         await conn.execute(
@@ -163,6 +165,8 @@ async def put_connection(request: Request) -> Response:
         if moved:  # another app: its first read tells nothing old
             await conn.execute("DELETE FROM bot_finals_state")
             await conn.execute("DELETE FROM bot_finals_told")
+        elif rekeyed:  # the marks were digested with the old key: they compare with nothing
+            await conn.execute("UPDATE bot_finals_state SET marks = 'null'::jsonb")
         await conn.execute(
             "INSERT INTO bot_finals_routes (tenant_id, due_at) VALUES ($1, $2)"
             " ON CONFLICT (tenant_id) DO UPDATE SET due_at = $2",
