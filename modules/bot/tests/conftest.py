@@ -43,7 +43,8 @@ TABLES = (
     "bot_connections, bot_bindings, bot_guild_routes, bot_application_routes, bot_outbox,"
     " bot_outbox_tenants, bot_provider_secrets, bot_purposes, bot_counts_minute, bot_counts_hour,"
     " bot_activity_hour, bot_posts, bot_match_rooms, bot_alert_posts, bot_platform_alert_posts,"
-    " bot_platform_binding, bot_platform_commands"
+    " bot_platform_binding, bot_platform_commands, bot_finals_connections, bot_finals_state,"
+    " bot_finals_told, bot_finals_routes"
 )
 ADMIN = "admin.rights.write"
 

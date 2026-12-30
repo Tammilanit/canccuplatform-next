@@ -70,5 +70,7 @@ class Deps:
     run-of-show posts and the DMs go through its queue."""
     catalogue: Callable[[str], Awaitable[Catalogue]] = no_games
     """catalogue.GamesReader: Discord's list and the event's entries, for every count and read."""
+    finals: Any = None
+    """finals_app.FinalsApp: the calls to the event's mini tourney."""
     dev: bool = False
     """A dev host (`LANSTAGE_VERSION` `dev`): DMs only to the event's dev allowlist (dev_dms.py)."""

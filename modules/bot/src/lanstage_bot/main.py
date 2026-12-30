@@ -9,6 +9,7 @@ import os
 import secrets
 import socket
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 import uvicorn
@@ -25,6 +26,7 @@ from lanstage_kit import (
     ServiceIdentity,
     SettingsClient,
     TenantResolver,
+    UnknownHost,
     ValkeyStreamStore,
     bot_admin_key_from_env,
     create_logger,
@@ -34,7 +36,17 @@ from lanstage_kit import (
     valkey_check,
 )
 
-from . import alert_posts, commands, food, footage_pickup, lifecycle, posts, run_of_show, store
+from . import (
+    alert_posts,
+    commands,
+    finals_reader,
+    food,
+    footage_pickup,
+    lifecycle,
+    posts,
+    run_of_show,
+    store,
+)
 from .access import SeriesReader, TenantsAudit, UsersReader
 from .acting import ActingClient, module_url
 from .alert_admin import AlertAdmin
@@ -51,6 +63,8 @@ from .deps import Deps
 from .discord_api import DiscordApi
 from .dms import Dms
 from .feeds import Feeds
+from .finals_app import FinalsApp
+from .finals_feed import Feed
 from .footage_pickup import FootagePosts, TournamentFootage
 from .interactions import Interactions
 from .lease import ValkeyKeys
@@ -150,6 +164,7 @@ async def serve() -> None:
         dev=config.version == "dev",
         footage=TournamentFootage(module_url("tournament"), identity, outside),
     )
+    d.finals = finals_app(d, resolver, hosts, config.version)
     directory = Directory(d)
 
     # Alerts in Discord (#1303): admin's claims and the platform guild's paths.
@@ -308,6 +323,7 @@ async def serve() -> None:
     running = asyncio.create_task(pool.run())
     sending = asyncio.create_task(d.outbox.run())  # what a write's own flush left
     registering = asyncio.create_task(commands.register_all(d))
+    reading_finals = asyncio.create_task(finals_reader.run(d))
 
     async def ping() -> None:
         async with db.platform() as conn:
@@ -351,8 +367,31 @@ async def serve() -> None:
         running.cancel()
         sending.cancel()
         registering.cancel()
+        reading_finals.cancel()
         await events.close()
         await keys.close()
+
+
+def finals_app(d: Deps, resolver: TenantResolver, hosts: Hosts, version: str) -> FinalsApp:
+    """The mini tourney's client: its own HTTP client, which never follows a redirect, and the
+    demo feed in place of an app on a dev version that names one."""
+
+    async def own_host(host: str) -> bool:
+        if (
+            host in {hosts.signin, hosts.superadmin}
+            or host == urlsplit(hosts.public_url or "").hostname
+        ):
+            return True
+        try:
+            await resolver.resolve(host)
+        except UnknownHost:
+            return False
+        return True
+
+    path = os.environ.get("LANSTAGE_BOT_FINALS_FEED") or None
+    feed = Feed.load(path, d.now) if path and version == "dev" else None
+    http = httpx.AsyncClient(follow_redirects=False)
+    return FinalsApp(http, own_host=own_host, feed=feed)
 
 
 def main() -> None:
