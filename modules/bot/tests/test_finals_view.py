@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 from finals_build import SEASONS, built, stage
@@ -14,12 +15,12 @@ from lanstage_bot.finals_news import fresh_champions, news
 from lanstage_bot.finals_view import Nonsense, app_time, view
 
 
-def targets(v: dict, round_: int, slot: int) -> list:
+def targets(v: dict[str, Any], round_: int, slot: int) -> list[Any]:
     [r] = [r for r in v["rounds"] if r["round"] == round_]
-    return next(m["targets"] for m in r["matches"] if m["slot"] == slot)
+    return list(next(m["targets"] for m in r["matches"] if m["slot"] == slot))
 
 
-def places(v: dict) -> dict[str, int]:
+def places(v: dict[str, Any]) -> dict[str, int]:
     return {p["team_id"]: p["place"] for p in v["places"]}
 
 

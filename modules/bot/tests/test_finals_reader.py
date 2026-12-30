@@ -30,12 +30,16 @@ class Clock:
 
 
 @pytest.fixture
-async def app(env: Env) -> FakeApp:
+def clock(env: Env) -> Clock:
+    found = Clock()
+    env.deps.now = found
+    return found
+
+
+@pytest.fixture
+async def app(env: Env, clock: Clock) -> FakeApp:
     fake = FakeApp(answer=None)
     env.deps.finals = fake.client()
-    clock = Clock()
-    env.deps.now = clock
-    env.clock = clock  # type: ignore[attr-defined]
     async with env.client() as c:
         lead = env.rights.sign_in("u_lead", "bot.settings.write")
         r = await c.put(PATH, json={"address": ADDRESS, "key": KEY}, headers=lead)
@@ -86,10 +90,10 @@ async def test_a_new_connection_tells_nothing_old(env: Env, app: FakeApp) -> Non
 
 @pytest.mark.parametrize(("minutes", "news"), [(5, ["champions"]), (60 * 24 * 400, [])])
 async def test_old_champions_are_news_only_within_their_time(
-    env: Env, app: FakeApp, minutes: int, news: list[str]
+    env: Env, app: FakeApp, clock: Clock, minutes: int, news: list[str]
 ) -> None:
     app.answer = stage("done")  # finished 2026-12-29 10:18:05
-    env.clock.now = NOW.replace(year=2026, month=12, day=29, hour=10, minute=18) + timedelta(
+    clock.now = NOW.replace(year=2026, month=12, day=29, hour=10, minute=18) + timedelta(
         minutes=minutes
     )
     await env.sql("ev-a", "DELETE FROM bot_finals_state")
@@ -111,11 +115,11 @@ async def test_one_reader_per_event_and_its_pace(env: Env, app: FakeApp) -> None
     assert due["due_at"] - NOW == timedelta(minutes=5)
 
 
-async def test_down_keeps_the_last_state_ten_minutes(env: Env, app: FakeApp) -> None:
+async def test_down_keeps_the_last_state_ten_minutes(env: Env, app: FakeApp, clock: Clock) -> None:
     app.answer = stage("live3")
     await read(env.deps, "ev-a")
     app.down = True
-    env.clock.now = NOW + timedelta(minutes=1)
+    clock.now = NOW + timedelta(minutes=1)
     await read(env.deps, "ev-a")
     r = await internal(env)
     assert r.json()["finals"]["season"]["name"] == "Winter Cup"
@@ -123,7 +127,7 @@ async def test_down_keeps_the_last_state_ten_minutes(env: Env, app: FakeApp) -> 
     async with env.client() as c:
         tab = await c.get(PATH, headers=env.rights.sign_in("u_lead", "bot.settings.write"))
     assert tab.json()["failing_since"] == "2026-11-27T10:01:00Z"
-    env.clock.now = NOW + timedelta(minutes=11)
+    clock.now = NOW + timedelta(minutes=11)
     app.down, app.nonsense = False, True
     await read(env.deps, "ev-a")
     assert (await internal(env)).json() == {"finals": None}
@@ -132,21 +136,21 @@ async def test_down_keeps_the_last_state_ten_minutes(env: Env, app: FakeApp) -> 
     assert (await internal(env)).json()["finals"]["answering"] is True
 
 
-async def test_being_played_follows_the_last_activity(env: Env, app: FakeApp) -> None:
+async def test_being_played_follows_the_last_activity(env: Env, app: FakeApp, clock: Clock) -> None:
     app.answer = stage("live5")
     await read(env.deps, "ev-a")  # results appeared since the read without a season
     assert (await internal(env)).json()["finals"]["last_activity_at"] == "2026-11-27T10:00:00Z"
-    env.clock.now = NOW + timedelta(minutes=1)
+    clock.now = NOW + timedelta(minutes=1)
     await read(env.deps, "ev-a")  # nothing changed
     assert (await internal(env)).json()["finals"]["last_activity_at"] == "2026-11-27T10:00:00Z"
     app.answer = stage("live5")
     app.answer["matches"][-1]["lobbyId"] = "VEGAS-5555"
-    env.clock.now = NOW + timedelta(minutes=2)
+    clock.now = NOW + timedelta(minutes=2)
     await read(env.deps, "ev-a")
     found = (await internal(env)).json()["finals"]
     assert found["being_played"] is True
     assert found["last_activity_at"] == "2026-11-27T10:02:00Z"
-    env.clock.now = NOW + timedelta(minutes=63)
+    clock.now = NOW + timedelta(minutes=63)
     assert (await internal(env)).json()["finals"]["being_played"] is False
 
 

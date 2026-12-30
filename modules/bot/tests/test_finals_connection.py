@@ -5,6 +5,7 @@ rights of the bot's settings, audited without the key."""
 from __future__ import annotations
 
 import json
+from typing import Any
 
 import pytest
 from conftest import Env
@@ -68,7 +69,7 @@ async def test_connect_saves_after_the_test_and_never_shows_the_key(env: Env, ap
     ],
 )
 async def test_a_failed_test_saves_nothing_and_says_which_step(
-    env: Env, app: FakeApp, change: dict, test: dict
+    env: Env, app: FakeApp, change: dict[str, Any], test: dict[str, str]
 ) -> None:
     key = change.pop("key", KEY)
     for name, value in change.items():
