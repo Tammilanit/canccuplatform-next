@@ -2,12 +2,14 @@
    the left, Finals on the screens on the right; one column on a phone. */
 .bot-finals {
   display: grid;
+  /* lanstage-grid: fixed form — the connection and screens forms stacked on a phone */
   grid-template-columns: minmax(0, 1fr);
   gap: 2rem;
   max-width: 76rem;
 }
 @media (min-width: 60rem) {
   .bot-finals {
+    /* lanstage-grid: fixed form — the connection form beside the screens settings form */
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 3.5rem;
   }
