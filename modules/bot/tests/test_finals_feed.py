@@ -51,3 +51,22 @@ async def test_it_answers_for_its_address_with_its_key() -> None:
         await app.test(ADDRESS, "another-key")
     assert refused.value.code == "unauthorized"
     assert not app.feed.serves("https://finals.example.org")
+
+
+async def test_the_container_client_refuses_the_platforms_hosts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from conftest import HOSTS, SIGNIN, context, resolver
+
+    from lanstage_bot.config import Hosts
+    from lanstage_bot.finals_feed import client
+
+    monkeypatch.setenv("LANSTAGE_BOT_FINALS_FEED", str(FEED))
+    tenants = resolver({t: context(t) for t in HOSTS.values()})
+    hosts = Hosts(signin=SIGNIN, superadmin=None, public_url="https://admin.example.org")
+    dev = client(lambda: START, tenants, hosts, "dev")
+    assert dev.feed is not None and dev.own_host is not None
+    assert await dev.own_host(SIGNIN) and await dev.own_host("admin.example.org")
+    assert await dev.own_host("a.example.test")  # an event's own hostname
+    assert not await dev.own_host("finals.example.org")
+    assert client(lambda: START, tenants, hosts, "1.4.0").feed is None  # never on a release

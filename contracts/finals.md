@@ -1,32 +1,69 @@
-# Finals contract (provisional: the provider stub)
+# Finals contract
 
-**Provisional.** This file holds only the **finals provider interface**: what a finals provider offers the bot's `/finals` commands (season status, individual sign-up by Discord user, cancel, and a page link). The Finals track writes the full contract when it starts, with the external-app interface of the Apps track (#193) ([roadmap](../docs/roadmap.md#9-finals)). Until then, nothing here is final.
+Finals is the mini tourney, an outside app each event connects ([0030](../docs/decisions/0030-finals-integrated-one-tourney-core.md)): the app stays as it is, hosted where the host chooses, and the platform is its caller, never a provider. **The app is the one provider.** The bot module holds the event's connection and is the platform's one caller of the app (D19 A of [the Finals brief](../docs/briefs/track-finals.md)): it reads the app, tells the platform's news once as `bot.finals.*` events, and serves one internal read for the screens and Moments. The bot's side (the paths, the rights, the tab, the settings) is [bot.md](bot.md#finals).
 
-**Superseded in part by [0030](../docs/decisions/0030-finals-integrated-one-tourney-core.md).** There is no platform `finals` module (the one [0025](../docs/decisions/0025-finals-and-games-modules.md) planned): the Finals app is an external app that each event connects with its address and its secret (this contract's bearer secret, held encrypted and write-only), and the platform is a caller of this contract, never a provider. The passages below marked *superseded by 0030* describe that module as a provider; they no longer hold and stay only until the Finals track's contract work rewrites this file. The shapes are unchanged.
+This file holds what the platform uses of the app (its provider API for `/finals` and the two season reads), what the bot makes of them, and the demo's feed. The shapes here are the app's; a change on either side is passed to the other before it ships.
 
-**Callers of `POST {base}/links`.** Besides the bot's `/finals`, the platform's hub becomes a second caller: an attendee signed in to the platform opens Finals from the hub, and the platform asks the event's connected app for that person's link and sends them there (0030, point 2). The wording that names only the bot as the caller, where the secret is held, and which `role_ids` the platform sends are open points the Finals track's contract work settles (0030, Known limits).
+## The connection
+Per event, in the bot ([bot.md](bot.md#finals)): the app's **address** (an https origin, `https://finals.example.org`), an optional **public address** people open (the same by default), and its **key**: the app's `PROVIDER_TOKEN`, sent as `Authorization: Bearer <key>` on every call, held sealed as the bot's provider secret `finals`, never shown, logged or emitted.
+- **Test before every save:** the key opens `GET {address}/api/provider/status` and `GET {address}/api/seasons` answers the app's shape, else nothing is saved (`finals_test_failed`, with the failed step: `resolve`, `connect`, `auth` for a refused key, `answer` for an answer that is not the app's).
+- **The address guard**, the event storage target's ([tenants.md](tenants.md#event-storage)): https on port 443, every address the name resolves to public, none of the platform's own hostnames; checked at every call, the request sent to the checked address with the name kept for TLS and `Host`; no redirect followed.
+- **A new address needs the key typed again,** so the stored key never goes to an address it was not tested with.
+- **Off:** no connection, or the flag `finals.enabled` off ([flags.yaml](flags.yaml); on by default), or the bot off or the event archived: Finals is off everywhere: the app is not read and the internal read answers `null`.
 
-One contract, several providers: the standalone off-LAN tourney app and the platform's `finals` module (*superseded by 0030*: the one provider is the Finals app, wherever an event hosts it). The consumer is the bot's `/finals` commands, which switch between providers with one base-URL setting. This stub copies the shapes of the off-LAN app's provider contract exactly; a change on either side is passed to the other before it ships.
+## The reads
+Both with the bearer (the app lets it through its read gate). The app's times are UTC without a zone (`2026-12-29 10:17:48`); the platform reads them as UTC and gives them on as ISO 8601 with `Z`. Ids are the app's integers; the platform gives them on as strings.
+- `GET {address}/api/seasons`: every season, newest first: `id`, `name`, `state` (`register`, `active`, `finished`, `cancelled`), `format`, `created_at`, `team_count`, `mode`. The bot reads the newest season that is `register` or `active`, else the newest one; a season it saw open last time is read once more while the app lists it, so its end is seen.
+- `GET {address}/api/seasons/{id}`: `season` (`id`, `name`, `state`, `format`, `mode`, `created_at`, `started_at`, `finished_at`, …), `teams` (`id`, `name`, `players`), `matches` (`id`, `round`, `slot`, `format`, `status`, `teams`, `result`: the placed teams best first or `null`, `reportedBy`, `lobbyId`, `disputed`), `rounds` (by number: `name`, `format`, `advance`), `capacity` (teams), `champion` (a team id or `null`), `individuals` (`count` during sign-up; `leftOut` names). The platform keeps only what the hall may see (The internal read).
 
-JSON over HTTPS. Conventions as in [README.md](README.md#conventions), with the provider rules below.
+## The reader
+In the bot: each connected event is read every 30 s while its season is `register` or `active`, every 5 minutes otherwise; one reader per event across restarts and copies of the container (the next read is a row each container claims in one statement).
+- **What it keeps:** the public view below, and per match a keyed digest of its result, its reports and its lobby code, never the code.
+- **`last_activity_at`:** when the reader last saw a result, a team's report or a lobby code appear or change. The app gives no time for a match, so this is the only sign: a season is **being played** while it is `active`, has a live round, and its last activity is within an hour.
+- **The app down or answering nonsense:** the last state stays, `failing_since` says since when; after 10 minutes the internal read answers `null` and Finals leaves the screens quietly. The Discord page's Finals tab says since when it does not answer.
 
-## Base URL
-`{base}` is the provider's; the paths below are relative to it.
+## Events
+Each piece of news is told once, also across a restart or a second container: its key is written in the transaction that adds its event to the outbox. The first read of a newly connected app tells nothing old; champions only count as news then within `finals_champions_minutes` of their `finished_at`. On the event's stream `t:<tenant>:events:bot` (emitter `bot`, [bot.md](bot.md#events-version-1), [events.md](events.md#bot)), version 1, event-wide and `public`, in the order a season goes:
 
-| Provider | `{base}` | Auth |
+| Type | When |
+|---|---|
+| `bot.finals.signup_opened` | A season is open for sign-up |
+| `bot.finals.teams_drawn` | Its teams are drawn: it started |
+| `bot.finals.round_started` | A round's first match exists |
+| `bot.finals.match_decided` | A match, or a game of a series, has its result |
+| `bot.finals.final_known` | The final's two teams are known |
+| `bot.finals.champions` | The champions are known |
+| `bot.finals.cancelled` | The season was cancelled |
+
+Their `data` is built from the public view only; never a lobby code, a Discord id, the left-out names during sign-up or a link.
+
+## The internal read
+`GET /internal/bot/finals?tenant_id=` (the bot's service paths, for `screen` and `moments`; [bot/finals.openapi.yaml](bot/finals.openapi.yaml)) → `{"finals": … | null}`: the **season** (with `capacity` in players for an individual season and `signed_up`), the **teams** with their players (none during an individual season's sign-up), the **rounds** with their matches, each match's **targets**, the **live round** (the first round with an open match), **being played**, the **champions**, the **places**, `last_activity_at`, `checked_at`, `answering` and the Finals settings' times (`screens`). It never holds `lobbyId`, a Discord id, `leftOut` names during sign-up or a link.
+
+**Targets** say where a match's teams go next: `{"place": 1, "round": 3, "slot": 1}`; `place` `"rest"` is everyone the match does not place, and `slot` `null` a match drawn at random from a pool (the app reshuffles there). A series (the final, `four`'s second round, `threeqc`'s first) is one slot: its games share slot 1, `game` is their number. **Places** come once the champions are known: 1 the champions, 2 the other finalist, 3 the format's third tier (the semifinal's other teams; in `four` a team that won a game of the second round, in `fourqc` the second round's teams; none in `three` and `threeqc`).
+
+The app's eight formats, as the bot reads them:
+
+| Format | Teams | Rounds |
 |---|---|---|
-| The standalone off-LAN app | `https://<off-LAN host>/api/provider` | bearer |
-| The platform's `finals` module (*superseded by 0030*) | `https://<event host>/api/finals` | the bot module's (see Auth) |
+| `three` | 3 | Quick Cash (winner to the final, the rest to round 2) · HEAD2HEAD · Final |
+| `threeqc` | 3 | Quick Cash Series (all three, points; the top two to the final) · Final |
+| `four` | 4 | Cashout (winner to the final, the rest to round 2) · Quick Cash Series (first to two wins) · Final |
+| `fourqc` | 4 | Cashout · one Quick Cash · Final |
+| `six` | 6 | Opening Quick Cash ×2 · Losers Cashout · Semifinal · Final |
+| `eight` | 8 | Round 1 ×2 (the rest pooled into round 2) · Round 2 ×2 · Semifinal · Final |
+| `nine` | 9 | Quick Cash ×3 · Second Chance Quick Cash · Cashout ×2 (pooled) · Semifinal · Final |
+| `twelve` | 12 | Round 1 ×3 · Quick Cash ×2 (pooled) · Round 3 ×2 (pooled) · Second Chance · Semifinal · Final |
 
-- Never under `/api/bot/`: that prefix belongs to the platform's bot module.
-- **The event comes from the hostname**, never from a field in the request ([tenants.md](tenants.md)). On the platform each event's bot configuration names its own event host as `{base}`.
+The final is best of three in every format. An unknown format is shown as plain rounds: the app's rounds and matches, no targets, and only the champions' places; never an error.
 
-## Auth
-- **The off-LAN app:** every request carries `Authorization: Bearer <secret>`. Missing or wrong → `401` with code `unauthorized`. The secret lives on the bot's host and the provider's host, never in a repo.
-- **The platform** (*superseded by 0030*: there is no `finals` module to call)**:** no bearer secret. The bot module calls the `finals` module itself; the entries and links paths act for a Discord user, so the module answers them only for the platform's bot module and gives any other caller (a browser, a session, the public) `401` `unauthorized`. How the bot proves it is the bot is the kit's service-to-service auth, named in the Finals track's full contract. `GET {base}/status` is readable by whoever the event's info-page mode lets in ([tenants.md](tenants.md#info-page-mode)).
-- **Rights on the platform come only from sign-in** (*superseded by 0030*, with the module)**.** `role_ids` in `POST {base}/links` is ignored: admin rights in `finals` come only from the signed-in user's platform rights (`GET /api/admin/session`, [admin.md](admin.md#session-and-rights)), never from Discord role ids a caller sends.
+## The demo feed
+`events/demo/finals-feed.json` (O7): what a mini tourney answers at five stages of one made-up season (sign-up open, drawn, playing, the final, champions), with its own key. On a dev version whose bot names it (`LANSTAGE_BOT_FINALS_FEED`, as CI's stacks do) it answers for `https://finals.demo.test` in place of an app, its stages turning every `stage_minutes` by the clock.
 
-## Conventions
+## The provider API
+The app's provider API, under `{address}/api/provider`, for the bot's `/finals` (the Finals track). JSON over HTTPS; every request carries the bearer; missing or wrong → `401` `unauthorized`.
+
+### Conventions
 - JSON in and out, field names in `snake_case`.
 - Ids (season, entry, team) are opaque strings. Consumers compare them and pass them back; they never parse them or do arithmetic on them.
 - Times are ISO 8601 UTC strings (`2026-11-07T18:00:00Z`).
@@ -44,12 +81,12 @@ JSON over HTTPS. Conventions as in [README.md](README.md#conventions), with the 
 | `name_taken` | 409 | Another entry in the season already uses that name, including names taken by page sign-ups. The bot asks for `/finals register name:<nick>`. |
 | `not_registered` | 404 | The Discord user has no entry in the season. |
 | `rate_limited` | 429 | Too many requests. Consumers may retry later. |
-| `unauthorized` | 401 | The caller is not allowed: bearer missing or wrong (the off-LAN app), or not the bot module (the platform; *superseded by 0030*). |
+| `unauthorized` | 401 | The bearer is missing or wrong. |
 | `invalid_request` | 400 | The body misses a required field or a field fails validation (e.g. the name breaks the nick rules). |
 
-`message` is for logs and may change; consumers branch on `code`.
+`message` is for logs and may change; consumers branch on `code`. Below, `{base}` is `{address}/api/provider`.
 
-## `GET {base}/status`
+### `GET {base}/status`
 The current season, or none. Always `200`.
 
 ```json
@@ -83,7 +120,7 @@ The current season, or none. Always `200`.
 | `capacity` | integer | In individual mode, players (the format's teams × 3, e.g. `nine` → 27); in team mode, teams. |
 | `champion` | object or `null` | When `state` is `finished`: `{"name": "<team name>", "players": ["…", "…", "…"]}`; else `null`. |
 
-## `POST {base}/seasons/{id}/entries`
+### `POST {base}/seasons/{id}/entries`
 Signs a Discord user up as an individual.
 
 ```json
@@ -97,11 +134,9 @@ Signs a Discord user up as an individual.
 
 Response `{"id": "<entry id>", "created": true}`: `201` when a new entry was made, `200` with `"created": false` when this user already had one (idempotent per user: the name in the request is ignored then). One entry per (season, `discord_user_id`), also across page sign-ups. The provider keeps any edit token server-side; it never appears in a response.
 
-(*Superseded by 0030*, with the module.) On the platform the entry belongs to the user with that Discord id; the link between a user and their Discord id is kept only in the tenants module ([events.md](events.md), [tenants.md](tenants.md#users-roles-and-membership)). How a Discord user who never signed in is held is the Finals track's.
-
 Errors: `no_season`, `registration_closed`, `name_taken`, `invalid_request`.
 
-## `GET {base}/seasons/{id}/entries/by-discord/{discord_user_id}`
+### `GET {base}/seasons/{id}/entries/by-discord/{discord_user_id}`
 The user's entry. `200`:
 
 ```json
@@ -112,13 +147,13 @@ The user's entry. `200`:
 
 Errors: `no_season`, `not_registered`.
 
-## `DELETE {base}/seasons/{id}/entries/by-discord/{discord_user_id}`
+### `DELETE {base}/seasons/{id}/entries/by-discord/{discord_user_id}`
 Withdraws the user while the season is in `register`. `204`, no body.
 
 Errors: `no_season`, `not_registered`, `registration_closed` (the season has started).
 
-## `POST {base}/links`
-A page link for the caller. The bot shows it ephemerally (only the caller sees it).
+### `POST {base}/links`
+A page link for the caller. The bot shows it ephemerally (only the caller sees it). The platform's hub becomes a second caller (0030, point 2; not built yet): it will ask the bot for the link, and the returned URL is checked against the connection's public address.
 
 ```json
 {"discord_user_id": "123456789012345678", "discord_username": "playerone", "role_ids": ["111", "222"]}
@@ -128,20 +163,20 @@ A page link for the caller. The bot shows it ephemerally (only the caller sees i
 |---|---|---|
 | `discord_user_id` | string | Discord snowflake. |
 | `discord_username` | string | Discord username, for display. |
-| `role_ids` | array of strings, optional | The caller's role ids in the server. The off-LAN app grants admin when one is in its own allowlist. **Ignored by the platform**, where admin rights come only from the user's own sign-in (see Auth; *superseded by 0030*). |
+| `role_ids` | array of strings, optional | The caller's role ids in the server. The app grants admin when one is in its own allowlist. |
 
 Response `200`:
 
 ```json
-{"url": "https://<off-LAN host>/#d=<token>", "expires_at": "2026-11-07T18:15:00Z"}
+{"url": "https://<app host>/#d=<token>", "expires_at": "2026-11-07T18:15:00Z"}
 ```
 
 | Field | Type | Meaning |
 |---|---|---|
-| `url` | string | Open as is. On the off-LAN app a short-lived link token sits in the fragment; the token format is the provider's own and not part of this contract. **On the platform** (*superseded by 0030*) **it is a plain hub URL** on the event's host (`https://<event host>/finals/`), with no token: the player signs in with Discord there, and the event comes from the hostname. |
-| `expires_at` | string | When the link stops working (about 15 min on the off-LAN app); reusable until then. The platform sends the same 15 minutes so the bot's text reads the same, though its plain URL keeps working (*superseded by 0030*). |
+| `url` | string | Open as is. A short-lived link token sits in the fragment; the token format is the app's own and not part of this contract. |
+| `expires_at` | string | When the link stops working (about 15 min); reusable until then. |
 
 Errors: `invalid_request`.
 
 ## Additive rule
-New fields and endpoints may appear; consumers ignore unknown fields. Fields and codes here are not removed or renamed without a change here first, passed to the other provider before it ships.
+New fields and endpoints may appear; consumers ignore unknown fields. Fields and codes here are not removed or renamed without a change here first, passed to the app's author before it ships.

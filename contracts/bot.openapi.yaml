@@ -32,6 +32,8 @@ tags:
     description: Moving the connection and binding from the last event of a series.
   - name: providers
     description: An outside provider's bearer secret per event, for the commands that call it.
+  - name: finals
+    description: The event's mini tourney (Finals) and Finals on the screens (additive, #1721).
   - name: superadmin
     description: On the superadmin hostname only.
   - name: internal
@@ -732,6 +734,12 @@ paths:
     $ref: "bot/platform.openapi.yaml#/~1api~1bot~1platform~1binding"
   /api/bot/dms/dev-allowlist:
     $ref: "bot/dms.openapi.yaml#/~1api~1bot~1dms~1dev-allowlist"
+  /api/bot/finals/connection:
+    $ref: "bot/finals.openapi.yaml#/~1api~1bot~1finals~1connection"
+  /api/bot/finals/screens:
+    $ref: "bot/finals.openapi.yaml#/~1api~1bot~1finals~1screens"
+  /internal/bot/finals:
+    $ref: "bot/finals.openapi.yaml#/~1internal~1bot~1finals"
   /api/bot/clone:
     post:
       tags: [clone]

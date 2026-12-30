@@ -9,7 +9,6 @@ import os
 import secrets
 import socket
 from typing import Any
-from urllib.parse import urlsplit
 
 import httpx
 import uvicorn
@@ -26,7 +25,6 @@ from lanstage_kit import (
     ServiceIdentity,
     SettingsClient,
     TenantResolver,
-    UnknownHost,
     ValkeyStreamStore,
     bot_admin_key_from_env,
     create_logger,
@@ -39,6 +37,7 @@ from lanstage_kit import (
 from . import (
     alert_posts,
     commands,
+    finals_feed,
     finals_reader,
     food,
     footage_pickup,
@@ -63,8 +62,6 @@ from .deps import Deps
 from .discord_api import DiscordApi
 from .dms import Dms
 from .feeds import Feeds
-from .finals_app import FinalsApp
-from .finals_feed import Feed
 from .footage_pickup import FootagePosts, TournamentFootage
 from .interactions import Interactions
 from .lease import ValkeyKeys
@@ -164,7 +161,7 @@ async def serve() -> None:
         dev=config.version == "dev",
         footage=TournamentFootage(module_url("tournament"), identity, outside),
     )
-    d.finals = finals_app(d, resolver, hosts, config.version)
+    d.finals = finals_feed.client(d.now, resolver, hosts, config.version)
     directory = Directory(d)
 
     # Alerts in Discord (#1303): admin's claims and the platform guild's paths.
@@ -370,28 +367,6 @@ async def serve() -> None:
         reading_finals.cancel()
         await events.close()
         await keys.close()
-
-
-def finals_app(d: Deps, resolver: TenantResolver, hosts: Hosts, version: str) -> FinalsApp:
-    """The mini tourney's client: its own HTTP client, which never follows a redirect, and the
-    demo feed in place of an app on a dev version that names one."""
-
-    async def own_host(host: str) -> bool:
-        if (
-            host in {hosts.signin, hosts.superadmin}
-            or host == urlsplit(hosts.public_url or "").hostname
-        ):
-            return True
-        try:
-            await resolver.resolve(host)
-        except UnknownHost:
-            return False
-        return True
-
-    path = os.environ.get("LANSTAGE_BOT_FINALS_FEED") or None
-    feed = Feed.load(path, d.now) if path and version == "dev" else None
-    http = httpx.AsyncClient(follow_redirects=False)
-    return FinalsApp(http, own_host=own_host, feed=feed)
 
 
 def main() -> None:

@@ -9,10 +9,18 @@ as a live season would. The key is the feed's own `key`; any other is refused, a
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
+
+import httpx
+from lanstage_kit import TenantResolver, UnknownHost
+
+from .config import Hosts
+from .finals_app import FinalsApp
 
 ADDRESS = "https://finals.demo.test"
 
@@ -48,3 +56,24 @@ class Feed:
         if path == f"/api/seasons/{s['id']}":
             return 200, season
         return 404, None
+
+
+def client(
+    now: Callable[[], datetime], resolver: TenantResolver, hosts: Hosts, version: str
+) -> FinalsApp:
+    """The mini tourney's client for the container: its own HTTP client, which never follows a
+    redirect, the platform's own hostnames refused, and this feed in place of an app on a dev
+    version that names one."""
+
+    async def own_host(host: str) -> bool:
+        if host in {hosts.signin, hosts.superadmin, urlsplit(hosts.public_url or "").hostname}:
+            return True
+        try:
+            await resolver.resolve(host)
+        except UnknownHost:
+            return False
+        return True
+
+    path = os.environ.get("LANSTAGE_BOT_FINALS_FEED") or None
+    feed = Feed.load(path, now) if path and version == "dev" else None
+    return FinalsApp(httpx.AsyncClient(follow_redirects=False), own_host=own_host, feed=feed)

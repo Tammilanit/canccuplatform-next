@@ -1,0 +1,252 @@
+# Part of bot.openapi.yaml: path items only, referenced from its `paths`
+# and linted through it (contracts/README.md, Shared components). Additive, #1721 (bot.md, Finals).
+/api/bot/finals/connection:
+  get:
+    tags: [finals]
+    operationId: getFinalsConnection
+    summary: The event's Finals connection and what the reader last saw
+    description: |
+      Any right that reads the bot's settings. Never the key: `key_set` says whether one is stored.
+    responses:
+      "200":
+        description: "The connection, or `{\"connected\": false}`."
+        content:
+          application/json:
+            schema:
+              $ref: "#/~1api~1bot~1finals~1connection/put/responses/200/content/application~1json/schema"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../bot.openapi.yaml#/components/responses/Forbidden"
+  put:
+    tags: [finals]
+    operationId: putFinalsConnection
+    summary: Test, then save, the event's mini tourney
+    description: |
+      The rights of the bot's settings (`bot.settings.write` or `admin.settings.write`), under the event's
+      admin-access rule; 409 `event_archived`. The test runs first and nothing is saved when it fails (422
+      `finals_test_failed` with `error.test`: `step` `resolve`, `connect`, `auth` or `answer`, and `code`
+      `blocked`, `unreachable`, `unauthorized` or `nonsense`). The address guard: an https origin on port 443
+      whose every address is public and that is none of the platform's own hostnames, checked at every call.
+      Without `key`, the stored key is used only for the same `address`; another address is 422 `key_required`.
+      10 tests per event per 10 minutes, saves included (429 `rate_limited`). Audited without the key; a new
+      address forgets what the reader saw and told of the old one. The first read follows at once.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [address]
+            properties:
+              address:
+                type: string
+                maxLength: 200
+                description: The app's https origin (`https://finals.example.org`); a trailing `/` is dropped.
+              public_address:
+                type: [string, "null"]
+                maxLength: 200
+                description: The https origin people open, when not `address`; empty or `null` for the same.
+              key:
+                type: [string, "null"]
+                minLength: 1
+                maxLength: 512
+                writeOnly: true
+                description: The app's provider key (its bearer). Left out or `null` keeps the stored one.
+    responses:
+      "200":
+        description: Saved; the connection as `GET` answers it.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [connected]
+              properties:
+                connected: {type: boolean}
+                address: {type: string}
+                public_address: {type: [string, "null"]}
+                key_set: {type: boolean}
+                tested_at: {type: string, format: date-time}
+                checked_at: {type: [string, "null"], format: date-time, description: "The last read, answered or not."}
+                answered_at: {type: [string, "null"], format: date-time, description: "The last read the app answered."}
+                failing_since:
+                  type: [string, "null"]
+                  format: date-time
+                  description: Since when the app has not answered, or answered nonsense; `null` while it answers.
+                season:
+                  type: [object, "null"]
+                  properties:
+                    id: {type: string}
+                    name: {type: string}
+                    state: {type: string, enum: [register, active, finished, cancelled]}
+                    capacity: {type: integer}
+                    signed_up: {type: integer}
+      "400":
+        $ref: "../bot.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../bot.openapi.yaml#/components/responses/Forbidden"
+      "409":
+        $ref: "../bot.openapi.yaml#/components/responses/Conflict"
+      "422":
+        $ref: "../common.openapi.yaml#/components/responses/Unprocessable"
+      "429":
+        $ref: "../common.openapi.yaml#/components/responses/TooMany"
+  delete:
+    tags: [finals]
+    operationId: deleteFinalsConnection
+    summary: Disconnect the mini tourney
+    description: |
+      The rights of the bot's settings, also on an archived event. The connection, its key, the reader's state and
+      what it told go. 204 whether or not one was set; audited when one was.
+    responses:
+      "204":
+        description: Disconnected.
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../bot.openapi.yaml#/components/responses/Forbidden"
+/api/bot/finals/screens:
+  put:
+    tags: [finals]
+    operationId: putFinalsScreens
+    summary: Finals on the screens
+    description: |
+      The rights of the bot's settings; 409 `event_archived`. Sets the bot's settings `finals_show` and the four
+      `finals_*_minutes` (bot.md, Settings) through admin's settings API, all five each time.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/~1api~1bot~1finals~1screens/put/responses/200/content/application~1json/schema"
+    responses:
+      "200":
+        description: The settings as set.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [show, signup_minutes, teams_minutes, round_minutes, champions_minutes]
+              properties:
+                show: {type: boolean}
+                signup_minutes: {type: integer, minimum: 1, maximum: 60}
+                teams_minutes: {type: integer, minimum: 1, maximum: 60}
+                round_minutes: {type: integer, minimum: 1, maximum: 60}
+                champions_minutes: {type: integer, minimum: 1, maximum: 60}
+      "400":
+        $ref: "../bot.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../bot.openapi.yaml#/components/responses/Forbidden"
+      "409":
+        $ref: "../bot.openapi.yaml#/components/responses/Conflict"
+/internal/bot/finals:
+  get:
+    tags: [internal]
+    operationId: getInternalFinals
+    summary: Finals for the screens and Moments
+    description: |
+      The service identity of `screen` or `moments` (403 otherwise). From what the reader last saw; the app is
+      never called here. `finals` is `null` while Finals is off (no connection, `finals.enabled` or `bot.enabled`
+      off, the event archived, Show Finals off) and once the app has not answered for 10 minutes. Never a lobby
+      code, a Discord id, the left-out names during sign-up or a link (finals.md, The internal read).
+    parameters:
+      - $ref: "../bot.openapi.yaml#/components/parameters/InternalTenant"
+    responses:
+      "200":
+        description: Finals now.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [finals]
+              properties:
+                finals:
+                  type: [object, "null"]
+                  required: [season, teams, rounds, live_round, champions, places, being_played, answering, screens]
+                  properties:
+                    season:
+                      type: object
+                      properties:
+                        id: {type: string}
+                        name: {type: string}
+                        state: {type: string, enum: [register, active, finished, cancelled]}
+                        format: {type: string, description: "One of the app's eight, or another shown as plain rounds."}
+                        known_format: {type: boolean}
+                        mode: {type: string, enum: [teams, individual]}
+                        created_at: {type: [string, "null"], format: date-time}
+                        started_at: {type: [string, "null"], format: date-time}
+                        finished_at: {type: [string, "null"], format: date-time}
+                        capacity: {type: integer, description: "Players in individual mode, else teams."}
+                        signed_up: {type: integer}
+                    teams:
+                      type: array
+                      description: Empty during an individual season's sign-up.
+                      items:
+                        type: object
+                        properties:
+                          id: {type: string}
+                          name: {type: string}
+                          players: {type: array, items: {type: string}}
+                    rounds:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          round: {type: integer}
+                          name: {type: string}
+                          format: {type: string, description: "`cashout`, `quickcash` or `final`."}
+                          advance: {type: integer}
+                          matches:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                id: {type: string}
+                                slot: {type: integer, description: "The bracket's slot; a series' games share slot 1."}
+                                game: {type: integer, description: "The app's own slot: a series' game number."}
+                                status: {type: string, enum: [open, done]}
+                                teams: {type: array, items: {type: string}}
+                                result: {type: [array, "null"], items: {type: string}, description: "The placed teams, best first."}
+                                targets:
+                                  type: array
+                                  items:
+                                    type: object
+                                    properties:
+                                      place: {oneOf: [{type: integer}, {type: string, enum: [rest]}]}
+                                      round: {type: integer}
+                                      slot: {type: [integer, "null"], description: "`null`: drawn at random from a pool."}
+                    live_round: {type: [integer, "null"]}
+                    champions:
+                      type: [object, "null"]
+                      properties:
+                        id: {type: string}
+                        name: {type: string}
+                        players: {type: array, items: {type: string}}
+                    places:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          team_id: {type: string}
+                          place: {type: integer, enum: [1, 2, 3]}
+                    being_played: {type: boolean}
+                    last_activity_at: {type: [string, "null"], format: date-time}
+                    checked_at: {type: [string, "null"], format: date-time}
+                    answering: {type: boolean}
+                    screens:
+                      type: object
+                      properties:
+                        signup_minutes: {type: integer}
+                        teams_minutes: {type: integer}
+                        round_minutes: {type: integer}
+                        champions_minutes: {type: integer}
+      "401":
+        $ref: "../bot.openapi.yaml#/components/responses/ServiceUnauthenticated"
+      "403":
+        $ref: "../bot.openapi.yaml#/components/responses/ServiceForbidden"
+      "404":
+        $ref: "../bot.openapi.yaml#/components/responses/NotFound"
