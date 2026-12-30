@@ -5,6 +5,8 @@ reads read, in this process; each change is the contract's API, sent by discord.
 from __future__ import annotations
 
 import json
+import os
+from datetime import timedelta
 from typing import Any
 
 from lanstage_kit import KitError, ui
@@ -199,6 +201,11 @@ async def commands_tab(request: Request) -> Response:
     return _framed(request, view, conn, "/commands", 0, False, body)
 
 
+def shot_states(d: Deps) -> bool:
+    """A dev stack's screenshots may ask the Finals tab for its not-answering state (#1721)."""
+    return d.dev and os.environ.get("LANSTAGE_BOT_FINALS_SHOT_STATES") == "1"
+
+
 async def finals_tab(request: Request) -> Response:
     found = await _tab(request)
     if isinstance(found, Response):
@@ -207,6 +214,8 @@ async def finals_tab(request: Request) -> Response:
     d = deps(request)
     tenant = view.ctx["tenant_id"]
     finals = await finals_connection.connection_view(d, tenant)
+    if request.query_params.get("state") == "down" and finals["connected"] and shot_states(d):
+        finals["failing_since"] = (d.now() - timedelta(minutes=4)).isoformat()
     settings = await finals_settings.screens(d, tenant)
     items = None if d.agenda is None else await d.agenda.items(tenant)
     body = page_finals.body(view, finals, settings, items)

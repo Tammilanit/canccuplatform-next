@@ -36,11 +36,17 @@ async def test_connect_saves_after_the_test_and_never_shows_the_key(env: Env, ap
     assert body["connected"] and body["address"] == ADDRESS and body["key_set"]
     assert KEY not in r.text
     assert await bearer(env.deps, "ev-a", "finals") == KEY
+    # The test, then the first read, so the tab shows the season at once.
     assert [q.url.path for q in app.seen] == [
         "/api/provider/status",
         "/api/seasons",
         "/api/seasons/1",
+        "/api/seasons",
+        "/api/seasons/1",
     ]
+    [seen] = await env.fetch("ev-a", "SELECT view FROM bot_finals_state")
+    assert json.loads(seen["view"])["season"]["name"] == "Winter Cup"
+    assert env.events("ev-a") == []  # a first read tells nothing old
     assert {q.headers["host"] for q in app.seen} == {"finals.example.org"}
     assert {q.url.host for q in app.seen} == {"1.1.1.1"}  # the checked address
     [entry] = env.audit.entries
@@ -129,7 +135,7 @@ async def test_a_new_address_forgets_the_old_apps_state(env: Env, app: FakeApp) 
         await c.put(
             PATH, json={"address": "https://other.example.org", "key": KEY}, headers=organiser(env)
         )
-    assert await env.fetch("ev-a", "SELECT 1 FROM bot_finals_told") == []
+    assert await env.fetch("ev-a", "SELECT 1 FROM bot_finals_told WHERE news_key = 'x'") == []
 
 
 async def test_rights_are_the_bot_settings_and_clearing_removes_all(env: Env, app: FakeApp) -> None:

@@ -14,6 +14,7 @@ the address people open and its key, set on the Discord page's Finals tab.
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any
 
 from lanstage_kit import KitError, MissingRight
@@ -33,6 +34,7 @@ from .guild import audit
 from .providers import MAX_SECRET, bearer, secret_aad
 from .stats import write_settings
 
+log = logging.getLogger("lanstage_bot.finals_connection")
 PROVIDER = "finals"
 TESTS_PER_WINDOW = 10
 TEST_WINDOW_MS = 10 * 60 * 1000
@@ -173,7 +175,19 @@ async def put_connection(request: Request) -> Response:
         "key": "replaced" if body.get("key") is not None else "kept",
     }
     await audit(d, tenant, session.user_id, "bot.finals.connection.set", changes, "finals")
+    await _first_read(d, tenant)
     return JSONResponse(await connection_view(d, tenant))
+
+
+async def _first_read(d: Deps, tenant: str) -> None:
+    """The first read right after a save, so the tab shows the season at once; a failure is the
+    reader's to retry."""
+    from . import finals_reader  # it reads the connection from here
+
+    try:
+        await finals_reader.read(d, tenant)
+    except Exception:
+        log.exception("the first Finals read of %s failed", tenant)
 
 
 async def delete_connection(request: Request) -> Response:

@@ -89,7 +89,7 @@ async def test_no_finals_item_says_how_to_add_one(env: Env, app: FakeApp) -> Non
     await connect(env)
     text = html.unescape((await page(env)).text)
     assert "No run-of-show item counts as Finals. Add one with Finals in its title." in text
-    assert "Connected · not read yet" in text
+    assert "Connected · checked 10:00" in text  # the save's first read
 
 
 async def test_not_answering_says_since_when(env: Env, app: FakeApp) -> None:
@@ -102,6 +102,20 @@ async def test_not_answering_says_since_when(env: Env, app: FakeApp) -> None:
     text = html.unescape((await page(env)).text)
     assert "Not answering since 10:03" in text
     assert "The screens keep the last state 10 minutes" in text
+
+
+async def test_a_dev_stacks_shots_may_ask_for_the_down_state(
+    env: Env, app: FakeApp, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await connect(env)
+    async with env.client() as c:
+        plain = await c.get("/finals?state=down", headers=env.rights.sign_in(*LEAD))
+    env.deps.dev = True
+    monkeypatch.setenv("LANSTAGE_BOT_FINALS_SHOT_STATES", "1")
+    async with env.client() as c:
+        shot = await c.get("/finals?state=down", headers=env.rights.sign_in(*LEAD))
+    assert "Not answering" not in plain.text
+    assert "Not answering since 09:56" in html.unescape(shot.text)
 
 
 async def test_without_the_settings_right_nothing_to_change(env: Env, app: FakeApp) -> None:

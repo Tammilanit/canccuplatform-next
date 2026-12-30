@@ -4,6 +4,8 @@ ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /repo
 COPY packages/kit-py/ packages/kit-py/
 COPY modules/bot/ modules/bot/
+# The demo's Finals feed, named by LANSTAGE_BOT_FINALS_FEED on a dev stack (finals_feed.py).
+COPY events/demo/finals-feed.json /repo/events/demo/finals-feed.json
 # pip resolves the relative kit path against the wrong directory in a build; make it absolute.
 RUN sed -i 's#file:../../packages/kit-py#file:///repo/packages/kit-py#' modules/bot/pyproject.toml \
  && pip install ./modules/bot

@@ -350,6 +350,10 @@ services:
       # The bind's callback answers on the demo host, as on an IP-mode stack whose public origin
       # is its one host, so the screenshots reach its result page.
       LANSTAGE_PUBLIC_URL: http://demo.localhost
+      # The demo's Finals feed answers for https://finals.demo.test, and the Finals tab's
+      # ?state=down draws its not-answering state for the screenshots (#1721).
+      LANSTAGE_BOT_FINALS_FEED: /repo/events/demo/finals-feed.json
+      LANSTAGE_BOT_FINALS_SHOT_STATES: "1"
     depends_on:
       session-stub:
         condition: service_healthy

@@ -98,6 +98,7 @@ async def test_old_champions_are_news_only_within_their_time(
 
 
 async def test_one_reader_per_event_and_its_pace(env: Env, app: FakeApp) -> None:
+    await env.platform_sql("UPDATE bot_finals_routes SET due_at = $1", NOW)
     assert await finals_reader.claim(env.deps) == ["ev-a"]
     assert await finals_reader.claim(env.deps) == []  # claimed: another copy waits
     app.answer = stage("signup")
@@ -133,8 +134,11 @@ async def test_down_keeps_the_last_state_ten_minutes(env: Env, app: FakeApp) -> 
 
 async def test_being_played_follows_the_last_activity(env: Env, app: FakeApp) -> None:
     app.answer = stage("live5")
-    await read(env.deps, "ev-a")
-    assert (await internal(env)).json()["finals"]["being_played"] is False
+    await read(env.deps, "ev-a")  # results appeared since the read without a season
+    assert (await internal(env)).json()["finals"]["last_activity_at"] == "2026-11-27T10:00:00Z"
+    env.clock.now = NOW + timedelta(minutes=1)
+    await read(env.deps, "ev-a")  # nothing changed
+    assert (await internal(env)).json()["finals"]["last_activity_at"] == "2026-11-27T10:00:00Z"
     app.answer = stage("live5")
     app.answer["matches"][-1]["lobbyId"] = "VEGAS-5555"
     env.clock.now = NOW + timedelta(minutes=2)
