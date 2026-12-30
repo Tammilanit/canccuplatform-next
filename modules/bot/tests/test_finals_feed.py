@@ -69,4 +69,6 @@ async def test_the_container_client_refuses_the_platforms_hosts(
     assert await dev.own_host(SIGNIN) and await dev.own_host("admin.example.org")
     assert await dev.own_host("a.example.test")  # an event's own hostname
     assert not await dev.own_host("finals.example.org")
+    # no connection kept between reads: one event's key never rides one checked for another name
+    assert dev.http._transport._pool._max_keepalive_connections == 0  # type: ignore[attr-defined]
     assert client(lambda: START, tenants, hosts, "1.4.0").feed is None  # never on a release

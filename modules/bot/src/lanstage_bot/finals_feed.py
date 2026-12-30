@@ -62,8 +62,8 @@ def client(
     now: Callable[[], datetime], resolver: TenantResolver, hosts: Hosts, version: str
 ) -> FinalsApp:
     """The mini tourney's client for the container: its own HTTP client, which never follows a
-    redirect, the platform's own hostnames refused, and this feed in place of an app on a dev
-    version that names one."""
+    redirect nor keeps a connection, the platform's own hostnames refused, and this feed in place
+    of an app on a dev version that names one."""
 
     async def own_host(host: str) -> bool:
         if host in {hosts.signin, hosts.superadmin, urlsplit(hosts.public_url or "").hostname}:
@@ -76,4 +76,9 @@ def client(
 
     path = os.environ.get("LANSTAGE_BOT_FINALS_FEED") or None
     feed = Feed.load(path, now) if path and version == "dev" else None
-    return FinalsApp(httpx.AsyncClient(follow_redirects=False), own_host=own_host, feed=feed)
+    # No connection kept between reads: the pool keys a connection by the checked address, so a
+    # kept one could carry one event's key to an app checked under another event's name.
+    http = httpx.AsyncClient(
+        follow_redirects=False, limits=httpx.Limits(max_keepalive_connections=0)
+    )
+    return FinalsApp(http, own_host=own_host, feed=feed)

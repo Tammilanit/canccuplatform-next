@@ -62,6 +62,8 @@ async def test_connect_saves_after_the_test_and_never_shows_the_key(env: Env, ap
         ({"key": "wrong"}, {"step": "auth", "code": "unauthorized"}),
         ({"down": True}, {"step": "connect", "code": "unreachable"}),
         ({"nonsense": True}, {"step": "answer", "code": "nonsense"}),
+        ({"stuck": {"finals.example.org": "drip"}}, {"step": "connect", "code": "unreachable"}),
+        ({"stuck": {"finals.example.org": "huge"}}, {"step": "answer", "code": "unreachable"}),
         (
             {"answer": {**stage("signup"), "rounds": {"x": {}}}},
             {"step": "answer", "code": "nonsense"},

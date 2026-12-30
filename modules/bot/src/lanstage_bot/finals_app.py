@@ -7,6 +7,11 @@ save, and the request goes to the checked address with the name kept for TLS and
 name that answers a public address at save and `10.0.0.5` later is refused then. Redirects are
 not followed. Nothing the app answers is passed on: its text never reaches a reply or a log.
 
+httpx's timeout is per step and per chunk, so an app that drips its answer a byte at a time
+would hold the read for good, and with it the container's only reader (finals_reader.tick).
+So a read and a test are each bounded as a whole (`deadline`) and an answer by its size
+(MAX_ANSWER); either counts as the app not answering.
+
 On a dev version, the demo feed (`LANSTAGE_BOT_FINALS_FEED`, events/demo/finals-feed.json)
 answers for `https://finals.demo.test` instead of the network (finals_feed.py)."""
 
@@ -14,8 +19,10 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
+import json
 import socket
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
@@ -25,6 +32,7 @@ import httpx
 Resolve = Callable[[str], Awaitable[list[str]]]
 _CGNAT = ipaddress.ip_network("100.64.0.0/10")  # also Tailscale's addresses
 MAX_ADDRESS = 200
+MAX_ANSWER = 1 << 20  # a 64-team season answers ~100 KB
 
 
 class FinalsError(Exception):
@@ -80,6 +88,9 @@ class FinalsApp:
     feed: Any = None
     """finals_feed.Feed on a dev version with the demo feed, else None."""
     timeout: float = 8.0
+    """httpx's, per step: connect, and each chunk of the answer."""
+    deadline: float = 20.0
+    """A read or a test as a whole, in seconds."""
 
     async def _target(self, address: str) -> str:
         host = urlsplit(address).hostname or ""
@@ -108,8 +119,10 @@ class FinalsApp:
         host = urlsplit(address).hostname or ""
         ip = await self._target(address)
         shown = f"[{ip}]" if ":" in ip else ip
+        body = bytearray()
         try:
-            response = await self.http.get(
+            async with self.http.stream(
+                "GET",
                 f"https://{shown}{path}",
                 headers={
                     "host": host,
@@ -118,28 +131,45 @@ class FinalsApp:
                 },
                 extensions={"sni_hostname": host},
                 timeout=self.timeout,
-            )
+            ) as response:
+                if response.status_code != 200:
+                    return response.status_code, None
+                async for chunk in response.aiter_bytes():
+                    body += chunk
+                    if len(body) > MAX_ANSWER:
+                        raise FinalsError("answer", "unreachable")
         except httpx.HTTPError as exc:
             raise FinalsError("connect", "unreachable") from exc
-        if response.status_code != 200:
-            return response.status_code, None
         try:
-            return 200, response.json()
+            return 200, json.loads(body)
         except ValueError as exc:
             raise FinalsError("answer", "nonsense") from exc
+
+    @asynccontextmanager
+    async def _bounded(self) -> AsyncIterator[None]:
+        try:
+            async with asyncio.timeout(self.deadline):
+                yield
+        except TimeoutError as exc:
+            raise FinalsError("connect", "unreachable") from exc
 
     async def test(self, address: str, key: str) -> dict[str, Any] | None:
         """The test before a save: the key opens the provider's status, and the seasons read is
         the app's. The newest season's answer, or None when it has none."""
-        status = await self.get(address, key, "/api/provider/status")
-        if not isinstance(status, dict) or "season" not in status:
-            raise FinalsError("answer", "nonsense")
-        return await self.read(address, key)
+        async with self._bounded():
+            status = await self.get(address, key, "/api/provider/status")
+            if not isinstance(status, dict) or "season" not in status:
+                raise FinalsError("answer", "nonsense")
+            return await self._read(address, key)
 
     async def read(self, address: str, key: str, also: str | None = None) -> dict[str, Any] | None:
         """The current season's answer: the newest one not finished or cancelled, else the
         newest. `also` (the season read last time, while it was open) is read instead while the
         app still lists it, so its end is seen too; the next read takes the newest."""
+        async with self._bounded():
+            return await self._read(address, key, also)
+
+    async def _read(self, address: str, key: str, also: str | None = None) -> dict[str, Any] | None:
         seasons = await self.get(address, key, "/api/seasons")
         if not isinstance(seasons, list) or not all(
             isinstance(s, dict) and isinstance(s.get("id"), int) for s in seasons

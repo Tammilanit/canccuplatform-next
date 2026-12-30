@@ -136,6 +136,37 @@ async def test_down_keeps_the_last_state_ten_minutes(env: Env, app: FakeApp, clo
     assert (await internal(env)).json()["finals"]["answering"] is True
 
 
+@pytest.mark.parametrize("how", ["drip", "huge"])
+async def test_an_app_that_never_finishes_its_answer_holds_no_other_event(
+    env: Env, app: FakeApp, clock: Clock, how: str
+) -> None:
+    app.answer = stage("live3")
+    await read(env.deps, "ev-a")
+    async with env.client("b.example.test") as c:
+        lead = env.rights.sign_in("u_lead", "bot.settings.write")
+        r = await c.put(
+            PATH, json={"address": "https://other.example.org", "key": KEY}, headers=lead
+        )
+    assert r.status_code == 200, r.text
+    app.stuck["finals.example.org"] = how
+    clock.now = NOW + timedelta(minutes=1)
+    await env.platform_sql(
+        "UPDATE bot_finals_routes"
+        " SET due_at = $1::timestamptz - (tenant_id = 'ev-a')::int * interval '1 s'",
+        clock.now,
+    )  # ev-a first in the tick
+    app.answer = stage("live5")
+    await finals_reader.tick(env.deps)
+    [a] = await env.fetch("ev-a", "SELECT failing_since, failure FROM bot_finals_state")
+    assert (a["failing_since"], a["failure"]) == (clock.now, "unreachable")
+    [b] = await env.fetch("ev-b", "SELECT answered_at FROM bot_finals_state")
+    assert b["answered_at"] == clock.now  # read in the same tick, after the stuck one
+    clock.now = NOW + timedelta(minutes=12)
+    await env.platform_sql("UPDATE bot_finals_routes SET due_at = $1", clock.now)
+    await finals_reader.tick(env.deps)
+    assert (await internal(env)).json() == {"finals": None}
+
+
 async def test_a_round_that_is_not_a_number_is_nonsense(
     env: Env, app: FakeApp, clock: Clock
 ) -> None:
