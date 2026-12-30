@@ -39,9 +39,19 @@ log = logging.getLogger("lanstage_bot.pages")
 BASE = "/bot"
 SIGN_IN = "/admin/sign-in"
 # Admin serves the shared stylesheet (as for the bind's result page); the page's own rules follow.
-CSS = ("/admin/static/ui.css", f"{BASE}/static/bot.css", f"{BASE}/static/channels.css")
+CSS = (
+    "/admin/static/ui.css",
+    f"{BASE}/static/bot.css",
+    f"{BASE}/static/channels.css",
+    f"{BASE}/static/finals.css",
+)
 _STATIC = Path(__file__).resolve().parent / "static"
-FILES = {"bot.css": "text/css", "channels.css": "text/css", "discord.js": "text/javascript"}
+FILES = {
+    "bot.css": "text/css",
+    "channels.css": "text/css",
+    "finals.css": "text/css",
+    "discord.js": "text/javascript",
+}
 SCRIPT = f'<script src="{BASE}/static/discord.js" defer></script>'
 NEEDS_SCRIPT = "This page needs JavaScript to save changes."
 TITLE = "Discord"
@@ -51,6 +61,7 @@ TABS = (
     ("/channels", "Channels", "Each purpose's channel or role"),
     ("/commands", "Commands", "The commands per feature"),
     ("/check", "Check", "What the bot needs, and the fixes"),
+    ("/finals", "Finals", "The mini tourney, and Finals on the screens"),
 )
 STEPS = (
     ("/setup", "Choose the bot"),
@@ -71,6 +82,8 @@ DONE = {
     "stats_reset": "The statistics count from this minute. Nothing was deleted.",
     "stats_cleared": "The statistics count from the bot's first count again.",
     "dms_listed": "Saved. On this dev host only the accounts listed get DMs.",
+    "finals_saved": "Tested and saved. The bot reads the mini tourney from now on.",
+    "finals_screens": "Saved. The screens follow at their next turn.",
 }
 ERRORS = {
     "token_invalid": "Discord refused that token. Copy it again from the Developer Portal.",
@@ -90,6 +103,13 @@ ERRORS = {
     "missing_right": "Only an event admin can change this.",
     "not_signed_in": "You were signed out. Sign in again, then try again.",
     "unreachable": "The platform didn't answer. Nothing was changed.",
+    # The Finals tab's test before a save (page_finals.py), by the step that failed.
+    "finals_test_failed.auth": "The mini tourney refused that key. Copy it again and try again.",
+    "finals_test_failed.resolve": "No mini tourney can be reached at that address. Check it.",
+    "finals_test_failed.connect": "Nothing answers at that address. Check it, or try again later.",
+    "finals_test_failed.answer": "That address answers, but not as the mini tourney. Check it.",
+    "key_required": "A new address needs the key typed again.",
+    "rate_limited": "Too many tests in a short time. Try again in a few minutes.",
 }
 REFUSED = "The platform refused the change. Nothing was changed."
 OFF_TITLE = "The Discord bot is not at this event"

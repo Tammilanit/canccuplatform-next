@@ -2,7 +2,7 @@
 // (data-bot-api, data-bot-method) and the page to show after (data-bot-done). Its fields become
 // the JSON body: an empty text is left out (a credential that stays as stored), data-bot-int is a
 // number, data-bot-null an empty choice as null, data-bot-flag a switch as {flags: {name: on}},
-// data-bot-list a value in a list of that name. With data-bot-made, the answer's `created` names
+// data-bot-list a value in a list of that name, data-bot-bool a checkbox as true or false. With data-bot-made, the answer's `created` names
 // go to `done` as `made` (the catalogue's names; the page says what they mean).
 // The page then opens `done`, or itself with ?error=<code>; the server says either in words, so
 // no text from an answer reaches the page. A bind's answer is Discord's install page, opened.
@@ -20,6 +20,8 @@ function bodyOf(form) {
       body.flags = { ...body.flags, [el.dataset.botFlag]: el.checked };
     } else if (!el.name) {
       continue;
+    } else if ("botBool" in el.dataset) {
+      body[el.name] = el.checked;
     } else if ("botInt" in el.dataset) {
       body[el.name] = Number.parseInt(el.value, 10);
     } else if ("botList" in el.dataset) {
@@ -72,7 +74,9 @@ async function send(form, keepalive = false) {
     // The API's own error code wins, 5xx included; a 5xx without one is Caddy's, for a part
     // that is down, and to the organiser that is no answer.
     const code = answer?.error?.code || (res.status >= 500 ? "unreachable" : "refused");
-    open(withError(code));
+    // A failed test says its step (the Finals tab: a wrong key is not a wrong address).
+    const step = answer?.error?.test?.step;
+    open(withError(typeof step === "string" ? `${code}.${step}` : code));
     return;
   }
   // The bind's answer: Discord's install page, beside the API the module is set up with.
@@ -106,4 +110,13 @@ document.addEventListener("submit", (event) => {
 document.addEventListener("change", (event) => {
   if (!("botAutosubmit" in event.target.dataset)) return;
   event.target.closest(FORM)?.requestSubmit();
+});
+
+// A stepper's Less and More: the browser's own steps, inside the input's bounds.
+document.addEventListener("click", (event) => {
+  const step = event.target.closest("[data-lanstage-step]");
+  const input = step && document.getElementById(step.dataset.lanstageFor);
+  if (!input) return;
+  if (Number(step.dataset.lanstageStep) < 0) input.stepDown();
+  else input.stepUp();
 });

@@ -105,7 +105,7 @@ async def test_the_shared_bot_missing_leaves_only_an_own_application(env: Env) -
     assert 'name="application_id"' in r.text
 
 
-async def test_a_bound_event_shows_six_cards_and_four_tabs(env: Env) -> None:
+async def test_a_bound_event_shows_six_cards_and_five_tabs(env: Env) -> None:
     await bound(env)
     await ready(env)
     r = await page(env, "/")
@@ -115,9 +115,10 @@ async def test_a_bound_event_shows_six_cards_and_four_tabs(env: Env) -> None:
         assert f'<p class="lanstage-overline">{card}</p>' in r.text
     assert "The platform's bot · Ready" in words(r) and "Demo Community" in r.text
     tabs = r.text.split('class="lanstage-tabs"', 1)[1].split("</nav>", 1)[0]
-    assert [t in tabs for t in ("Overview", "Channels", "Commands", "Check")] == [True] * 4
+    names = ("Overview", "Channels", "Commands", "Check", "Finals")
+    assert [t in tabs for t in names] == [True] * 5
     assert "Roles" not in tabs  # rights from roles wait for #763
-    assert 'class="bot-tabmenu' in r.text and "1 of 4" in r.text
+    assert 'class="bot-tabmenu' in r.text and "1 of 5" in r.text
     assert "What happened" in r.text
 
 
@@ -360,9 +361,9 @@ async def test_a_hostname_no_event_claims_gets_its_page_files_and_no_event_look(
     # which answer 404 on such a hostname (contracts/theming.md, The current tokens, #1713).
     async with env.client("nowhere.example.test") as c:
         page = await c.get("/")
-        names = ("bot.css", "channels.css", "discord.js")
+        names = ("bot.css", "channels.css", "finals.css", "discord.js")
         files = [await c.get(f"/static/{name}") for name in names]
         unknown = await c.get("/static/nope.css")
     assert page.status_code == 404 and unknown.status_code == 404
     assert "/theming/current/" not in page.text and 'src="/bot/static/discord.js"' in page.text
-    assert [f.status_code for f in files] == [200, 200, 200]
+    assert [f.status_code for f in files] == [200] * 4

@@ -27,9 +27,11 @@ from starlette.routing import Route
 from .access import archived, client_ip, deps, tenant_of
 from .deps import Deps
 from .finals_app import FinalsError, origin
+from .finals_settings import HIGH, LOW, MINUTES, SHOW, screens
 from .finals_view import Nonsense, view
 from .guild import audit
 from .providers import MAX_SECRET, bearer, secret_aad
+from .stats import write_settings
 
 PROVIDER = "finals"
 TESTS_PER_WINDOW = 10
@@ -215,6 +217,24 @@ def _iso(value: Any) -> str | None:
     return None if value is None else value.isoformat().replace("+00:00", "Z")
 
 
+async def put_screens(request: Request) -> Response:
+    """Finals on the screens: the bot's settings, written through admin's settings API."""
+    ctx, session = await _session(request, write=True)
+    body = await _body(request)
+    values: dict[str, Any] = {}
+    show = body.get("show")
+    if not isinstance(show, bool):
+        raise KitError("show: true or false", status=400, code="invalid_request")
+    values[SHOW] = show
+    for key in MINUTES:
+        value = body.get(key.removeprefix("finals_"))
+        if isinstance(value, bool) or not isinstance(value, int) or not LOW <= value <= HIGH:
+            raise KitError(f"{key}: {LOW} to {HIGH} minutes", status=400, code="invalid_request")
+        values[key] = value
+    await write_settings(deps(request), values, session.user_id)
+    return JSONResponse(await screens(deps(request), ctx["tenant_id"]))
+
+
 async def get_connection(request: Request) -> Response:
     ctx, _ = await _session(request, write=False)
     return JSONResponse(await connection_view(deps(request), ctx["tenant_id"]))
@@ -224,4 +244,5 @@ ROUTES = [
     Route("/api/bot/finals/connection", get_connection, methods=["GET"]),
     Route("/api/bot/finals/connection", put_connection, methods=["PUT"]),
     Route("/api/bot/finals/connection", delete_connection, methods=["DELETE"]),
+    Route("/api/bot/finals/screens", put_screens, methods=["PUT"]),
 ]

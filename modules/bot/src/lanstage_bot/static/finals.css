@@ -1,0 +1,101 @@
+/* The Discord page's Finals tab (#1721; drawings conn-1280 and conn-390): the mini tourney on
+   the left, Finals on the screens on the right; one column on a phone. */
+.bot-finals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  max-width: 76rem;
+}
+@media (min-width: 60rem) {
+  .bot-finals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3.5rem;
+  }
+}
+.bot-finals h2 {
+  margin: 0 0 1rem;
+  font-size: var(--lanstage-text-lg);
+  font-weight: 500;
+}
+.bot-finals form {
+  display: grid;
+  gap: 1rem;
+}
+.bot-finals__state {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.bot-finals__state p {
+  margin: 0;
+}
+.bot-finals__state > .lanstage-i {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+}
+.bot-finals__state--ok > .lanstage-i {
+  color: var(--lanstage-ink-ok);
+}
+.bot-finals__state--down > .lanstage-i {
+  color: var(--lanstage-ink-down);
+}
+.bot-finals__head {
+  color: var(--lanstage-color-text);
+}
+/* The stored key: a field-like line that says so, with Replace opening the input. */
+.bot-finals__key > summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.25rem;
+  border: var(--lanstage-border-width) solid var(--lanstage-line-field);
+  border-radius: var(--lanstage-radius);
+  cursor: pointer;
+  list-style: none;
+}
+.bot-finals__key > summary::-webkit-details-marker {
+  display: none;
+}
+.bot-finals__key .lanstage-link {
+  color: var(--lanstage-ink-primary);
+  text-decoration: underline;
+}
+.bot-finals__key[open] > summary {
+  margin-bottom: 0.5rem;
+}
+.bot-finals__more > summary {
+  color: var(--lanstage-ink-muted);
+  cursor: pointer;
+}
+.bot-finals__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.bot-finals__rows {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-surface);
+}
+.bot-finals__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.75rem;
+}
+.bot-finals__row + .bot-finals__row {
+  border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
+}
+.bot-finals__row p {
+  margin: 0;
+}
+.bot-finals__row .lanstage-stepper .lanstage-input {
+  width: 3.5rem;
+  text-align: center;
+}

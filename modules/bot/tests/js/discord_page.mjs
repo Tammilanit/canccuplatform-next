@@ -125,4 +125,30 @@ await submit(form({ botUndo: "Statistics counted from now", botMethod: "POST" },
 assert.deepEqual([sent.length, offered.length, offered[0].text], [0, 1, "Statistics counted from now"]);
 await offered[0].send(true);
 assert.deepEqual([sent[0].init.method, sent[0].init.keepalive], ["POST", true]);
+
+// The Finals tab (#1721): a switch as true or false; a failed test says its step.
+delete globalThis.window;
+reset();
+answer = async () => ({ ok: true, status: 200, json: async () => ({}) });
+await submit(form({}, [field("show", "on", { botBool: "" }, false), field("round_minutes", "5", { botInt: "" })]));
+assert.deepEqual(JSON.parse(sent[0].init.body), { show: false, round_minutes: 5 });
+reset();
+answer = async () => ({
+  ok: false,
+  status: 422,
+  json: async () => ({ error: { code: "finals_test_failed", test: { step: "auth", code: "unauthorized" } } }),
+});
+await submit(form({}, []));
+assert.deepEqual(nav.assigned, ["http://a.example.test/bot/channels?error=finals_test_failed.auth#p-crew"]);
+
+// A stepper's Less and More step the input it names.
+const input = { steps: [], stepUp() { this.steps.push(1); }, stepDown() { this.steps.push(-1); } };
+page.getElementById = (id) => (id === "finals-round_minutes" ? input : null);
+for (const n of ["1", "-1"]) {
+  const click = new Event("click");
+  const button = { dataset: { lanstageStep: n, lanstageFor: "finals-round_minutes" } };
+  Object.defineProperty(click, "target", { value: { closest: () => button } });
+  page.dispatchEvent(click);
+}
+assert.deepEqual(input.steps, [1, -1]);
 console.log("ok");

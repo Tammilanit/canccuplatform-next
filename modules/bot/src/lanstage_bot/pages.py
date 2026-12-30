@@ -12,7 +12,18 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.routing import Route
 
-from . import commands, connection, page_channels, page_commands, page_setup, play_time, setup_check
+from . import (
+    commands,
+    connection,
+    finals_connection,
+    finals_settings,
+    page_channels,
+    page_commands,
+    page_finals,
+    page_setup,
+    play_time,
+    setup_check,
+)
 from . import server as live
 from .access import deps
 from .deps import Deps
@@ -188,10 +199,25 @@ async def commands_tab(request: Request) -> Response:
     return _framed(request, view, conn, "/commands", 0, False, body)
 
 
+async def finals_tab(request: Request) -> Response:
+    found = await _tab(request)
+    if isinstance(found, Response):
+        return found
+    view, conn, _ = found
+    d = deps(request)
+    tenant = view.ctx["tenant_id"]
+    finals = await finals_connection.connection_view(d, tenant)
+    settings = await finals_settings.screens(d, tenant)
+    items = None if d.agenda is None else await d.agenda.items(tenant)
+    body = page_finals.body(view, finals, settings, items)
+    return _framed(request, view, conn, "/finals", 0, False, body)
+
+
 ROUTES = [
     Route("/", start, methods=["GET"]),
     Route("/setup", setup, methods=["GET"]),
     Route("/channels", channels_tab, methods=["GET"]),
     Route("/check", check_tab, methods=["GET"]),
     Route("/commands", commands_tab, methods=["GET"]),
+    Route("/finals", finals_tab, methods=["GET"]),
 ]

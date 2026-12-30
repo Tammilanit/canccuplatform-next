@@ -32,6 +32,45 @@ settings:
     help: "Only on a dev host: the bot sends DMs to these Discord accounts and drops every other one. Empty: nobody. A release host ignores it."
     example: "100000000000000701, 100000000000000702"
     default: []
+  # The Discord page's Finals tab writes them (contracts/bot.md, Finals; #1721).
+  - key: finals_show
+    type: boolean
+    label: Show Finals on the screens
+    short: Show Finals
+    help: "Off hides Finals from every screen. The bot still reads the mini tourney."
+    default: true
+  - key: finals_signup_minutes
+    type: integer
+    min: 1
+    max: 60
+    label: Sign-up open stays up (minutes)
+    short: Sign-up open
+    help: "How long the card that says sign-up is open has the main spot."
+    default: 15
+  - key: finals_teams_minutes
+    type: integer
+    min: 1
+    max: 60
+    label: The teams stay up (minutes)
+    short: The teams
+    help: "How long the drawn teams have the main spot."
+    default: 10
+  - key: finals_round_minutes
+    type: integer
+    min: 1
+    max: 60
+    label: A new round has the main spot (minutes)
+    short: A new round
+    help: "How long the bracket has the main spot when a round begins."
+    default: 5
+  - key: finals_champions_minutes
+    type: integer
+    min: 1
+    max: 60
+    label: The champions are celebrated (minutes)
+    short: The champions
+    help: "How long the champions have the main spot. Champions older than this are no news when the mini tourney is first connected."
+    default: 10
 groups:
   - id: announcements
     label: Announcements in Discord
@@ -45,3 +84,7 @@ groups:
     label: Direct messages on a dev host
     description: Who a test on the real Discord server may send DMs to.
     keys: [dev_dm_allowlist]
+  - id: finals
+    label: Finals on the screens
+    description: Whether Finals shows on the screens, and how long each moment of the mini tourney has the main spot.
+    keys: [finals_show, finals_signup_minutes, finals_teams_minutes, finals_round_minutes, finals_champions_minutes]
