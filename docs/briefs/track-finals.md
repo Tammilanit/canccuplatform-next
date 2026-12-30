@@ -9,7 +9,98 @@ The research pack for the product owner's brainstorming session on the [Finals t
 **In this pack**
 - This file: the product owner's direction, goal, what was read, what the platform already has, how others solve it, the legacy in one paragraph, the directions weighed and the recommended one (integration), the platform's flows, what the platform adds around the app, what the stub and the built contracts need, proposed issues and exit criterion, roadmap notes.
 - [track-finals/questions.md](track-finals/questions.md): the question bank, 82 questions in six themes, each with options and a recommendation: 47 marked "Dropped (0030)", 31 kept or reworded, 2 new in the revision (D17, D18) and 2 new in the refresh (L13, D19). Of the 35 that stay, five are decided (P1, D15, L12, D18, and U17 since the pack), seven answered in part by main or the roadmap and 23 open. IDs (U2, D9, …) are used throughout.
-- [track-finals/](track-finals/): 18 SVG mockups, drawn with the demo event only. One is the record of the directions weighed (01); five show the platform's side and stay (03, 12, 13, 16, and 18, added after the first review, which draws the hub tile, the hand-off and the unreachable state); twelve are marked dropped: eleven show redesigned app pages, and 14 (the lifecycle) drew the dropped module as a second provider (see [Every mockup](#every-mockup)). Every text that sits in a box carries `data-box` (its box's left and right edge), and a headless Chromium check found no text outside its box.
+- [track-finals/](track-finals/): 18 SVG mockups, drawn with the demo event only, and the plan's seven PNG drawings ([The drawings](#the-drawings)). One is the record of the directions weighed (01); five show the platform's side and stay (03, 12, 13, 16, and 18, added after the first review, which draws the hub tile, the hand-off and the unreachable state); twelve are marked dropped: eleven show redesigned app pages, and 14 (the lifecycle) drew the dropped module as a second provider (see [Every mockup](#every-mockup)). Every text that sits in a box carries `data-box` (its box's left and right edge), and a headless Chromium check found no text outside its box.
+
+> **Plan (2026-12-30, #1720):** the product owner answered the bank on 2026-12-30. The [Plan](#plan) below is what step 9 builds; the research under it stays as written, for the record.
+
+## Plan
+The product owner answered the Finals questions on 2026-12-30: **P5 A, P3 A, L6 A, L15 A, L14 A with a note, L13 A with a note, U9 A, O4 A**; every other question that stays goes as the pack recommends. Each answer is on its question's *Status (2026-12-30)* line in [the question bank](track-finals/questions.md), with the question as it was asked; L14 and L15 are new. This plan turns the answers into what step 9 builds. The product owner accepts it by accepting this PR. It bounds the step's build: each issue's Room to design is measured against it ([0023](../decisions/0023-step-design-briefs.md)).
+
+[0030](../decisions/0030-finals-integrated-one-tourney-core.md) holds: **the mini tourney stays as it is**, its look, its features and where it runs. It has no licence: its code is read, never copied (no code, styles or pictures of it in this repo). Every season, team and player in this plan, its drawings and its fixtures is made up.
+
+### Direction
+Integration, as the pack recommends (P1). Around the unchanged app the platform adds:
+- **One connection per event, in the bot** (D19 A): the address, an optional public address for links, and the key the bot already seals (`PUT /api/bot/providers/finals/secret`), set on **a Finals tab on the Discord page** (O4 A), with a test before every save; the rights of the bot's settings (O5).
+- **The platform reads** (D17 B): the bot reads the app every 30 s while a season is open or running and every 5 min otherwise, and tells each piece of news once. **Nothing is needed from the app's author** (D9, P4): read on the app at `203104e`, with the bot's bearer, `GET /api/seasons` and `GET /api/seasons/:id` give the teams, the players, the matches, the rounds, the results and the champion.
+- **`/finals` exactly as in the old bot** (U17), the channel posts, and a `finals` topic in Notify for "sign-up is open" and the champions that people pick for themselves (U9 A).
+- **Four things on the screens** (L6 A): the sign-up card, the teams, the bracket and the champions, in the mini tourney's own look (L12, with the free DINish font), at the times of [When Finals is on the screens](#when-finals-is-on-the-screens). In the bracket, the round being played shows each team and its three players; earlier rounds only the team (L15 A).
+- **The champions on the whole screen** (L13 A): gold and red, confetti and fireworks, 10 minutes by default, and the period is a setting ("the period should be configurable", the product owner's note).
+- **Later, after Go public:** the link from the visitors' pages that opens the mini tourney signed in (D18 C: never as admin).
+
+### What the session changed
+Against the pack's recommendations and its refresh:
+- **The step starts now** (P5 A). The roadmap had step 9 wait for Go public's sign-in host (#52, the P5 refresh). Only the visitors' link waits for it; everything else is built now. See the roadmap note below.
+- **Tried on a test copy** (P3 A): a test copy of the mini tourney with made-up players, next to our test platform. The real one is connected when our new bot takes over from the old one (`modules/bot/README.md`, The switch), so no test sign-up lands among real players and its key is entered only then.
+- **Nothing from the app's author** (D9, P4): the pack recommended agreeing new reads and events with the author first (P4 A). The reads the app already has are enough, so the app does not change and the platform names its own events from what it reads.
+- **The connection's settings are a Finals tab on the Discord page** (O4 A), not a card in admin as on [sheet 16](track-finals/16-settings-and-rights.svg). The tab also holds the times on the screens.
+- **When the bracket is on the screens** (L14 A, new) and **whose names are in it** (L15 A, new): asked in the session, answered with the table below.
+- **The champions' time is a setting** (L13 A and its note): 1 to 60 minutes on the Finals tab, 10 by default.
+- **No QR on the sign-up card yet:** the card says to use `/finals` in Discord. The QR comes with the visitors' link (#1725) and opens that row, not the mini tourney.
+
+### The packages
+The step's issues are the children of epic #161, each a package of its own (P2, P7: each carries the label of the module it touches).
+
+| Order | Issue | What | Waits for | Risk |
+|---|---|---|---|---|
+| 1 | #1720 | This plan | — | low |
+| 2 | #1721 | The connection, the Finals tab, the news and the demo feed (`module:bot`) | the plan | high |
+| 3 | #1722 | `/finals` as in the old bot at `12f2b03`, the channel posts and the alerts (`module:bot`, Notify) | #1721 | high |
+| 3 | #1723 | Sign-up, the teams and the bracket on the screens, in the mini tourney's own look (`module:screen`, Moments) | #1721 | normal |
+| 4 | #1724 | The champions on the whole screen (`module:screen`, Moments) | #1723 | normal |
+| after Go public | #1725 | The link from the visitors' pages, signed in (`module:notify`) | **#52**, and #1722 | high |
+
+- **#1721 first:** it holds the connection and the reader, and gives the others the news, the one internal read for the screens and the fixed demo feed in `events/demo/` (O7). It rewrites `contracts/finals.md` to what is true; `bot.md`, `events.md` and `flags.yaml` change additively.
+- **#1722 and #1723 in parallel** after it: they share no files.
+- **#1724 after #1723:** it uses the look, the font and the Moments class that #1723 brings, on the same full-screen claim, hold, effects and drain bar as the tournament's champion.
+- **#1725 only after Go public** (#52): it needs its sign-in. It asks the bot for a fresh link for the person, so it also comes after #1722. The privacy line (D16) goes with it.
+
+**What waits for Go public:** only the link from the visitors' pages (#1725), with the sign-up card's QR. The rest needs nothing from #52.
+
+**The step's exit** (epic #161): a season runs end to end on the app, with one sign-up through the visitors' link and one through `/finals` on the new bot, its bracket on a venue screen and the champion in Moments. Until the switch it runs on the test copy (P3 A); the visitors' sign-up waits for #1725.
+
+### When Finals is on the screens
+How a season runs, from the app's code and README: it has four states, `register`, `active`, `finished`, `cancelled`. It starts when enough players have signed up (or an admin confirms). Nobody sets a match time: the next round is made when a round's results are in, and the players choose the days themselves. So one season can last an evening or many days, with hours or days when nothing happens.
+
+| What happens | On the screens |
+|---|---|
+| Sign-up opens | The sign-up card for 15 minutes in the main spot; after that a small box now and then while sign-up is open |
+| The teams are drawn | The teams for 10 minutes in the main spot |
+| A new round begins | The bracket for 5 minutes in the main spot |
+| Games are being played (a result, a report or a lobby code within the last hour) | The bracket takes a regular turn |
+| The final is being played | The bracket holds the main spot until the champion, or until an hour has passed without news |
+| THE FINALS is on in the run of show | The bracket holds the main spot for the whole item |
+| Nothing for an hour | Only a small box now and then |
+| Champions | The whole screen for 10 minutes |
+| Cancelled | Gone at once |
+
+The times are settings on the Finals tab. The event's own tournament keeps the main spot in its own time (L7); the champions are always shown, after the tournament's own full-screen moment.
+
+The issues settle the details inside this table: when a run-of-show item counts as THE FINALS, and that Finals turned off or not connected is gone at once like a cancelled season (#1723); what the champions wait for and what follows them (#1724).
+
+### The drawings
+New for the plan, with made-up data; the screens at 1920 × 1080. They win over the pack's older sheets: **[sheet 12](track-finals/12-venue-screen.svg) and [sheet 16](track-finals/16-settings-and-rights.svg) are replaced** ([Every mockup](#every-mockup)).
+
+| File | What it shows | Issue | Replaces |
+|---|---|---|---|
+| [open.png](track-finals/open.png) | The sign-up card in the main spot: the season, places taken and left, "In Discord, type `/finals` and tap Register" | #1723 | sheet 12, the open card |
+| [teams.png](track-finals/teams.png) | The teams in the main spot: each team and its three players, the first round's arena | #1723 | sheet 12, teams drawn |
+| [bracket.png](track-finals/bracket.png) | The bracket in the main spot: earlier rounds by team, gold for who advances; the live semi-final with each team's three players; the final to be decided | #1723 | sheet 12, the bracket |
+| [side.png](track-finals/side.png) | The bracket's live round and the final beside another box (the run of show) | #1723 | sheet 12, the bracket on the Pulse |
+| [champ.png](track-finals/champ.png) | The champions on the whole screen: the team and its three players, gold and red, confetti, the drain bar | #1724 | sheet 12, the champion |
+| [conn-1280.png](track-finals/conn-1280.png) | The Finals tab on the Discord page at 1280 px (drawn at 1.5×): the state, Address, Key (saved, never shown again, Replace), Test and save, Open the mini tourney; On the screens: Show Finals and the times | #1721 | sheet 16 |
+| [conn-390.png](track-finals/conn-390.png) | The same tab at 390 px (drawn at 2×) | #1721 | sheet 16 |
+
+The tab's "A new round, 5 min" row is newer than its drawings; it is the same kind of row (#1721). The small box has no drawing: its PR shows it (#1723).
+
+### Every answer
+By number; each line's reason and the question as asked are on its Status line in [the bank](track-finals/questions.md).
+- **Answered by the product owner on 2026-12-30:** [U9](track-finals/questions.md#u9-notifications) A · [L6](track-finals/questions.md#l6-what-the-venue-screen-shows) A · [L13](track-finals/questions.md#l13-the-fit-rule-and-the-celebration-rules-in-the-apps-look) A, the period configurable · [L14](track-finals/questions.md#l14-when-the-bracket-is-on-the-screens) A, with the table above · [L15](track-finals/questions.md#l15-whose-names-are-in-the-bracket) A · [O4](track-finals/questions.md#o4-settings-and-their-defaults) A, a Finals tab on the Discord page · [P3](track-finals/questions.md#p3-the-exit-criterion) A, a test copy · [P5](track-finals/questions.md#p5-order-against-the-bot-the-hub-and-the-apps-track) A, build now but the visitors' link.
+- **Decided before, kept:** P1 and D15 (0030), L12 (2026-11-20, the DINish font since), U17 (2026-11-28), D18 (2026-11-20; its open part C).
+- **Recommended, taken:** U2, U10, E13, L7, L9, D7, D8, D9 (nothing from the author), D10, D14, D16, D17 (B, the platform reads), D19 (A), E7, E8, E11, O1, O5, O7, O9, P2, P4 (nothing from the author), P6, P7.
+
+### Roadmap notes
+- **Roadmap note:** step 9's *Starts after* names step 10 and #52 (`docs/roadmap.md`, 9. Finals). With P5 A the step starts now and only #1725 waits for #52; the same item's *Builds on* still names the hub (step 11), which no package needs. For the lead, as a roadmap change.
+- **Roadmap note:** the exit criterion there says "the deployed app"; with P3 A the step runs on a test copy until the switch, and the deployed app is connected then.
 
 ## Product owner's direction (2026-11-20)
 Recorded as decision 0030 in #680, written in parallel. The product owner's words, in short: the mini tourney is made for one game, THE FINALS; the group uses it at our LAN events and between them; its look, its feel and most of its features stay; it becomes an optional add-on.
@@ -236,13 +327,20 @@ Only the platform's few settings apply: the connection (the address the platform
 | [09-team-builder.svg](track-finals/09-team-builder.svg) | Players, balanced teams, swap | dropped: the app keeps its own pages |
 | [10-results-and-corrections.svg](track-finals/10-results-and-corrections.svg) | A dispute, a correction, History | dropped: the app keeps its own pages |
 | [11-crew-phone.svg](track-finals/11-crew-phone.svg) | The crew phone | dropped: the app keeps its own pages |
-| [12-venue-screen.svg](track-finals/12-venue-screen.svg) | Open, teams drawn, the bracket on the Pulse, champion, in the app's own look | kept, redrawn |
-| [13-champions-and-rankings.svg](track-finals/13-champions-and-rankings.svg) | The champions list in the app's own look | kept, redrawn; rankings and My finals no longer drawn |
+| [12-venue-screen.svg](track-finals/12-venue-screen.svg) | Open, teams drawn, the bracket on the Pulse, champion, in the app's own look | replaced (the plan, 2026-12-30) by open, teams, bracket, side and champ below |
+| [13-champions-and-rankings.svg](track-finals/13-champions-and-rankings.svg) | The champions list in the app's own look | kept, redrawn; rankings and My finals no longer drawn; the plan builds no list (L9: old champions stay on the mini tourney's page) |
 | [14-lifecycle.svg](track-finals/14-lifecycle.svg) | States, surfaces, events, the two providers | dropped: it drew the module as a second provider; the integration's states and events are in D9, and the platform's side in 12, 16 and 18 |
 | [15-edge-states.svg](track-finals/15-edge-states.svg) | Six edge states | dropped: the app keeps its own pages |
-| [16-settings-and-rights.svg](track-finals/16-settings-and-rights.svg) | Finals settings: the screens, the card windows, the connection card, at desktop and phone width | kept, redrawn; the app's own settings and the crew role dropped (the tile follows the connection, see 18) |
+| [16-settings-and-rights.svg](track-finals/16-settings-and-rights.svg) | Finals settings: the screens, the card windows, the connection card, at desktop and phone width | replaced (the plan, 2026-12-30) by conn-1280 and conn-390 below: a Finals tab on the Discord page (O4 A) |
 | [18-hub-tile-and-handoff.svg](track-finals/18-hub-tile-and-handoff.svg) | The hub's Finals tile, the hand-off to the app signed in, the "can't be reached" state (E7) | kept, new in this revision; panel 1 redrawn in the refresh (#1310) to the front door's list of links |
 | [17-grids.svg](track-finals/17-grids.svg) | The seasons grid at three widths | dropped: no organiser pages on the platform |
+| [open.png](track-finals/open.png) | The plan: the sign-up card in the main spot, with `/finals` | new in the plan (#1723) |
+| [teams.png](track-finals/teams.png) | The plan: the teams in the main spot, each with its three players | new in the plan (#1723) |
+| [bracket.png](track-finals/bracket.png) | The plan: the bracket in the main spot, the live round with the players (L15) | new in the plan (#1723) |
+| [side.png](track-finals/side.png) | The plan: the bracket's live round beside another box | new in the plan (#1723) |
+| [champ.png](track-finals/champ.png) | The plan: the champions on the whole screen | new in the plan (#1724) |
+| [conn-1280.png](track-finals/conn-1280.png) | The plan: the Finals tab on the Discord page at 1280 px | new in the plan (#1721) |
+| [conn-390.png](track-finals/conn-390.png) | The plan: the Finals tab at 390 px | new in the plan (#1721) |
 
 The sheets were drawn by a throwaway script kept out of the repo, as in earlier packs, and are the record, as in earlier packs; sheets 03, 12, 13, 16 and 18 are redrawn in this revision, and the app's own pages and the lifecycle are not drawn again. Rendered in headless Chromium (the Playwright image's fonts), no text with `data-box` runs outside its box on the redrawn sheets (03, 12, 13, 16, 18); the dropped sheets were not rechecked. Screens carry no question numbers, event or path names, ids or typed numbers, and no note to the reader; notes sit in captions and note boxes outside the screens (the [mockup rules](README.md#outline-of-a-research-pack)). 
 
@@ -366,3 +464,5 @@ A season runs end to end on the app (the demo event points at a test instance of
 
 ## The question bank
 All of them are in the [question bank](track-finals/questions.md): 82 in six themes, each with options and a recommendation; 47 are marked "Dropped (0030)", 31 are kept or reworded, 2 are new in the revision (D17, D18) and 2 new in the refresh (L13, D19). Of the 35 that stay, five are decided (P1, D15, L12, D18, and U17 since the pack), seven are answered in part by main or the roadmap (D7, D10, O4, O5, O9, P4, P5) and 23 are open. **Decide first:** D19 (where the connection lives), D17 (how the platform gets the app's news), D9 (what the app must expose), L13 (the fit and celebration rules in the app's look), P2 (the issue set).
+
+*Plan (2026-12-30, #1720):* every question that stays now has a Status line, and two are new (L14, L15): 84 questions, 37 that stay, eight answered by the product owner, five decided before, 24 recommended and taken ([Every answer](#every-answer)).
