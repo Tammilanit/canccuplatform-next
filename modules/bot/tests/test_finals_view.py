@@ -130,6 +130,7 @@ def test_an_unknown_format_is_plain_rounds() -> None:
         {"season": {"id": 1}},
         {**stage("done"), "teams": "x"},
         {**stage("done"), "season": {**stage("done")["season"], "state": "paused"}},
+        {**stage("done"), "rounds": {"x": {}}},
     ],
 )
 def test_nonsense_is_refused(raw: object) -> None:

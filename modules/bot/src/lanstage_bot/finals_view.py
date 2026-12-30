@@ -57,7 +57,9 @@ def view(raw: Any) -> dict[str, Any]:
     champions and the places."""
     try:
         return _view(raw)
-    except (KeyError, TypeError, AttributeError) as exc:
+    except Nonsense:
+        raise
+    except (KeyError, TypeError, AttributeError, ValueError) as exc:  # a round "x": ValueError
         raise Nonsense("shape") from exc
 
 

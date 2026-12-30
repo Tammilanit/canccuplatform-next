@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 from conftest import Env
+from finals_build import stage
 from finals_fake import ADDRESS, KEY, FakeApp
 
 from lanstage_bot.providers import bearer
@@ -61,6 +62,10 @@ async def test_connect_saves_after_the_test_and_never_shows_the_key(env: Env, ap
         ({"key": "wrong"}, {"step": "auth", "code": "unauthorized"}),
         ({"down": True}, {"step": "connect", "code": "unreachable"}),
         ({"nonsense": True}, {"step": "answer", "code": "nonsense"}),
+        (
+            {"answer": {**stage("signup"), "rounds": {"x": {}}}},
+            {"step": "answer", "code": "nonsense"},
+        ),
         ({"addresses": {"finals.example.org": []}}, {"step": "resolve", "code": "unreachable"}),
         (
             {"addresses": {"finals.example.org": ["1.1.1.1", "10.0.0.5"]}},
