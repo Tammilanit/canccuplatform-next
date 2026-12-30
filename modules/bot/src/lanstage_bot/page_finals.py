@@ -148,7 +148,8 @@ def _stepper(key: str, value: int) -> str:
 
     control = (
         f'<input class="lanstage-input" id="{fid}" type="number" name="{key}" data-bot-int'
-        f' min="{LOW}" max="{HIGH}" step="1" value="{value}" required><span> min</span>'
+        f' min="{LOW}" max="{HIGH}" step="1" value="{value}" required>'
+        '<span class="bot-finals__unit">min</span>'
     )
     return (
         f'<span class="lanstage-stepper">{step(-1, "Less", "&minus;")}{control}'

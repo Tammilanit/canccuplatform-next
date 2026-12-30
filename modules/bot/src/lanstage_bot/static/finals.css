@@ -95,7 +95,40 @@
 .bot-finals__row p {
   margin: 0;
 }
+/* The stepper as drawn: one box with Less, the minutes and More. */
+.bot-finals__row .lanstage-stepper {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  border: var(--lanstage-border-width) solid var(--lanstage-line-field);
+  border-radius: var(--lanstage-radius);
+}
+.bot-finals__row .lanstage-stepper__button {
+  width: 2.75rem;
+  min-height: 2.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--lanstage-ink-primary);
+}
 .bot-finals__row .lanstage-stepper .lanstage-input {
-  width: 3.5rem;
-  text-align: center;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: right;
+  appearance: textfield;
+}
+.bot-finals__row .lanstage-stepper .lanstage-input::-webkit-inner-spin-button,
+.bot-finals__row .lanstage-stepper .lanstage-input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+.bot-finals__unit {
+  padding-inline: 0.375rem 0.25rem;
+}
+@media (max-width: 30rem) {
+  .bot-finals__row {
+    padding: 1rem 1.25rem;
+  }
 }

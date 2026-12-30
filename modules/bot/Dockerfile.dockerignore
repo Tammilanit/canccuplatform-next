@@ -2,6 +2,7 @@
 **
 !packages/kit-py
 !modules/bot
+!events/demo/finals-feed.json
 **/.venv
 **/__pycache__
 **/.mypy_cache
