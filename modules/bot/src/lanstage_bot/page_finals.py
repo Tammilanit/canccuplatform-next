@@ -10,8 +10,8 @@ from datetime import datetime
 from typing import Any
 
 from lanstage_kit import ui
-from lanstage_kit.ui import esc, tooltip
 from lanstage_kit.settings_rights import may_write_settings
+from lanstage_kit.ui import esc, tooltip
 
 from .finals_settings import HIGH, LOW
 from .page_web import BASE, View, button, form, time_words
