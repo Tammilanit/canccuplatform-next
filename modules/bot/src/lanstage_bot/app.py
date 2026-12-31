@@ -22,6 +22,8 @@ from . import (
     credentials,
     dev_cleanup,
     dev_dms,
+    finals_connection,
+    finals_internal,
     guild,
     page_web,
     pages,
@@ -57,6 +59,7 @@ def create_app(
             *reconnect.ROUTES,
             *admin_status.ROUTES,
             *readiness.ROUTES,
+            *finals_internal.ROUTES,
             *dev,
         ]
     )
@@ -72,6 +75,7 @@ def create_app(
         *guild.ROUTES,
         *clone.ROUTES,
         *providers.ROUTES,
+        *finals_connection.ROUTES,
         *templates.ROUTES,
         *purposes.ROUTES,
         *platform_guild.ROUTES,

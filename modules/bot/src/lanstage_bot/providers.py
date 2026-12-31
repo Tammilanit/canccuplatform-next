@@ -5,7 +5,9 @@ track's setting; the secret is held like the bot's other secrets: sealed with th
 and bound to the event and the provider, write-only, never in a reply, a log or an event.
 
 `PUT /api/bot/providers/{provider}/secret` sets it and `DELETE` clears it, the event-admin role
-itself (contracts/bot.md, Provider secrets); both are audited, never with the value."""
+itself (contracts/bot.md, Provider secrets); both are audited, never with the value. The Finals
+key is set only with its connection (finals_connection.py), which tests it first and needs the
+bot's settings right: here it is refused."""
 
 from __future__ import annotations
 
@@ -28,6 +30,7 @@ log = logging.getLogger("lanstage_bot.providers")
 
 _PROVIDER = re.compile(r"[a-z][a-z0-9_]{0,31}")
 MAX_SECRET = 512
+FINALS = "finals"
 
 
 def secret_aad(tenant: str, provider: str) -> str:
@@ -44,6 +47,10 @@ def _provider(request: Request) -> str:
 async def put_secret(request: Request) -> Response:
     ctx, session = await event_admin(request)
     provider = _provider(request)
+    if provider == FINALS:
+        raise KitError(
+            "the Finals key is set with its connection", status=409, code="set_with_connection"
+        )
     try:
         body = await request.json()
     except ValueError as exc:
@@ -94,6 +101,11 @@ async def bearer(d: Deps, tenant: str, provider: str) -> str | None:
         sealed = await conn.fetchval(
             "SELECT secret FROM bot_provider_secrets WHERE provider = $1", provider
         )
+    return opened(d, tenant, provider, sealed)
+
+
+def opened(d: Deps, tenant: str, provider: str, sealed: str | None) -> str | None:
+    """A sealed provider secret opened, for a caller that read it in its own statement."""
     if sealed is None:
         return None
     try:

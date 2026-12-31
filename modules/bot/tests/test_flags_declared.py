@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from lanstage_bot import commands, enabled
+from lanstage_bot import commands, enabled, finals_reader
 from lanstage_bot.match_voice import FLAG as MATCH_VOICE
 from lanstage_bot.purposes import CATALOGUE
 from lanstage_bot.router import MATCH_VOICE_FLAG
@@ -26,6 +26,7 @@ def declared() -> dict[str, dict[str, bool]]:
 def test_every_flag_the_bot_names_is_declared() -> None:
     named = {p.flag for p in CATALOGUE} | {f.flag for f in FEATURES}
     named |= {c.flag for c in commands.COMMANDS} | {MATCH_VOICE, MATCH_VOICE_FLAG, enabled.FLAG}
+    named.add(finals_reader.FLAG)
     assert sorted(f for f in named if f is not None and f not in declared()) == []
 
 

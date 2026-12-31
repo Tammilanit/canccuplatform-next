@@ -642,6 +642,9 @@ services:
       LANSTAGE_IP_MODE: ${LANSTAGE_IP_MODE:-demo}
       # Where Discord sends a bind back without a sign-in host: admin's public origin (bot README).
       LANSTAGE_PUBLIC_URL: ${LANSTAGE_PUBLIC_URL:-}
+      # The demo's Finals feed in place of a mini tourney, honoured only while the version is dev;
+      # CI names the one the image carries (modules/bot/ci/stack-env.sh). Empty: none.
+      LANSTAGE_BOT_FINALS_FEED: ${LANSTAGE_BOT_FINALS_FEED:-}
       # Only stack containers reach this one; the edge Caddy (#51) narrows it to Caddy alone.
       LANSTAGE_TRUSTED_PROXIES: "*"
     depends_on:

@@ -52,6 +52,22 @@ class AgendaNow:
             return None
         return body if isinstance(body, dict) else None
 
+    async def items(self, tenant: str) -> list[dict[str, Any]] | None:
+        """Every item of the run of show (`GET /internal/agenda/items`), or None when the agenda
+        does not answer now."""
+        try:
+            response = await self._http.get(
+                f"{self._url}/internal/agenda/items",
+                params={"tenant_id": tenant},
+                headers=self._identity.headers("agenda"),
+            )
+            body = response.json() if response.status_code == 200 else None
+        except httpx.HTTPError, ValueError:
+            log.warning("reading the run of show of %s failed", tenant, exc_info=True)
+            return None
+        items = body.get("items") if isinstance(body, dict) else None
+        return [i for i in items if isinstance(i, dict)] if isinstance(items, list) else None
+
 
 def _now_line(item: dict[str, Any], tz: str, say: Words) -> str:
     facts = [str(item.get("title") or "")]

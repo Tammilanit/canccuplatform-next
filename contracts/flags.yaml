@@ -15,6 +15,8 @@ flags:
   bot.messages: {default: true}
   # contracts/bot.md, Feature flags: the bot at this event at all (#745)
   bot.enabled: {default: true}
+  # contracts/finals.md, The connection: Finals at this event, read by the bot's reader (#1721)
+  finals.enabled: {default: true}
   # contracts/moments.md, Feature flags
   moments.enabled: {default: true}
   # contracts/notify.md, Feature flags

@@ -34,7 +34,18 @@ from lanstage_kit import (
     valkey_check,
 )
 
-from . import alert_posts, commands, food, footage_pickup, lifecycle, posts, run_of_show, store
+from . import (
+    alert_posts,
+    commands,
+    finals_feed,
+    finals_reader,
+    food,
+    footage_pickup,
+    lifecycle,
+    posts,
+    run_of_show,
+    store,
+)
 from .access import SeriesReader, TenantsAudit, UsersReader
 from .acting import ActingClient, module_url
 from .alert_admin import AlertAdmin
@@ -150,6 +161,7 @@ async def serve() -> None:
         dev=config.version == "dev",
         footage=TournamentFootage(module_url("tournament"), identity, outside),
     )
+    d.finals = finals_feed.client(d.now, resolver, hosts, config.version)
     directory = Directory(d)
 
     # Alerts in Discord (#1303): admin's claims and the platform guild's paths.
@@ -308,6 +320,7 @@ async def serve() -> None:
     running = asyncio.create_task(pool.run())
     sending = asyncio.create_task(d.outbox.run())  # what a write's own flush left
     registering = asyncio.create_task(commands.register_all(d))
+    reading_finals = asyncio.create_task(finals_reader.run(d))
 
     async def ping() -> None:
         async with db.platform() as conn:
@@ -351,6 +364,7 @@ async def serve() -> None:
         running.cancel()
         sending.cancel()
         registering.cancel()
+        reading_finals.cancel()
         await events.close()
         await keys.close()
 

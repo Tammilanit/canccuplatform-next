@@ -43,6 +43,18 @@ const addToDmAllowlist = async (page) => {
   ]);
 };
 
+// Each pass starts the Finals tab unconnected, as the pass before found it (the API's DELETE).
+const disconnectFinals = async (page) => {
+  await page.evaluate(() => fetch("/api/bot/finals/connection", { method: "DELETE" }));
+  await page.reload();
+};
+// Connects the demo's feed through the tab's own form: the test runs, then the first read.
+const connectFinals = async (page) => {
+  await page.fill('input[name="address"]', "https://finals.demo.test");
+  await page.fill('input[name="key"]', "demo-finals-key");
+  await Promise.all([page.waitForURL(/done=finals_saved/), page.click('button:has-text("Test and save")')]);
+};
+
 /** The shots, in the front pass's form; `DESK` and the rest are the pass's own. */
 export const discordShots = ({ DESK, PHONE, ARCHIVED, EVENT_ADMIN }) => [
   [
@@ -157,6 +169,22 @@ export const discordShots = ({ DESK, PHONE, ARCHIVED, EVENT_ADMIN }) => [
     PHONE,
     { text: "Six cards and what happened", act: openTabMenu },
   ],
+  // The Finals tab (#1721; drawings conn-1280 and conn-390): not connected, connected through the
+  // demo's feed (events/demo/finals-feed.json), and not answering (a dev stack's ?state=down).
+  ...[DESK, PHONE].map((viewport) => [
+    `discord-finals-unconnected${viewport === PHONE ? "-phone" : ""}`,
+    "/bot/finals",
+    viewport,
+    { text: "Finals is the mini tourney", act: disconnectFinals },
+  ]),
+  ["discord-finals", "/bot/finals", DESK, { text: "Connected · checked", act: connectFinals }],
+  ["discord-finals-phone", "/bot/finals", PHONE, { text: "Winter Cup" }],
+  ...[DESK, PHONE].map((viewport) => [
+    `discord-finals-down${viewport === PHONE ? "-phone" : ""}`,
+    "/bot/finals?state=down",
+    viewport,
+    { text: "Not answering since" },
+  ]),
   // Last: unbinding leaves the demo event as the passes after this one found it.
   [
     "discord-unbound",

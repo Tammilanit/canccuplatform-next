@@ -8,27 +8,36 @@ from conftest import Env
 
 from lanstage_bot.providers import bearer, secret_aad
 
-PATH = "/api/bot/providers/finals/secret"
+PATH = "/api/bot/providers/example/secret"
 
 
 async def test_the_event_admin_sets_a_secret_that_is_kept_sealed(env: Env) -> None:
     async with env.client() as c:
-        r = await c.put(PATH, json={"secret": "finals-bearer"}, headers=env.admin())
+        r = await c.put(PATH, json={"secret": "bearer-1"}, headers=env.admin())
     assert (r.status_code, r.content) == (204, b"")
     [row] = await env.fetch("ev-a", "SELECT provider, secret FROM bot_provider_secrets")
-    assert row["provider"] == "finals" and "finals-bearer" not in row["secret"]
-    assert (
-        env.deps.secrets.open_text(row["secret"], secret_aad("ev-a", "finals")) == "finals-bearer"
-    )
-    assert await bearer(env.deps, "ev-a", "finals") == "finals-bearer"
-    assert await bearer(env.deps, "ev-b", "finals") is None
+    assert row["provider"] == "example" and "bearer-1" not in row["secret"]
+    assert env.deps.secrets.open_text(row["secret"], secret_aad("ev-a", "example")) == "bearer-1"
+    assert await bearer(env.deps, "ev-a", "example") == "bearer-1"
+    assert await bearer(env.deps, "ev-b", "example") is None
     [entry] = env.audit.entries
     assert entry["action"] == "bot.provider_secret.set"
-    assert "finals-bearer" not in repr(entry)
+    assert "bearer-1" not in repr(entry)
+
+
+async def test_the_finals_key_is_set_only_with_its_connection(env: Env) -> None:
+    """The Finals connection tests the key before it keeps it (contracts/bot.md, Finals)."""
+    async with env.client() as c:
+        r = await c.put(
+            "/api/bot/providers/finals/secret", json={"secret": "untested"}, headers=env.admin()
+        )
+    assert (r.status_code, r.json()["error"]["code"]) == (409, "set_with_connection")
+    assert await env.fetch("ev-a", "SELECT 1 FROM bot_provider_secrets") == []
+    assert env.audit.entries == []
 
 
 async def test_a_secret_copied_to_another_event_does_not_open(env: Env) -> None:
-    sealed = env.deps.secrets.seal("finals-bearer", secret_aad("ev-a", "finals"))
+    sealed = env.deps.secrets.seal("bearer-1", secret_aad("ev-a", "finals"))
     await env.sql(
         "ev-b",
         "INSERT INTO bot_provider_secrets (provider, secret, updated_at)"
@@ -40,7 +49,7 @@ async def test_a_secret_copied_to_another_event_does_not_open(env: Env) -> None:
 
 async def test_clearing_removes_it_and_audits_once(env: Env) -> None:
     async with env.client() as c:
-        await c.put(PATH, json={"secret": "finals-bearer"}, headers=env.admin())
+        await c.put(PATH, json={"secret": "bearer-1"}, headers=env.admin())
         r = await c.delete(PATH, headers=env.admin())
         again = await c.delete(PATH, headers=env.admin())
     assert (r.status_code, again.status_code) == (204, 204)

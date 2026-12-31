@@ -44,9 +44,10 @@ async def first(d: Deps, event: Event) -> AsyncIterator[bool]:
 
 
 async def tenant_deleted(d: Deps, tenant: str, *, discord: bool = True) -> None:
-    """The event's connection, binding, routes, secrets, counts, alert posts and live state go,
-    and nothing is emitted: the event's streams go with it. Its own client closes on the pool's
-    next tick, its route gone; the shared bot leaves the guild (`discord`: in this container)."""
+    """The event's connection, binding, routes, secrets, counts, alert posts, Finals connection
+    with what its reader saw and told, and live state go, and nothing is emitted: the event's
+    streams go with it. Its own client closes on the pool's next tick, its route gone; the shared
+    bot leaves the guild (`discord`: in this container)."""
     async with d.db.tenant(tenant) as conn:
         bound = await conn.fetchrow("SELECT guild_id, application_id FROM bot_bindings")
         token = None
@@ -65,9 +66,17 @@ async def tenant_deleted(d: Deps, tenant: str, *, discord: bool = True) -> None:
             "bot_counts_hour",
             "bot_activity_hour",
             "bot_alert_posts",
+            "bot_finals_connections",
+            "bot_finals_state",
+            "bot_finals_told",
         ):
             await conn.execute(f"DELETE FROM {table}")
-        for table in ("bot_guild_routes", "bot_application_routes", "bot_outbox_tenants"):
+        for table in (
+            "bot_guild_routes",
+            "bot_application_routes",
+            "bot_outbox_tenants",
+            "bot_finals_routes",
+        ):
             await conn.execute(f"DELETE FROM {table} WHERE tenant_id = $1", tenant)
     checked = [] if bound is None else [check_key(tenant, bound["guild_id"])]
     await d.keys.delete(*live_keys(tenant), ended_key(tenant), places_key(tenant), *checked)
