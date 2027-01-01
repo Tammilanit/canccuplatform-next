@@ -11,6 +11,7 @@ import { LIVING_TEMPLATES, PAGES } from "./templates-living.js";
 import { POP_TEMPLATES, PRINT } from "./templates-pops.js";
 import { SHOW_TEMPLATES } from "./templates-show.js";
 import { FINALS_TEMPLATES } from "./templates-finals.js";
+import { FINALS_CARD_TEMPLATES } from "./templates-finals-card.js";
 import { TOURNEY_TEMPLATES } from "./templates-tourney.js";
 import { THEME_BAND, el, f, img, not, sec, t, title, trend, w } from "./tree-build.js";
 import type { ScreenKey } from "./words.js";
@@ -347,6 +348,7 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
   ...TOURNEY_TEMPLATES,
   ...SHOW_TEMPLATES,
   ...FINALS_TEMPLATES,
+  ...FINALS_CARD_TEMPLATES,
 };
 
 interface ThemeTemplate {

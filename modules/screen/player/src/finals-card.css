@@ -1,0 +1,361 @@
+/*
+ * Finals' news cards (#1723; the drawings card-*.jpg of the approved plan) in the mini tourney's
+ * own look, the small box's (finals.css: its ground, colours and DINish): white rows with the
+ * team in black and its players in dark red, gold for who is through, a gold tab for the news.
+ * Sizes are the type scale's numbers times the card's step (`--lanstage-fcard-k`), which
+ * finals-card-fit.ts lowers a whole step at a time before it pages the matches, never below 1:
+ * the meta step, 33 px at 1080p, is the floor of every word.
+ */
+@layer lanstage-base {
+  .lanstage-region > .lanstage-widget--finals_card {
+    --lanstage-finals-gold: #f7b733;
+    --lanstage-finals-pink: #ff8fa6;
+    --lanstage-finals-night: #1c0307;
+    --lanstage-finals-out: rgb(255 255 255 / 62%);
+    --lanstage-finals-wine: #6b0f1f;
+    --lanstage-fcard-k: 1.3;
+    --lanstage-fcard-meta: calc(3.4 * var(--lanstage-u) * var(--lanstage-fcard-k));
+    --lanstage-fcard-row: calc(4.4 * var(--lanstage-u) * var(--lanstage-fcard-k));
+    --lanstage-fcard-head: calc(5.5 * var(--lanstage-u) * var(--lanstage-fcard-k));
+    --lanstage-fcard-big: calc(8 * var(--lanstage-u) * var(--lanstage-fcard-k));
+    --lanstage-fcard-gap: calc(1.2 * var(--lanstage-u) * var(--lanstage-fcard-k));
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .lanstage-widget--finals_card[data-fcard-step="1"] {
+    --lanstage-fcard-k: 1.15;
+  }
+
+  .lanstage-widget--finals_card:is([data-fcard-step="2"], [data-fcard-step="3"]) {
+    --lanstage-fcard-k: 1;
+  }
+
+  /* The last step: the big words at the heading's size, the gaps tighter. */
+  .lanstage-widget--finals_card[data-fcard-step="3"] {
+    --lanstage-fcard-big: calc(5.5 * var(--lanstage-u));
+    --lanstage-fcard-gap: calc(0.8 * var(--lanstage-u));
+  }
+
+  /* A page of one match (9 and 12 teams): its teams two by two across the card's width. */
+  .lanstage-widget--finals_card[data-fcard-per="1"]
+    .lanstage-widget__finals-card--drawn
+    .lanstage-widget__finals-card-rows {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .lanstage-widget__finals-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lanstage-fcard-gap);
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    color: #fff;
+    font-family: "lanstage-dinish", var(--lanstage-font-heading, sans-serif);
+    font-size: var(--lanstage-fcard-meta) !important;
+    font-style: italic;
+    font-weight: 700;
+    line-height: 1.1;
+    /* Left, as drawn: the hero's claims are centred by default (hero.css). */
+    text-align: left;
+    text-transform: uppercase;
+    overflow-wrap: normal;
+
+    & p,
+    & ol {
+      margin: 0;
+      padding: 0;
+    }
+
+    & ol {
+      list-style: none;
+    }
+  }
+
+  /* Nothing shrinks below its words: what has no room overflows, and the fit sees it. */
+  .lanstage-widget__finals-card > * {
+    flex: none;
+  }
+
+  .lanstage-widget__finals-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--lanstage-fcard-gap);
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  /* Two classes: the paragraphs' reset would take the tab's padding. */
+  .lanstage-widget__finals-card .lanstage-widget__finals-card-chip {
+    padding: 0.08em 0.45em;
+    border-radius: 0.25em;
+    background: var(--lanstage-finals-gold);
+    color: var(--lanstage-finals-night);
+  }
+
+  .lanstage-widget__finals-card-title {
+    font-size: var(--lanstage-fcard-big) !important;
+    font-weight: 800;
+  }
+
+  .lanstage-widget__finals-card-label,
+  .lanstage-widget__finals-card-where {
+    font-size: var(--lanstage-fcard-head) !important;
+    font-weight: 800;
+  }
+
+  .lanstage-widget__finals-card-sub,
+  .lanstage-widget__finals-card-note,
+  .lanstage-widget__finals-card-still {
+    color: var(--lanstage-finals-gold);
+  }
+
+  .lanstage-widget__finals-card-sub {
+    font-size: var(--lanstage-fcard-row) !important;
+  }
+
+  /* Sign-up: the places as a gold part of a white bar, how to join beside it. */
+  .lanstage-widget__finals-card-join {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: calc(2 * var(--lanstage-fcard-gap));
+    margin-top: auto;
+    margin-bottom: auto;
+  }
+
+  /* Two solid parts, so each number reads on its own ground: the signed up in gold, as wide as
+     their share of the places (in tenths), the places in white. */
+  .lanstage-widget__finals-card-bar {
+    --lanstage-fcard-fill: 0%;
+    display: flex;
+    color: var(--lanstage-finals-night);
+    font-size: var(--lanstage-fcard-head) !important;
+    font-weight: 800;
+  }
+
+  .lanstage-widget__finals-card-signed,
+  .lanstage-widget__finals-card-cap {
+    padding: 0.15em 0.4em;
+  }
+
+  /* Rounded at the bar's two ends, and room for the italic's lean: nothing is clipped. */
+  .lanstage-widget__finals-card-signed {
+    flex: 0 1 var(--lanstage-fcard-fill);
+    min-width: max-content;
+    border-radius: 0.2em 0 0 0.2em;
+    background: var(--lanstage-finals-gold);
+  }
+
+  .lanstage-widget__finals-card-cap {
+    flex: 1 0 max-content;
+    padding-right: 0.55em;
+    border-radius: 0 0.2em 0.2em 0;
+    background: #fff;
+    text-align: right;
+  }
+
+  .lanstage-widget__finals-card-bar--1 {
+    --lanstage-fcard-fill: 10%;
+  }
+  .lanstage-widget__finals-card-bar--2 {
+    --lanstage-fcard-fill: 20%;
+  }
+  .lanstage-widget__finals-card-bar--3 {
+    --lanstage-fcard-fill: 30%;
+  }
+  .lanstage-widget__finals-card-bar--4 {
+    --lanstage-fcard-fill: 40%;
+  }
+  .lanstage-widget__finals-card-bar--5 {
+    --lanstage-fcard-fill: 50%;
+  }
+  .lanstage-widget__finals-card-bar--6 {
+    --lanstage-fcard-fill: 60%;
+  }
+  .lanstage-widget__finals-card-bar--7 {
+    --lanstage-fcard-fill: 70%;
+  }
+  .lanstage-widget__finals-card-bar--8 {
+    --lanstage-fcard-fill: 80%;
+  }
+  .lanstage-widget__finals-card-bar--9 {
+    --lanstage-fcard-fill: 90%;
+  }
+  .lanstage-widget__finals-card-bar--10 {
+    --lanstage-fcard-fill: 100%;
+  }
+
+  .lanstage-widget__finals-card-left {
+    margin-top: 0.3em !important;
+    font-size: var(--lanstage-fcard-row) !important;
+  }
+
+  .lanstage-widget__finals-card-how {
+    text-align: center;
+
+    & .lanstage-widget__finals-card-sub {
+      font-size: var(--lanstage-fcard-meta) !important;
+    }
+
+    & p:first-child {
+      color: #fff;
+    }
+  }
+
+  .lanstage-widget__finals-card .lanstage-widget__finals-card-command {
+    margin: 0.2em 0 !important;
+    padding: 0.1em 0.3em;
+    border: 0.06em solid var(--lanstage-finals-gold);
+    border-radius: 0.2em;
+    background: var(--lanstage-finals-night);
+    font-size: var(--lanstage-fcard-big) !important;
+    text-transform: none;
+  }
+
+  /* Matches side by side, each a column of white rows (a page each where they do not fit). */
+  .lanstage-widget__finals-card-matches {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: calc(1.5 * var(--lanstage-fcard-gap));
+  }
+
+  .lanstage-widget__finals-card-match {
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.5 * var(--lanstage-fcard-gap));
+    min-width: 0;
+
+    &[data-page-away] {
+      display: none;
+    }
+  }
+
+  .lanstage-widget__finals-card-rows,
+  .lanstage-widget__finals-card-big {
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.5 * var(--lanstage-fcard-gap));
+  }
+
+  .lanstage-widget__finals-card-row,
+  .lanstage-widget__finals-card-big-row,
+  .lanstage-widget__finals-card-result {
+    display: flex;
+    flex-direction: column;
+    padding: 0.2em 0.45em;
+    border: 0.06em solid var(--lanstage-finals-gold);
+    border-radius: 0.2em;
+    background: #fff;
+    color: var(--lanstage-finals-night);
+  }
+
+  .lanstage-widget__finals-card-name {
+    font-size: var(--lanstage-fcard-row);
+    font-weight: 800;
+  }
+
+  .lanstage-widget__finals-card-players {
+    color: var(--lanstage-finals-wine);
+  }
+
+  /* The winner in gold, where they go under it (card-result). */
+  .lanstage-widget__finals-card-winner {
+    padding: 0.4em 0.6em;
+    border-radius: 0.2em;
+    background: var(--lanstage-finals-gold);
+    color: var(--lanstage-finals-night);
+
+    & .lanstage-widget__finals-card-players {
+      font-size: var(--lanstage-fcard-row) !important;
+    }
+  }
+
+  .lanstage-widget__finals-card-wins {
+    font-size: var(--lanstage-fcard-big) !important;
+    font-weight: 800;
+  }
+
+  /* The round done: its results (gold through, white plays again, grey out) beside the next. */
+  .lanstage-widget__finals-card-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: calc(2 * var(--lanstage-fcard-gap));
+  }
+
+  .lanstage-widget__finals-card-col {
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.5 * var(--lanstage-fcard-gap));
+    min-width: 0;
+
+    & .lanstage-widget__finals-card-matches {
+      grid-auto-flow: row;
+    }
+  }
+
+  .lanstage-widget__finals-card-results {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lanstage-fcard-gap);
+  }
+
+  .lanstage-widget__finals-card-result {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .lanstage-widget__finals-card-result--through {
+    background: var(--lanstage-finals-gold);
+  }
+
+  .lanstage-widget__finals-card-result--out {
+    border-color: transparent;
+    background: var(--lanstage-finals-out);
+  }
+
+  .lanstage-widget__finals-card .lanstage-widget__finals-card-mark {
+    padding: 0 0.3em;
+    background: var(--lanstage-finals-night);
+    color: #fff;
+  }
+
+  /* The finalists and a series: a big row per team, the wins in a black square. */
+  .lanstage-widget__finals-card-big-row {
+    flex-direction: row;
+    align-items: stretch;
+    padding: 0;
+
+    & .lanstage-widget__finals-card-team {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0.3em 0.6em;
+    }
+
+    & .lanstage-widget__finals-card-name {
+      font-size: var(--lanstage-fcard-big);
+    }
+
+    & .lanstage-widget__finals-card-players {
+      font-size: var(--lanstage-fcard-row);
+    }
+  }
+
+  .lanstage-widget__finals-card-score {
+    display: flex;
+    align-items: center;
+    padding: 0 0.8em;
+    background: #000;
+    color: var(--lanstage-finals-gold);
+    font-size: var(--lanstage-fcard-big);
+    font-weight: 800;
+  }
+}

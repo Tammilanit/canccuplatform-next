@@ -255,6 +255,7 @@ export async function composeZone(
     },
     tourney: removedIn(struckOfZone(tourney, all, zoneKey), lang),
     finals: finalsModel(finals, at.getTime()),
+    finalsRead: finals,
     holds,
     times: display.times,
     ...(preview.sample === true ? { sample: true } : {}),

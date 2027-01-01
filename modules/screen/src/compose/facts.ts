@@ -7,7 +7,7 @@ import type { FoodOrder } from "./food.js";
 import type { LiveSurge } from "./hot-game.js";
 import type { PlaylistView } from "./playing.js";
 import type { TourneyFeed } from "./tourney.js";
-import type { FinalsModel } from "./finals.js";
+import type { FinalsModel, FinalsRead } from "./finals.js";
 import type { Language } from "@lanstage/kit/i18n";
 import type { AgendaItem, AgendaNow, CheckinCode, VenueInfo } from "./widgets.js";
 
@@ -63,6 +63,8 @@ export interface ZoneFacts extends FeatureFacts {
   tourney?: TourneyFeed | null;
   /** The mini tourney's state (finals.ts, #1730); null or absent: Finals shows nothing. */
   finals?: FinalsModel | null;
+  /** The bot's Finals read itself, for Moments' Finals cards (finals-card.ts, #1723). */
+  finalsRead?: FinalsRead | null;
   /** The event's big moments' holds and the takeover arc (arc.ts); absent: the defaults. */
   holds?: Holds;
   /** Each bot feed whose numbers are late or gone (fresh.ts, #1493); none while live or unheard. */

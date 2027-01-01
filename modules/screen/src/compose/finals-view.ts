@@ -10,7 +10,7 @@ import type { Say, ScreenKey } from "./words.js";
 /** More road than this and only the present step keeps its words (the 9 and 12 team formats). */
 const NAMED_STEPS = 5;
 
-const teamName = (t: ModelTeam, say: Say): string =>
+export const teamName = (t: ModelTeam, say: Say): string =>
   t.bare ? say("finals.team", { n: t.name }) : t.name;
 
 /**
@@ -18,7 +18,7 @@ const teamName = (t: ModelTeam, say: Say): string =>
  * as the app gives it. By the whole name, not the kind: a last round named "Cashout" stays so.
  */
 const PLAIN_NAMES = new Map<string, ScreenKey>([["Semifinal", "finals.name.semi"], ["Final", "finals.name.final"], ["Final (Best of 3)", "finals.name.final_bo3"]]); // prettier-ignore
-function roundName(name: string, say: Say): string {
+export function roundName(name: string, say: Say): string {
   const n = /^Round (\d+)$/.exec(name)?.[1];
   if (n !== undefined) return say("finals.name.round", { n: Number(n) });
   const plain = PLAIN_NAMES.get(name);
