@@ -4,7 +4,7 @@
  * messages, and a `ping` every 15 seconds that also checks the device again and counts it as seen.
  */
 import { takeCommands } from "../assignments.js";
-import { isPortrait } from "../compose/state.js";
+import { isPortrait } from "../compose/portrait.js";
 import type { DeviceRow } from "../db.js";
 import { checkDevice } from "../device-access.js";
 import { recordSeen } from "../health.js";

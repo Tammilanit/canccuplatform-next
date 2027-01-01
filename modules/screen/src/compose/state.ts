@@ -12,7 +12,7 @@ import { tickerLook, type TickerLook, type TickerSpeed } from "../ticker/look.js
 import type { Smoothness } from "../zone-input.js";
 import type { Bus, Logger, TenantContext } from "@lanstage/kit";
 import type { Db } from "../db.js";
-import { healthOf, type Settings } from "../health.js";
+import type { Settings } from "../health.js";
 import type { Kv } from "../kv.js";
 import { markNews } from "./news.js";
 import { withoutNames } from "./bot-live.js";
@@ -406,12 +406,6 @@ export async function composeZone(
     phase: motion.phase,
     scene: read.told.scene,
   };
-}
-
-export async function isPortrait(kv: Kv, deviceId: string, nowMs: number): Promise<boolean> {
-  const view = (await healthOf(kv, [deviceId], nowMs)).get(deviceId);
-  const viewport = view?.viewport as { width: number; height: number } | undefined;
-  return viewport !== undefined && viewport.height > viewport.width;
 }
 
 export const themeView = (t: ThemeNow): Record<string, unknown> => ({
