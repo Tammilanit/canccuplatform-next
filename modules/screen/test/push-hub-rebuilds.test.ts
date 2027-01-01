@@ -5,6 +5,7 @@
  */
 import type { Event } from "@lanstage/kit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { finalsRead } from "../src/compose/finals-read.js";
 import { MemoryKv } from "../src/kv.js";
 import { COALESCE_MS, PushHub } from "../src/push/hub.js";
 import type { HubDeps } from "../src/push/hub.js";
@@ -17,8 +18,8 @@ const TENANT = "alpha";
 
 // The stream's host names its zone, so a build (which asks for the host's context first) says
 // which zone it was for.
-const stream = (zoneKey: string) =>
-  ({ tenant: TENANT, zoneKey, mirror: false, req: { host: zoneKey } }) as unknown as DeviceStream;
+const stream = (zoneKey: string, tenant = TENANT) =>
+  ({ tenant, zoneKey, mirror: false, req: { host: zoneKey } }) as unknown as DeviceStream;
 
 const event = (source: string, type: string, data: Record<string, unknown>): Event =>
   ({ id: "e1", source, type, tenant: TENANT, data, version: 1 }) as unknown as Event;
@@ -135,5 +136,36 @@ describe("the hub's rebuilds", () => {
       event("bot", "bot.messages.counted", { counted_at: at, interval_seconds: 3600, messages: 3 }),
     );
     expect(await built()).toEqual(["lobby"]);
+  });
+
+  it("rebuilds every zone of the event at once on Finals' news, from a fresh read (#1730)", async () => {
+    const answers = [3, 4];
+    const read = finalsRead(() => {
+      const signed_up = answers.shift();
+      return Promise.resolve({
+        finals: { season: { name: "Cup", state: "register", capacity: 24, signed_up }, teams: [], rounds: [] }, // prettier-ignore
+      });
+    });
+    const signedUp: number[] = [];
+    hub = new PushHub({
+      kv: new MemoryKv(() => Date.now()),
+      fanout: new MemoryFanout(),
+      zones: { read: () => Promise.resolve(null) },
+      now: () => Date.now(),
+      tenantChanged: () => undefined,
+      contextOf: async (host: string) => {
+        builds.push(host);
+        signedUp.push((await read(TENANT))?.season.signed_up ?? -1);
+        return null;
+      },
+    } as unknown as HubDeps);
+    for (const zone of ["stage", "foyer"]) hub.add(stream(zone));
+    hub.add(stream("elsewhere", "beta"));
+    // The kept answer, read a second before the news: a build without it would be 30 s fresh.
+    expect((await read(TENANT))?.season.signed_up).toBe(3);
+    await vi.advanceTimersByTimeAsync(1000);
+    hub.handleEvent(event("bot", "bot.finals.match_decided", { season: "Cup" }));
+    expect(await built()).toEqual(["foyer", "stage"]);
+    expect(signedUp).toEqual([4, 4]);
   });
 });
