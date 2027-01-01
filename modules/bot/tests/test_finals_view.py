@@ -163,3 +163,19 @@ def test_champions_are_fresh_only_within_their_time() -> None:
     v = view(stage("done"))  # finished 10:18:05
     assert fresh_champions(v, datetime(2026, 12, 29, 10, 27, tzinfo=UTC), 10)
     assert not fresh_champions(v, datetime(2026, 12, 29, 10, 29, tzinfo=UTC), 10)
+
+
+def test_left_out_is_a_count_once_the_season_has_started_and_disputes_stay_out() -> None:
+    signing_up = stage("signup")  # the app names two left out during sign-up
+    assert view(signing_up)["left_out"] is None
+    started = stage("start")
+    started["individuals"] = {"count": 0, "leftOut": ["Lumikko", "Varis"]}
+    started["matches"][0] |= {"reportedBy": [1, 2], "disputed": True}
+    v = view(started)
+    assert v["left_out"] == 2
+    text = json.dumps(v)
+    assert "Lumikko" not in text and "disputed" not in text and "reported" not in text
+    assert finals_view.disputes(started) == ["1"]
+    decided = stage("live3")
+    decided["matches"][0] |= {"reportedBy": [1, 2], "disputed": True}  # done: no dispute
+    assert finals_view.disputes(decided) == []

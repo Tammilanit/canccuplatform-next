@@ -85,6 +85,7 @@ DONE = {
     "finals_saved": "Tested and saved. The bot reads the mini tourney from now on.",
     "finals_screens": "Saved. The screens follow at their next turn.",
     "finals_command": "Saved. The server's /finals follows in a moment.",
+    "finals_discord": "Saved. The Finals posts follow from the next news.",
 }
 ERRORS = {
     "token_invalid": "Discord refused that token. Copy it again from the Developer Portal.",

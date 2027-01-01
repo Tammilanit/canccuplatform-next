@@ -63,9 +63,9 @@ async def test_channels_is_one_list_per_section(env: Env) -> None:
     assert "Not on at this event" in off
     assert (
         "Photos (pictures for the screen) · Tournaments (match posts) · Match voice (a category)"
-        in off
+        " · Finals (the mini tourney's news)" in off
     )
-    assert 'href="/bot/commands">turn on the photo wall or Tournaments</a>' in off
+    assert 'href="/bot/commands">turn on the photo wall, Tournaments or Finals</a>' in off
     roles = text.split(">Roles</h2>", 1)[1]
     assert '<option value="">Pick a role…</option>' in row(roles, "crew_role")
     assert ">Create @Crew<" in row(roles, "crew_role") and "Attendees" in roles

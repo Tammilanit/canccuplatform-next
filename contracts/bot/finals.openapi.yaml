@@ -145,32 +145,31 @@
         $ref: "../bot.openapi.yaml#/components/responses/Forbidden"
       "409":
         $ref: "../bot.openapi.yaml#/components/responses/Conflict"
-/api/bot/finals/command:
+/api/bot/finals/discord:
   put:
     tags: [finals]
-    operationId: putFinalsCommand
-    summary: Whether this bot answers /finals
+    operationId: putFinalsDiscord
+    summary: The /finals switch
     description: |
-      The rights of the bot's settings, under the event's admin-access rule; 409 `event_archived`, 409
-      `not_connected` without a connection. Off by default and with every new connection: one bot at a time
-      answers `/finals` in a server. A change is audited (`bot.finals.command.set`) and writes the server's
-      commands again at once.
+      Additive (#1729). The rights of the bot's settings; 409 `event_archived`. Sets the bot's setting `finals_command`
+      (bot.md, Settings) through admin's settings API: this bot answers `/finals` and posts the mini tourney's news
+      (bot.md, Finals posts). Off by default; one bot at a time in a server.
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            type: object
-            required: ["on"]
-            properties:
-              "on": {type: boolean}
+            $ref: "#/~1api~1bot~1finals~1discord/put/responses/200/content/application~1json/schema"
     responses:
       "200":
-        description: The connection as `GET /api/bot/finals/connection` answers it.
+        description: The switch as set.
         content:
           application/json:
             schema:
-              $ref: "#/~1api~1bot~1finals~1connection/put/responses/200/content/application~1json/schema"
+              type: object
+              required: [command]
+              properties:
+                command: {type: boolean}
       "400":
         $ref: "../bot.openapi.yaml#/components/responses/BadRequest"
       "401":
@@ -256,6 +255,12 @@
                                       round: {type: integer}
                                       slot: {type: [integer, "null"], description: "`null`: drawn at random from a pool."}
                     live_round: {type: [integer, "null"]}
+                    left_out:
+                      type: [integer, "null"]
+                      minimum: 0
+                      description: |
+                        Additive (#1729): how many who signed up did not fit in the drawn teams, once the season has
+                        started; `null` during sign-up. A count, never a name.
                     champions:
                       type: [object, "null"]
                       properties:

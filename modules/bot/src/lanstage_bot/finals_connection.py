@@ -30,9 +30,9 @@ from starlette.routing import Route
 from .access import archived, client_ip, deps, tenant_of
 from .deps import Deps
 from .finals_app import FinalsError, origin
-from .finals_settings import HIGH, LOW, MINUTES, SHOW, screens
+from .finals_settings import COMMAND, HIGH, LOW, MINUTES, SHOW, screens
 from .finals_view import Nonsense, view
-from .guild import audit, in_background
+from .guild import audit, check_key, in_background
 from .providers import FINALS, MAX_SECRET, bearer, secret_aad
 from .stats import write_settings
 
@@ -167,6 +167,7 @@ async def put_connection(request: Request) -> Response:
         if moved:  # another app: its first read tells nothing old
             await conn.execute("DELETE FROM bot_finals_state")
             await conn.execute("DELETE FROM bot_finals_told")
+            await conn.execute("DELETE FROM bot_finals_posts")
         elif rekeyed:  # the marks were digested with the old key: they compare with nothing
             await conn.execute("UPDATE bot_finals_state SET marks = 'null'::jsonb")
         await conn.execute(
@@ -204,6 +205,7 @@ async def delete_connection(request: Request) -> Response:
         await conn.execute("DELETE FROM bot_provider_secrets WHERE provider = $1", PROVIDER)
         await conn.execute("DELETE FROM bot_finals_state")
         await conn.execute("DELETE FROM bot_finals_told")
+        await conn.execute("DELETE FROM bot_finals_posts")
         await conn.execute("DELETE FROM bot_finals_routes WHERE tenant_id = $1", tenant)
     if gone is not None:
         await audit(d, tenant, session.user_id, "bot.finals.connection.cleared", {}, "finals")
@@ -289,6 +291,22 @@ async def put_screens(request: Request) -> Response:
     return JSONResponse(await screens(deps(request), ctx["tenant_id"]))
 
 
+async def put_discord(request: Request) -> Response:
+    """The Finals tab's `/finals` switch: one bot at a time in a server (contracts/bot.md). It
+    decides whether the `finals` channel is needed, so the kept setup check goes."""
+    ctx, session = await _session(request, write=True)
+    command = (await _body(request)).get("command")
+    if not isinstance(command, bool):
+        raise KitError("command: true or false", status=400, code="invalid_request")
+    d = deps(request)
+    await write_settings(d, {COMMAND: command}, session.user_id)
+    async with d.db.tenant(ctx["tenant_id"]) as conn:
+        guild = await conn.fetchval("SELECT guild_id FROM bot_bindings")
+    if guild is not None:
+        await d.keys.delete(check_key(ctx["tenant_id"], guild))
+    return JSONResponse({"command": command})
+
+
 async def get_connection(request: Request) -> Response:
     ctx, _ = await _session(request, write=False)
     return JSONResponse(await connection_view(deps(request), ctx["tenant_id"]))
@@ -300,4 +318,5 @@ ROUTES = [
     Route("/api/bot/finals/connection", delete_connection, methods=["DELETE"]),
     Route("/api/bot/finals/screens", put_screens, methods=["PUT"]),
     Route("/api/bot/finals/command", put_command, methods=["PUT"]),
+    Route("/api/bot/finals/discord", put_discord, methods=["PUT"]),
 ]

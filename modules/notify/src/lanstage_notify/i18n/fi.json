@@ -139,6 +139,8 @@
   "news.topic.food_text": "Kun uusi tilaus aukeaa",
   "news.topic.tournament": "Turnaus",
   "news.topic.tournament_text": "Kun ilmoittautuminen aukeaa",
+  "news.topic.finals": "Finals",
+  "news.topic.finals_text": "Kun Finals-ilmoittautuminen aukeaa, ja mestarit",
   "alerts.now": "Saat tiedon, kun suunnitelmat muuttuvat",
   "alerts.now_text": "Viivästykset ja tiimin viestit tähän puhelimeen",
   "alerts.news": "Ilmoitukset tälle laitteelle",

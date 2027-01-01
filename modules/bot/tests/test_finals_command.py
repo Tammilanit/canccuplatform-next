@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import pytest
 from crew import PLAYER, World, buttons, submit
+from finals_command_world import LABEL, NONE, app, assert_link, calls, finals, press, said, world
 from finals_fake import ADDRESS, FakeApp
-from finals_world import LABEL, NONE, app, assert_link, calls, finals, press, said, world
 
 __all__ = ["app", "world"]
 

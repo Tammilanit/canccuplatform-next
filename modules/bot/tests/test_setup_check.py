@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 from conftest import SHARED_ID, Env
+from fakes import FakeSettings
 from lanstage_kit.testing.discord import Intents
 from test_purposes import EVERYDAY, MANAGER, create, put, server
 
@@ -44,6 +45,7 @@ async def test_a_server_set_up_by_create_missing_checks_clean(env: Env) -> None:
         "crew": "ok",
         "alerts": "ok",
         "tournaments": "not_on",
+        "finals": "not_on",
         "presence": "ok",
         "roles": "ok",
     }
@@ -262,7 +264,7 @@ async def test_the_check_is_503_when_the_bots_member_or_application_cannot_be_re
         assert await env.keys.get(f"bot:check:ev-a:{guild.id}") is None
 
 
-@pytest.mark.parametrize("change", ["unbind", "purpose", "create_missing"])
+@pytest.mark.parametrize("change", ["unbind", "purpose", "create_missing", "finals_switch"])
 async def test_a_change_to_the_setup_drops_the_kept_check(env: Env, change: str) -> None:
     """A rebind of the same server, a new pick or what create-missing made never shows the
     check of the setup before it."""
@@ -275,12 +277,38 @@ async def test_a_change_to_the_setup_drops_the_kept_check(env: Env, change: str)
         async with env.client() as c:
             r = await c.delete("/api/bot/guild", headers=env.admin())
         assert r.status_code == 204
+    elif change == "finals_switch":
+        env.deps.settings = FakeSettings()
+        lead = env.rights.sign_in("u_lead", "bot.settings.write")
+        async with env.client() as c:
+            r = await c.put("/api/bot/finals/discord", json={"command": True}, headers=lead)
+        assert r.status_code == 200
     elif change == "purpose":
         news = env.discord.add_channel(guild.id, "news")
         assert (await put(env, "announcements", news)).status_code == 200
     else:
         assert (await create(env)).status_code == 200
     assert await env.keys.get(kept) is None
+
+
+async def test_finals_needs_its_channel_only_while_the_finals_switch_is_on(env: Env) -> None:
+    """`finals.enabled` is on by default at every event, but the channel carries only the posts
+    the `/finals` switch turns on: an event without it checks clean and gets no #finals."""
+    await server(env)
+    env.contexts["ev-a"]["flags"] = {**ON, "finals.enabled": True}
+    env.deps.settings = FakeSettings()
+    made = await create(env)
+    assert "finals" not in made.json()["created"]
+    finals = {p["purpose"]: p["state"] for p in made.json()["purposes"]}["finals"]
+    assert finals == "not_on"
+    body = await run(env)
+    assert (body["gaps"], feature(body, "finals")["state"]) == (0, "not_on")
+    env.deps.settings.values["finals_command"] = True
+    [row] = feature(await run(env), "finals")["rows"]
+    assert (row["need"], row["ok"]) == ("purpose", False)
+    assert row["fix"].startswith("Finals has no channel: pick one on Channels")
+    assert (await create(env)).json()["created"] == ["finals"]
+    assert feature(await run(env), "finals")["state"] == "ok"
 
 
 async def test_the_intent_rows_name_the_channel_the_feature_is_bound_to(env: Env) -> None:

@@ -34,7 +34,7 @@ from .page_dms import section as dev_dms
 from .page_overview import Overview, cards, edge, history, unbind_form
 from .page_stats import statistics
 from .page_web import View, answer_notice, render, steps_bar, to_start, view_of
-from .purposes import stored, views
+from .purposes import setup_ctx, stored, views
 
 SETUP_ABOUT = "Connect your event's Discord server. About five minutes."
 ARCHIVED_ABOUT = "No server is connected, and an archived event takes none."
@@ -171,7 +171,9 @@ async def channels_tab(request: Request) -> Response:
     server, trouble = await _server(request, view)
     body = trouble
     if server is not None:
-        purposes = views(view.ctx, server, await stored(deps(request), view.ctx["tenant_id"]))
+        d = deps(request)
+        ctx = await setup_ctx(d, view.ctx)
+        purposes = views(ctx, server, await stored(d, ctx["tenant_id"]))
         body = page_channels.channels(view, purposes, server, setup_mode, request.query_params)
     return _framed(request, view, conn, "/channels", 3, setup_mode, body)
 
@@ -228,8 +230,9 @@ async def finals_tab(request: Request) -> Response:
     if request.query_params.get("state") == "down" and finals["connected"] and shot_states(d):
         finals["failing_since"] = (d.now() - timedelta(minutes=4)).isoformat()
     settings = await finals_settings.screens(d, tenant)
+    command = await finals_settings.command(d, tenant)
     items = None if d.agenda is None else await d.agenda.items(tenant)
-    body = page_finals.body(view, finals, settings, items)
+    body = page_finals.body(view, finals, settings, items, command)
     return _framed(request, view, conn, "/finals", 0, False, body)
 
 

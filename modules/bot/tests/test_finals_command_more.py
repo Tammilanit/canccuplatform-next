@@ -11,8 +11,8 @@ import pytest
 from conftest import SHARED_ID, Env
 from crew import PLAYER, World, buttons
 from finals_build import stage
+from finals_command_world import FLAG, LABEL, LEAD, app, finals, press, said, world
 from finals_fake import ADDRESS, KEY, FakeApp
-from finals_world import FLAG, LABEL, LEAD, app, finals, press, said, world
 from test_guild import bound
 
 from lanstage_bot import commands, finals_command

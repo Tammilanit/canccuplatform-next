@@ -1,90 +1,115 @@
-"""The world `/finals`' tests share (#1722): a fake mini tourney behind the bot's real client,
-connected through the Finals tab's API with `/finals` switched on, and the real command run
-against the fake Discord as a person sees it."""
+"""A mini tourney played step by step for the posts, the crew's messages and the corrected
+result: seasons after any number of games (`played`), an undo as the app makes it, and a bound
+guild with the `finals` and `alerts` channels and the `/finals` switch."""
 
 from __future__ import annotations
 
+import copy
+from dataclasses import dataclass
 from typing import Any
 
-import pytest
-from conftest import Env
-from crew import World, buttons, click, make_world, slash
-from finals_fake import ADDRESS, KEY, LINK, FakeApp
+from conftest import NOW, Env
+from fakes import FakeSettings
+from finals_build import built
+from finals_fake import ADDRESS, KEY, FakeApp
+from test_guild import bound
 
-__all__ = ["app", "world"]  # the fixtures, for the tests that import them
+from lanstage_bot import finals_posts, finals_reader
 
-FLAG = "finals.enabled"
-LABEL = "Open The Finals Tourney"
-SEASON = {
-    "id": "1",
-    "name": "Winter Cup",
-    "state": "register",
-    "mode": "individual",
-    "format": "nine",
-    "registered": 5,
-    "capacity": 27,
-    "champion": None,
-}
-LEAD = ("u_lead", "bot.settings.write")
-NONE: dict[str, list[str]] = {"parse": []}
+PATH = "/api/bot/finals/connection"
 
 
-@pytest.fixture
-async def app(env: Env) -> FakeApp:
-    fake = FakeApp(status=dict(SEASON))
+def played(fmt: str, games: int, **season: Any) -> dict[str, Any]:
+    """`fmt`'s season after its first `games` results, as the app answers it: the open round's
+    matches pending, no later round made yet; all of them: finished with its champion."""
+    raw = built(fmt)
+    every = raw["matches"]
+    if games < len(every):
+        open_round = every[games]["round"]
+        pending = [
+            {**m, "result": None, "status": "pending"}
+            for m in every[games:]
+            if m["round"] == open_round
+        ]
+        raw["matches"] = every[:games] + pending
+        raw["season"] |= {"state": "active", "finished_at": None}
+        raw["champion"] = None
+    raw["season"] |= season
+    return raw
+
+
+def signup(count: int, capacity_teams: int = 8, **season: Any) -> dict[str, Any]:
+    """An individual season in sign-up with `count` players signed up."""
+    raw = built("eight")
+    raw["season"] |= {"state": "register", "mode": "individual", "started_at": None}
+    raw["season"] |= {"finished_at": None} | season
+    raw["teams"], raw["matches"], raw["champion"] = [], [], None
+    raw["capacity"] = capacity_teams
+    raw["individuals"] = {"count": count, "leftOut": []}
+    return raw
+
+
+def match(raw: dict[str, Any], match_id: int) -> dict[str, Any]:
+    found: dict[str, Any] = next(m for m in raw["matches"] if m["id"] == match_id)
+    return found
+
+
+def changed(raw: dict[str, Any], match_id: int, **fields: Any) -> dict[str, Any]:
+    out = copy.deepcopy(raw)
+    match(out, match_id).update(fields)
+    return out
+
+
+@dataclass
+class World:
+    env: Env
+    app: FakeApp
+    finals: str
+    alerts: str
+    settings: FakeSettings
+
+    async def step(self, answer: dict[str, Any] | None = None) -> None:
+        """One read of the app, and the posts that are due sent, as the reader's tick does."""
+        if answer is not None:
+            self.app.answer = answer
+        await finals_reader.read(self.env.deps, "ev-a")
+        await finals_posts.send(self.env.deps, "ev-a")
+
+    def posts(self) -> list[dict[str, Any]]:
+        return self.env.discord.messages.get(self.finals, [])
+
+    def crew(self) -> list[dict[str, Any]]:
+        return self.env.discord.messages.get(self.alerts, [])
+
+    def told(self) -> list[str]:
+        return [e["type"].removeprefix("bot.finals.") for e in self.env.events("ev-a")]
+
+    def data(self, kind: str) -> list[dict[str, Any]]:
+        return [e["data"] for e in self.env.events("ev-a") if e["type"] == f"bot.finals.{kind}"]
+
+
+async def world(env: Env, *, command: bool = True) -> World:
+    """Connected to a fake app with no season yet, read once, the guild bound with both
+    channels, and the `/finals` switch as given."""
+    guild = await bound(env)
+    finals = env.discord.add_channel(guild.id, "finals")
+    alerts = env.discord.add_channel(guild.id, "crew-alerts")
+    for purpose, channel in (("finals", finals), ("alerts", alerts)):
+        await env.sql(
+            "ev-a",
+            "INSERT INTO bot_purposes (purpose, target_id, updated_at) VALUES ($1, $2, $3)",
+            purpose,
+            channel,
+            NOW,
+        )
+    settings = FakeSettings({"finals_command": command})
+    env.deps.settings = settings
+    fake = FakeApp(answer=None)
     env.deps.finals = fake.client()
     async with env.client() as c:
-        headers = env.rights.sign_in(*LEAD)
-        r = await c.put(
-            "/api/bot/finals/connection", json={"address": ADDRESS, "key": KEY}, headers=headers
-        )
-        assert r.status_code == 200, r.text
-        r = await c.put("/api/bot/finals/command", json={"on": True}, headers=headers)
-        assert r.status_code == 200, r.text
-    fake.seen.clear()
-    return fake
-
-
-@pytest.fixture
-def world(env: Env, app: FakeApp) -> World:
-    return make_world(env, {FLAG: True})
-
-
-def member(data: dict[str, Any], **changes: Any) -> dict[str, Any]:
-    """The interaction as another member: `nick`, `username`, `global_name`, `roles`."""
-    m = data["member"]
-    user = {**m["user"], **{k: v for k, v in changes.items() if k in ("username", "global_name")}}
-    rest = {k: v for k, v in changes.items() if k in ("nick", "roles")}
-    return {**data, "member": {**m, **rest, "user": user}}
-
-
-def calls(app: FakeApp, method: str) -> list[str]:
-    return [r.url.path for r in app.seen if r.method == method]
-
-
-def said(world: World) -> dict[str, Any]:
-    """A new private message the step answered with at once (Discord's type 4)."""
-    answer = world.answers[-1]
-    assert answer["type"] == 4 and answer["data"]["flags"] == 64
-    data: dict[str, Any] = answer["data"]
-    return data
-
-
-def assert_link(world: World) -> None:
-    shown = world.shown
-    link = shown["components"][-1]["components"][-1]
-    assert (link["label"], link["style"], link["url"]) == (LABEL, 5, LINK)
-    assert LINK not in world.text and "http" not in world.text
-    assert shown["allowed_mentions"] == NONE and shown["flags"] == 64
-
-
-async def finals(world: World, **who: Any) -> list[str]:
-    data = slash("finals")
-    await world.run(member(data, **who) if who else data)
-    assert world.answers[0] == {"type": 5, "data": {"flags": 64}}
-    return list(buttons(world.shown)) if world.shown.get("components") else []
-
-
-async def press(world: World, label: str, **who: Any) -> None:
-    data = click(buttons(world.shown)[label]["custom_id"])
-    await world.run(member(data, **who) if who else data)
+        lead = env.rights.sign_in("u_lead", "bot.settings.write")
+        r = await c.put(PATH, json={"address": ADDRESS, "key": KEY}, headers=lead)
+    assert r.status_code == 200, r.text
+    found = World(env, fake, finals, alerts, settings)
+    await found.step()  # connected before the season: nothing to tell
+    return found
