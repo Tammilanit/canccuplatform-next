@@ -82,9 +82,9 @@ async def test_status_line_finished_champion(world: World, app: FakeApp) -> None
 
 async def test_register_uses_sanitised_nick(world: World, app: FakeApp) -> None:
     await finals(world)
-    await press(world, "Register", nick="[TL] Glyzer the very long nickname")
-    assert app.entries[PLAYER]["name"] == "TL Glyzer the very"
-    assert said(world)["content"] == "✅ Signed up as **TL Glyzer the very**."
+    await press(world, "Register", nick="[TL] Zephyr the very long nickname")
+    assert app.entries[PLAYER]["name"] == "TL Zephyr the very"
+    assert said(world)["content"] == "✅ Signed up as **TL Zephyr the very**."
 
 
 async def test_register_already_signed_up(world: World, app: FakeApp) -> None:

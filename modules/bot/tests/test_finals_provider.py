@@ -137,10 +137,10 @@ async def test_a_private_address_is_never_called() -> None:
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [
-        ("Glyzer", "Glyzer"),
+        ("Zephyr", "Zephyr"),
         ("  a   b  ", "a b"),
         ("x\u200b\ty", "x y"),
-        ("[TL] Glyzer!", "TL Glyzer"),
+        ("[TL] Zephyr!", "TL Zephyr"),
         ("Äijä_ö-1.2", "Äijä_ö-1.2"),
         ("🔥🔥", ""),
         ("abcdefghijklmnopqrstuvwxyz", "abcdefghijklmnopqr"),
