@@ -163,7 +163,10 @@ const others = (): [string, number][] =>
 /** The items of `now` at the size they had in `bare`, where they stood then. */
 const unmoved = (bare: [string, number][], now: [string, number][]) =>
   now.length === bare.length &&
-  now.every(([size, top], i) => bare[i]?.[0] !== size || bare[i]?.[1] === top);
+  now.every(([size, top], i) => {
+    const was = bare[i];
+    return was === undefined || was[0] !== size || was[1] === top;
+  });
 
 const browser = await launch();
 const code = browser === undefined ? undefined : await bundle();
