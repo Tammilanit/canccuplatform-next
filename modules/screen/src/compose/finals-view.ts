@@ -45,8 +45,9 @@ function playingView(m: FinalsModel, say: Say): Record<string, unknown> {
     matches,
     count: matches.length,
     through,
-    // Beside the through line too: the box shows the legend where that line has no room.
-    legend: marked ? say("finals.legend") : null,
+    // Beside the through line too: the box shows the legend where that line has no room. In two
+    // parts: short of room on its line the white one goes, and the gold keeps its meaning.
+    legend: marked ? { gold: say("finals.legend_gold"), white: say("finals.legend_white") } : null, // prettier-ignore
   };
 }
 

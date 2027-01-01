@@ -60,7 +60,7 @@ describe("the small box's view-model", () => {
     ]);
     expect(p.through).toEqual([{ text: "Semifinal: Team 1, Team 7, Team 3" }]);
     // Sent beside the through line: the box shows it where that line has no room (finals.css).
-    expect(p.legend).toBe("Gold: through. White: plays again");
+    expect(p.legend).toEqual({ gold: "Gold: through.", white: "White: plays again" });
   });
 
   it("in Finnish: ottelu, kierros's own name from the app, välierä and finaali on the road", () => {
@@ -85,12 +85,12 @@ describe("the small box's view-model", () => {
 
   it("three matches, round 1's winners through to round 3: the through line and the legend", () => {
     const twelve = FIXTURE.formats.twelve as FinalsRead[];
-    const p = finalsFields(model(read(twelve[2] as FinalsRead)), EN)?.playing as { matches: unknown[]; legend: string | null; through: unknown[] }; // prettier-ignore
+    const p = finalsFields(model(read(twelve[2] as FinalsRead)), EN)?.playing as { matches: unknown[]; legend: unknown; through: unknown[] }; // prettier-ignore
     expect(p.matches).toHaveLength(3);
     // Round 1's winners go to round 3, which has no matches: they are named as through.
     expect(p.through).toEqual([{ text: "Round 3: Team 1, Team 2, Team 5, Team 6" }]);
-    expect(p.legend).toBe("Gold: through. White: plays again");
-    expect(finalsFields(model(read(twelve[2] as FinalsRead)), FI)?.playing).toMatchObject({ legend: "Kulta: jatkoon. Valkoinen: pelaa uudelleen" }); // prettier-ignore
+    expect(p.legend).toEqual({ gold: "Gold: through.", white: "White: plays again" });
+    expect(finalsFields(model(read(twelve[2] as FinalsRead)), FI)?.playing).toMatchObject({ legend: { gold: "Kulta: jatkoon.", white: "Valkoinen: pelaa uudelleen" } }); // prettier-ignore
   });
 
   it("nobody marked yet: no legend", () => {

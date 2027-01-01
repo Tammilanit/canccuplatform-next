@@ -16,6 +16,8 @@ import { words } from "../src/compose/words.js";
 import { BOXES, entry, inBox, measure, start, stop } from "./box-fill-kit.js";
 import type { State } from "./box-fill-kit.js";
 import { entrancesDone, synthwaveCss, tick } from "./player-browser.js";
+import { footOf, shapeOf, splitNames } from "./finals-measure.js";
+import type { Foot, Shape } from "./finals-measure.js";
 import { POOL_NOW } from "./pool-facts.js";
 import { collectSamples, judgePage } from "./stack/readability.mjs";
 
@@ -103,82 +105,16 @@ interface Drawn {
   /** Each page's shape (shapeOf). */
   shapes: Shape[];
   /** The drawn through line or legend under the matches. */
-  foot: string[];
+  foot: Foot[];
 }
 
-interface Shape {
-  /** The gold pill's room at its text's nearer end, in its font sizes; null: no pill. */
-  pill: number | null;
-  /** The most lines a drawn road name takes. */
-  roadLines: number;
-  /** The tallest shown team row less the lowest, in px. */
-  rowSpread: number;
-  /** The most that side-by-side columns' first rows start apart, in px. */
-  columnSpread: number;
-  /** How far down the box its text reaches, the foot's pill aside: 0 to 1. */
-  fill: number;
-}
-
-/** What the lead checked by eye (#1730's second fix round), measured on the shown page. */
-const shapeOf = (page: Page): Promise<Shape> =>
-  page.$eval(".lanstage-region--right_now .lanstage-widget--finals", (box) => {
-    const shown = (e: Element) => e.getClientRects().length > 0;
-    const lines = (e: Element) => {
-      const range = document.createRange();
-      range.selectNodeContents(e);
-      return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size; // prettier-ignore
-    };
-    const pill = [...box.querySelectorAll(".lanstage-widget__finals-chip")].find(shown);
-    let room: number | null = null;
-    if (pill !== undefined) {
-      const range = document.createRange();
-      range.selectNodeContents(pill);
-      const text = range.getBoundingClientRect();
-      const r = pill.getBoundingClientRect();
-      room = Math.min(text.left - r.left, r.right - text.right) / parseFloat(getComputedStyle(pill).fontSize); // prettier-ignore
-    }
-    const rows = [...box.querySelectorAll(".lanstage-widget__finals-match:not([data-page-away]) .lanstage-widget__finals-team")].map((t) => t.getBoundingClientRect().height); // prettier-ignore
-    const firsts = [...box.querySelectorAll(".lanstage-widget__finals-match:not([data-page-away])")].map((m) => [m.getBoundingClientRect().top, m.querySelector(".lanstage-widget__finals-team")?.getBoundingClientRect().top ?? 0] as const); // prettier-ignore
-    const spread = (xs: number[]) => (xs.length === 0 ? 0 : Math.max(...xs) - Math.min(...xs));
-    const columns = Math.max(0, ...firsts.map(([top]) => spread(firsts.filter(([t]) => Math.abs(t - top) < 2).map(([, f]) => f)))); // prettier-ignore
-    const inner = box.querySelector(".lanstage-widget__finals")?.getBoundingClientRect();
-    const foot = ".lanstage-widget__finals-chip, .lanstage-widget__finals-champ, .lanstage-widget__finals-players, .lanstage-widget__finals-season"; // prettier-ignore
-    const bottom = Math.max(...[...box.querySelectorAll(".lanstage-widget__finals p, .lanstage-widget__finals li")].filter((e) => shown(e) && !e.matches(foot)).map((e) => e.getBoundingClientRect().bottom)); // prettier-ignore
-    return {
-      pill: room,
-      roadLines: Math.max(0, ...[...box.querySelectorAll(".lanstage-widget__finals-road-name")].filter(shown).map(lines)), // prettier-ignore
-      rowSpread: spread(rows),
-      columnSpread: columns,
-      fill: inner === undefined ? 0 : (bottom - inner.top) / inner.height,
-    };
-  });
-
-/** The shown team names that wrap beside their mark rather than stand whole above it. */
-const splitNames = (page: Page) =>
-  page.$$eval(
-    ".lanstage-region--right_now .lanstage-widget__finals-match:not([data-page-away]) .lanstage-widget__finals-team",
-    (teams) =>
-      // prettier-ignore
-      teams.flatMap((t) => {
-      const name = t.querySelector(".lanstage-widget__finals-team-name");
-      const mark = t.querySelector(".lanstage-widget__finals-mark");
-      if (name === null || mark === null || mark.getClientRects().length === 0) return [];
-      const range = document.createRange();
-      range.selectNodeContents(name);
-      const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
-      const below = mark.getBoundingClientRect().top >= name.getBoundingClientRect().bottom - 1;
-      return lines > 1 && !below ? [name.textContent] : [];
-    }),
-  );
-
-/** The box's parts, its smallest type, and the teams each page shows as the pages turn. */
 async function look(page: Page): Promise<Drawn> {
   const m = await measure(page, "right_now");
   const problems = judgePage(await page.evaluate(collectSamples));
   const pages: string[][] = [];
   const split: string[] = [];
   const shapes: Shape[] = [];
-  const foot = await page.$$eval(".lanstage-region--right_now :is(.lanstage-widget__finals-through, .lanstage-widget__finals-legend)", (els) => els.filter((e) => e.getClientRects().length > 0).map((e) => e.textContent)); // prettier-ignore
+  const foot = await footOf(page);
   const road = await page.$$eval(".lanstage-region--right_now .lanstage-widget__finals-road-name", (els) => els.filter((e) => e.getClientRects().length > 0).map((e) => e.textContent)); // prettier-ignore
   for (let i = 0; i < 3; i += 1) {
     split.push(...(await splitNames(page)));
@@ -246,7 +182,7 @@ describe.skipIf(browser === undefined)("Finals' small box in Chromium", () => {
   );
 
   it.each(cases)("%s, %s box: %s", async (theme, size, name) => {
-    const lang = name === "full" || name === "to-play" ? ["en", "fi"] : ["en"];
+    const lang = ["full", "to-play", "three-matches"].includes(name) ? ["en", "fi"] : ["en"];
     for (const l of lang) {
       const say = words(l as "en" | "fi");
       const view = finalsFields(finalsModel(STATES[name], NOW), say) ?? {};
@@ -286,7 +222,9 @@ describe.skipIf(browser === undefined)("Finals' small box in Chromium", () => {
         if (size === "high" && ["sign-up", "to-play", "final"].includes(name)) expect(shape.fill, at).toBeGreaterThanOrEqual(0.6); // prettier-ignore
       }
       // Under the matches, who is through to round 3, or where that has no room what the gold means.
-      if (name === "three-matches") expect(drawn.foot, size).toHaveLength(1);
+      if (name === "three-matches") expect(drawn.foot, `${l}, ${size}`).toHaveLength(1);
+      // The legend on one line: short of room, what the gold means alone (Gold: through.).
+      for (const f of drawn.foot.filter((x) => x.legend)) expect(f.lines, `${l}, ${size}`).toHaveLength(1); // prettier-ignore
       // Twelve teams' seven steps: the present one keeps its word where the box has room for it.
       if (name === "three-matches" && size === "high") expect(drawn.road).toEqual(["Round 1"]);
       // Every team of the round is shown on one page or another: paged, never left out.

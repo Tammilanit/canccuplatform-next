@@ -26,6 +26,7 @@ const LEAN = "data-finals-lean";
 const ROWS = "data-finals-rows";
 const NOTELESS = "data-finals-noteless";
 const MARK_AWAY = "data-finals-mark-away";
+const GOLD_ONLY = "data-finals-gold-only";
 
 /**
  * A try: the type step up or down; the road's names: every one, only the present step's, or
@@ -72,8 +73,9 @@ function showPage(matches: HTMLElement[], per: number, page: number): void {
 /**
  * Where a word has no room on its line it goes, rather than wrap and make its row or column
  * taller than the others (box-three-matches): "to play" from every heading of the round where one
- * heading's has no room beside its number, and a team's mark ("Win"; the gold says it) where it
- * has none beside its name.
+ * heading's has no room beside its number, a team's mark ("Win"; the gold says it) where it
+ * has none beside its name, and the legend's white part where it has none after the gold's (a
+ * second line the meta step can never win back: the legend would go whole).
  */
 function dropWrapped(box: HTMLElement, inner: HTMLElement): void {
   const shown = `${MATCH}:not([${AWAY}])`;
@@ -94,6 +96,11 @@ function dropWrapped(box: HTMLElement, inner: HTMLElement): void {
     return name != null && m.getBoundingClientRect().top >= name.getBoundingClientRect().bottom - 1;
   });
   for (const m of under) m.parentElement?.setAttribute(MARK_AWAY, "");
+  const gold = inner.querySelector(".lanstage-widget__finals-legend-gold")?.getBoundingClientRect();
+  const white = inner
+    .querySelector(".lanstage-widget__finals-legend-white")
+    ?.getBoundingClientRect();
+  if (gold !== undefined && white !== undefined && gold.height > 0 && white.bottom > gold.bottom + gold.height / 2) box.setAttribute(GOLD_ONLY, ""); // prettier-ignore
 }
 
 /** Whether every page of `per` matches fits at the box's present step. */
@@ -104,6 +111,7 @@ function everyPage(
   per: number,
 ): boolean {
   box.removeAttribute(NOTELESS);
+  box.removeAttribute(GOLD_ONLY);
   for (const t of inner.querySelectorAll(`[${MARK_AWAY}]`)) t.removeAttribute(MARK_AWAY);
   // prettier-ignore
   for (let page = 0; page * per < Math.max(1, matches.length); page += 1) {

@@ -261,6 +261,10 @@
     white-space: nowrap;
   }
 
+  .lanstage-widget--finals[data-finals-gold-only] .lanstage-widget__finals-legend-white {
+    display: none;
+  }
+
   .lanstage-widget--finals[data-finals-noteless] .lanstage-widget__finals-match-note {
     display: none;
   }

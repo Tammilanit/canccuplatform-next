@@ -64,7 +64,7 @@ const PLAYING = sec(
   ROAD,
   el("div", "finals-matches", [sec("matches", MATCH)]),
   sec("through", el("p", "finals-through", [f("text")])),
-  sec("legend", el("p", "finals-legend", [f("legend")])),
+  sec("legend", el("p", "finals-legend", [el("span", "finals-legend-gold", [f("gold")]), t(" "), el("span", "finals-legend-white", [f("white")])])), // prettier-ignore
 );
 
 const CHAMPIONS = sec(
