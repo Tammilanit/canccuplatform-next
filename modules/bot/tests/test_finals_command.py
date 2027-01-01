@@ -29,7 +29,7 @@ SEASON = {
     "champion": None,
 }
 LEAD = ("u_lead", "bot.settings.write")
-NONE = {"parse": []}
+NONE: dict[str, list[str]] = {"parse": []}
 
 
 @pytest.fixture
@@ -97,24 +97,22 @@ async def test_finals_not_signed_up_shows_register(world: World, app: FakeApp) -
     assert await finals(world) == ["Register", LABEL]
     assert world.text == "**Winter Cup**: registration open · 5/27 players"
     assert_link(world)
-    link = [r for r in app.seen if r.url.path == "/api/provider/links"][0]
+    link = next(r for r in app.seen if r.url.path == "/api/provider/links")
     assert link.read() == (
         b'{"discord_user_id":"' + PLAYER.encode() + b'","discord_username":"Demo Player",'
         b'"role_ids":[]}'
     )
 
 
-async def test_finals_link_sends_display_name_without_nickname(
-    world: World, app: FakeApp
-) -> None:
+async def test_finals_link_sends_display_name_without_nickname(world: World, app: FakeApp) -> None:
     await finals(world, nick=None, global_name="Global Player")
-    link = [r for r in app.seen if r.url.path == "/api/provider/links"][0]
+    link = next(r for r in app.seen if r.url.path == "/api/provider/links")
     assert b'"discord_username":"Global Player"' in link.read()
 
 
 async def test_finals_link_sends_the_role_ids(world: World, app: FakeApp) -> None:
     await finals(world, roles=["111", "222"])
-    link = [r for r in app.seen if r.url.path == "/api/provider/links"][0]
+    link = next(r for r in app.seen if r.url.path == "/api/provider/links")
     assert b'"role_ids":["111","222"]' in link.read()
 
 
@@ -136,9 +134,7 @@ async def test_finals_team_mode_link_only(world: World, app: FakeApp) -> None:
 
 
 @pytest.mark.parametrize("state", ["active", "finished"])
-async def test_finals_not_registering_link_only(
-    world: World, app: FakeApp, state: str
-) -> None:
+async def test_finals_not_registering_link_only(world: World, app: FakeApp, state: str) -> None:
     assert app.status is not None
     app.status |= {"state": state, "champion": {"name": "Reds", "players": []}}
     assert await finals(world) == [LABEL]
@@ -180,7 +176,8 @@ async def test_register_already_signed_up(world: World, app: FakeApp) -> None:
 
 
 @pytest.mark.parametrize(
-    ("code", "reason"), [("name_taken", "“Demo Player” is taken"), ("invalid_request", "Pick a name")]
+    ("code", "reason"),
+    [("name_taken", "“Demo Player” is taken"), ("invalid_request", "Pick a name")],
 )
 async def test_register_name_problem_opens_modal(
     world: World, app: FakeApp, code: str, reason: str
@@ -304,9 +301,7 @@ async def test_withdraw_yes_deletes_no_does_not(world: World, app: FakeApp) -> N
 HOSTILE = "@everyone <@123> <@&456> see https://evil.example/x"
 
 
-async def test_finals_hostile_payload_no_pings_no_foreign_links(
-    world: World, app: FakeApp
-) -> None:
+async def test_finals_hostile_payload_no_pings_no_foreign_links(world: World, app: FakeApp) -> None:
     assert app.status is not None
     app.status["name"] = HOSTILE
     app.link = "https://evil.example/#d=t"

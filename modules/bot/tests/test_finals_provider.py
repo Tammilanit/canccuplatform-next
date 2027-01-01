@@ -61,7 +61,8 @@ async def test_cancel_204_and_entry_path() -> None:
     fake.entries["123"] = {"id": "41", "name": "Player One", "team_id": None}
     p = provider(fake)
     assert (await p.entry("7", "123"))["id"] == "41"
-    assert await p.cancel("7", "123") is None
+    await p.cancel("7", "123")
+    assert "123" not in fake.entries
     assert [(s.method, s.url.path) for s in fake.seen] == [
         ("GET", "/api/provider/seasons/7/entries/by-discord/123"),
         ("DELETE", "/api/provider/seasons/7/entries/by-discord/123"),
@@ -111,7 +112,6 @@ async def test_error_codes(status: int, code: str) -> None:
 
 async def test_error_without_body_and_transport_error() -> None:
     fake = FakeApp(status=SEASON)
-    fake.stuck = {}
     p = provider(fake)
     fake.nonsense = True  # a 200 that is not JSON
     with pytest.raises(Unreachable):

@@ -26,7 +26,10 @@ LABELS = {
     "screen.photos": "Photo wall",
     "bot.presence": "Who plays what",
     "tournament.enabled": "Tournaments",
+    "finals.enabled": "Finals",
 }
+FINALS_FLAG = "finals.enabled"
+FINALS_WHY = "Switched on the Finals tab, apart from the screens: one bot at a time answers it."
 # A feature the bot serves with no command of its own: its switch is still the event's flag.
 NO_COMMAND = {"bot.presence": "No command: counts for the screens, live names for the hub"}
 ALWAYS_WHY = (
@@ -82,7 +85,14 @@ def _row(lead: str, label: str, what: str, by: str, flag: str = "") -> str:
     )
 
 
-def rows(view: View, commands: tuple[Command, ...]) -> str:
+def _finals_lead(on: bool) -> str:
+    """`/finals` has its own switch on the Finals tab (#1722): here only where it stands."""
+    if on:
+        return ui.status_chip("ok", "On", "This bot answers /finals.")
+    return ui.status_chip("plain", "Off", "This bot does not answer /finals.")
+
+
+def rows(view: View, commands: tuple[Command, ...], finals: bool = False) -> str:
     always = [c for c in commands if c.flag is None]
     by_flag: dict[str, list[Command]] = {}
     for c in commands:
@@ -106,7 +116,12 @@ def rows(view: View, commands: tuple[Command, ...]) -> str:
         if not group:
             what = esc(NO_COMMAND.get(flag, ""))
         by = who(group) if group else "—"
-        out.append(_row(_switch(view, flag, on, label), label, what, by, flag))
+        if flag == FINALS_FLAG:
+            lead = _finals_lead(on and finals)
+            what += f' <span class="lanstage-muted lanstage-small">{esc(FINALS_WHY)}</span>'
+        else:
+            lead = _switch(view, flag, on, label)
+        out.append(_row(lead, label, what, by, flag))
     return f'<ul class="bot-commands">{"".join(out)}</ul>'
 
 
@@ -140,6 +155,10 @@ def head(view: View, binding: dict[str, Any], counts: tuple[int, int]) -> str:
 
 
 def body(
-    view: View, binding: dict[str, Any], commands: tuple[Command, ...], counts: tuple[int, int]
+    view: View,
+    binding: dict[str, Any],
+    commands: tuple[Command, ...],
+    counts: tuple[int, int],
+    finals: bool = False,
 ) -> str:
-    return head(view, binding, counts) + rows(view, commands)
+    return head(view, binding, counts) + rows(view, commands, finals)

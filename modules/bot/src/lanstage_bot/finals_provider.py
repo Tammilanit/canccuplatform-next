@@ -17,11 +17,9 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
-from . import finals_connection
 from .deps import Deps
 from .finals_app import FinalsApp, FinalsError
 from .framework import Refused, Unreachable
-from .providers import FINALS, bearer
 
 BASE = "/api/provider"
 NICK_MAX = 18
@@ -123,12 +121,17 @@ class FinalsProvider:
 
 async def of(d: Deps, tenant: str) -> FinalsProvider | None:
     """The event's provider while `/finals` is switched on there, else None."""
+    from .providers import FINALS, opened  # providers → guild → commands → /finals: a cycle
+
     if d.finals is None:
         return None
-    conn = await finals_connection.stored(d, tenant)
-    if conn is None or not conn["command"]:
+    async with d.db.tenant(tenant) as conn:
+        row = await conn.fetchrow(
+            "SELECT c.address, c.public_address, s.secret FROM bot_finals_connections c"
+            " JOIN bot_provider_secrets s ON s.provider = $1 WHERE c.command",
+            FINALS,
+        )
+    key = None if row is None else opened(d, tenant, FINALS, row["secret"])
+    if row is None or key is None:
         return None
-    key = await bearer(d, tenant, FINALS)
-    if key is None:
-        return None
-    return FinalsProvider(d.finals, conn["address"], key, conn["public_address"] or conn["address"])
+    return FinalsProvider(d.finals, row["address"], key, row["public_address"] or row["address"])

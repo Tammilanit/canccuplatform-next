@@ -3,7 +3,9 @@ whose flags are on for the event, written per guild in one bulk overwrite, and n
 archived event. A set is written only when its hash differs from the one last written to that
 guild (O4 of the step 6 plan), so a deploy or a flag change that leaves a guild's set as it was
 costs nothing of Discord's daily limit on command writes. The framework (interactions.py) answers
-them; #122 adds the event's own commands here, the Finals track `/finals`."""
+them; #122 adds the event's own commands here. `/finals` also needs its switch on the Finals tab
+(#1722): one bot at a time answers it in a server, so the legacy bot answers until the crew
+switches."""
 
 from __future__ import annotations
 
@@ -20,6 +22,7 @@ from .announce import ANNOUNCE
 from .deps import Deps
 from .discord_api import DiscordRefused
 from .doors import FOOD, HUB, NOW, PRIVACY
+from .finals_command import FINALS
 from .framework import Command
 from .photos import REMOVE, SEND
 from .platform_command import PLATFORM
@@ -42,15 +45,26 @@ COMMANDS: tuple[Command, ...] = (
     REMOVE,
     TOURNAMENT,
     PLATFORM,
+    FINALS,
 )
 """The platform's commands, each under its feature flag or always on (contracts/bot.md,
-Commands); the Finals track adds `/finals`."""
+Commands)."""
 
 
-def wanted(d: Deps, ctx: TenantContext) -> list[dict[str, Any]]:
+def wanted(d: Deps, ctx: TenantContext, finals: bool = False) -> list[dict[str, Any]]:
+    """`finals`: `/finals` is switched on for the event (finals_switch)."""
     if not enabled.serving(ctx):  # archived, or the bot switched off there (#745)
         return []
-    return [c.payload() for c in d.commands if c.flag is None or ctx["flags"].get(c.flag, False)]
+    return [
+        c.payload()
+        for c in d.commands
+        if (c.flag is None or ctx["flags"].get(c.flag, False)) and (finals or c.name != FINALS.name)
+    ]
+
+
+async def finals_switch(conn: Any) -> bool:
+    """`/finals` switched on, read in the event's tenant."""
+    return bool(await conn.fetchval("SELECT command FROM bot_finals_connections"))
 
 
 def digest(commands: list[dict[str, Any]]) -> str:
@@ -76,7 +90,8 @@ async def register(d: Deps, ctx: TenantContext, *, force: bool = False) -> None:
         if bound is None:
             return
         token = await store.bot_token(d.shared, d.secrets, conn, tenant, bound["application_id"])
-    commands = wanted(d, ctx)
+        finals = await finals_switch(conn)
+    commands = wanted(d, ctx, finals)
     written = digest(commands)
     path = f"/applications/{bound['application_id']}/guilds/{bound['guild_id']}/commands"
     error: str | None = None

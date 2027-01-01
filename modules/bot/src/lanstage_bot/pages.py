@@ -57,9 +57,14 @@ async def _ended(d: Deps, tenant: str) -> dict[str, Any] | None:
     return json.loads(raw) if raw else None
 
 
-def _counts(d: Deps, view: View) -> tuple[int, int]:
+async def _finals(d: Deps) -> bool:
+    async with d.db.tenant() as db:
+        return await commands.finals_switch(db)
+
+
+def _counts(d: Deps, view: View, finals: bool) -> tuple[int, int]:
     """(slash commands, message menus) the server has for the event's flags now."""
-    wanted = commands.wanted(d, view.ctx)
+    wanted = commands.wanted(d, view.ctx, finals)
     menus = sum(1 for c in wanted if c.get("type") == 3)
     return len(wanted) - menus, menus
 
@@ -100,7 +105,12 @@ async def start(request: Request) -> Response:
         )
     kept = await d.keys.get(setup_check.key(tenant, conn["guild"]["guild_id"]))
     o = Overview(
-        conn, counted, json.loads(kept) if kept else None, _counts(d, view), ended, d.now()
+        conn,
+        counted,
+        json.loads(kept) if kept else None,
+        _counts(d, view, await _finals(d)),
+        ended,
+        d.now(),
     )
     body = answer_notice(request) + edge(view, o, conn) + cards(view, o)
     body += await _statistics(d, view) + await dev_dms(d, view)
@@ -197,7 +207,8 @@ async def commands_tab(request: Request) -> Response:
         return found
     view, conn, _ = found
     d = deps(request)
-    body = page_commands.body(view, conn["guild"], d.commands, _counts(d, view))
+    finals = await _finals(d)
+    body = page_commands.body(view, conn["guild"], d.commands, _counts(d, view, finals), finals)
     return _framed(request, view, conn, "/commands", 0, False, body)
 
 

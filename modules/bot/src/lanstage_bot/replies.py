@@ -32,6 +32,7 @@ def form(d: Deps, ctx: TenantContext, command: Command, opened: Form) -> dict[st
                     "max_length": f.max_length,
                     "required": f.required,
                 }
+                | ({"placeholder": f.placeholder[:100]} if f.placeholder else {})
             ],
         }
         for f in opened.fields
