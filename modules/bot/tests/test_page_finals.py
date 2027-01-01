@@ -148,3 +148,28 @@ async def test_the_screens_settings_are_saved(env: Env, app: FakeApp) -> None:
     assert (ok.status_code, bad.status_code, crew.status_code) == (200, 400, 403)
     assert ok.json()["show"] is False and ok.json()["round_minutes"] == 3
     assert env.deps.settings.values["finals_champions_minutes"] == 60
+
+
+async def test_finals_command_switch_is_off_by_default_and_saves(env: Env, app: FakeApp) -> None:
+    await connect(env)
+    text = html.unescape((await page(env)).text)
+    row = text.split("This bot answers <code>/finals</code>", 1)[1].split("</li>", 1)[0]
+    assert 'data-bot-api="/api/bot/finals/command"' in row and 'name="on"' in row
+    assert "data-bot-bool" in row and " checked" not in row
+    async with env.client() as c:
+        r = await c.put(
+            "/api/bot/finals/command", json={"on": True}, headers=env.rights.sign_in(*LEAD)
+        )
+    assert r.status_code == 200 and r.json()["command"] is True
+    [entry] = [e for e in env.audit.entries if e["action"] == "bot.finals.command.set"]
+    assert entry["changes"] == {"command": True}
+    text = html.unescape((await page(env)).text)
+    row = text.split("This bot answers <code>/finals</code>", 1)[1].split("</li>", 1)[0]
+    assert " checked" in row
+
+
+async def test_finals_command_state_without_the_settings_right(env: Env, app: FakeApp) -> None:
+    await connect(env)
+    text = html.unescape((await page(env, "u_x", "bot.connection.read")).text)
+    row = text.split("This bot answers <code>/finals</code>", 1)[1].split("</li>", 1)[0]
+    assert "/api/bot/finals/command" not in row and ">Off<" in row

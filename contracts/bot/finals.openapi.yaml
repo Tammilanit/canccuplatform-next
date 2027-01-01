@@ -1,5 +1,6 @@
 # Part of bot.openapi.yaml: path items only, referenced from its `paths`
-# and linted through it (contracts/README.md, Shared components). Additive, #1721 (bot.md, Finals).
+# and linted through it (contracts/README.md, Shared components). Additive, #1721 (bot.md, Finals);
+# `/api/bot/finals/command` and the connection's `command`, additive, #1722.
 /api/bot/finals/connection:
   get:
     tags: [finals]
@@ -66,6 +67,7 @@
                 address: {type: string}
                 public_address: {type: [string, "null"]}
                 key_set: {type: boolean}
+                command: {type: boolean, description: "This bot answers `/finals` in the event's server (additive, #1722); off by default."}
                 tested_at: {type: string, format: date-time}
                 checked_at: {type: [string, "null"], format: date-time, description: "The last read, answered or not."}
                 answered_at: {type: [string, "null"], format: date-time, description: "The last read the app answered."}
@@ -135,6 +137,40 @@
                 teams_minutes: {type: integer, minimum: 1, maximum: 60}
                 round_minutes: {type: integer, minimum: 1, maximum: 60}
                 champions_minutes: {type: integer, minimum: 1, maximum: 60}
+      "400":
+        $ref: "../bot.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../bot.openapi.yaml#/components/responses/Forbidden"
+      "409":
+        $ref: "../bot.openapi.yaml#/components/responses/Conflict"
+/api/bot/finals/command:
+  put:
+    tags: [finals]
+    operationId: putFinalsCommand
+    summary: Whether this bot answers /finals
+    description: |
+      The rights of the bot's settings, under the event's admin-access rule; 409 `event_archived`, 409
+      `not_connected` without a connection. Off by default and with every new connection: one bot at a time
+      answers `/finals` in a server. A change is audited (`bot.finals.command.set`) and writes the server's
+      commands again at once.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: ["on"]
+            properties:
+              "on": {type: boolean}
+    responses:
+      "200":
+        description: The connection as `GET /api/bot/finals/connection` answers it.
+        content:
+          application/json:
+            schema:
+              $ref: "#/~1api~1bot~1finals~1connection/put/responses/200/content/application~1json/schema"
       "400":
         $ref: "../bot.openapi.yaml#/components/responses/BadRequest"
       "401":
