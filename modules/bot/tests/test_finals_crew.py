@@ -5,8 +5,10 @@ cancelled, or a match decided, meanwhile."""
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
+from typing import Any
 
+import httpx
 import pytest
 from conftest import NOW, Env
 from finals_world import World, changed, played, signup, world
@@ -19,7 +21,7 @@ class Clock:
     def __init__(self) -> None:
         self.now = NOW
 
-    def __call__(self) -> object:
+    def __call__(self) -> datetime:
         return self.now
 
     def on(self, **delta: float) -> None:
@@ -137,7 +139,5 @@ async def test_crew_messages_do_not_wait_for_the_switch(env: Env, clock: Clock) 
     assert len(crew(w)) == 1 and w.posts() == []
 
 
-async def _down(*args: object, **kw: object) -> object:
-    import httpx
-
+async def _down(*args: Any, **kw: Any) -> httpx.Response:
     return httpx.Response(503, json={})

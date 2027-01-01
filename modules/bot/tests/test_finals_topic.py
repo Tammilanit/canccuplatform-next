@@ -11,6 +11,7 @@ from typing import Any
 
 import httpx
 from lanstage_kit import ServiceIdentity
+
 from lanstage_bot.finals_topic import FINALS, register
 
 CONTRACT = Path(__file__).resolve().parents[3] / "contracts" / "notify.md"

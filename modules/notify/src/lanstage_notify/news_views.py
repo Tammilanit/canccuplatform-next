@@ -23,13 +23,14 @@ PATH = "/notify/news"
 OWN = "own"
 # The page's words for the built-in topics, as the drawings put them; any other topic with an
 # event-wide part (a custom one, a new module's) shows its own title and description.
-WORDS = ("schedule", "announcements", OWN, "food", "tournament")
+WORDS = ("schedule", "announcements", OWN, "food", "tournament", "finals")
 """Their names and lines are news.topic.<key> and news.topic.<key>_text."""
 ICONS = {
     "schedule": "calendar",
     "announcements": "chat",
     "food": "food",
     "tournament": "flag",
+    "finals": "flag",
     "game": "gamepad",
     "play": "gamepad",
     "crew_test": "megaphone",

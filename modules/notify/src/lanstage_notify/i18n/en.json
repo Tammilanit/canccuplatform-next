@@ -139,6 +139,8 @@
   "news.topic.food_text": "When a new order opens",
   "news.topic.tournament": "Tournament",
   "news.topic.tournament_text": "When a sign-up opens",
+  "news.topic.finals": "Finals",
+  "news.topic.finals_text": "When a Finals sign-up opens, and its champions",
   "alerts.now": "Know when plans change",
   "alerts.now_text": "Delays and crew messages, on this phone",
   "alerts.news": "Alerts on this device",

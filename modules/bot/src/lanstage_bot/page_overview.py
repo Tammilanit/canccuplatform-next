@@ -23,6 +23,7 @@ FEATURE_LABELS = {
     "photos": "Photos to the screen",
     "crew": "Crew posts",
     "tournaments": "Tournaments",
+    "finals": "Finals",
     "presence": "Who plays what",
     "roles": "Crew and attendee roles",
 }

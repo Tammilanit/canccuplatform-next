@@ -78,6 +78,8 @@ CATALOGUE = (
         "Match voice",
         VIEW_CHANNEL | MANAGE_CHANNELS | MOVE_MEMBERS,
     ),
+    # The mini tourney's news (#1729), while the Finals tab's `/finals` switch is on.
+    Purpose("finals", "channel", "finals.enabled", "finals", POST, SEND_MESSAGES),
     Purpose("crew_role", "role", None, "Crew"),
     Purpose("attendee_role", "role", None, "Attendee"),
     # Alerts in Discord (#1303, D4): the crew's alert channel, and the role mentioned on Down.

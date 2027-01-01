@@ -165,6 +165,7 @@ async def put_connection(request: Request) -> Response:
         if moved:  # another app: its first read tells nothing old
             await conn.execute("DELETE FROM bot_finals_state")
             await conn.execute("DELETE FROM bot_finals_told")
+            await conn.execute("DELETE FROM bot_finals_posts")
         elif rekeyed:  # the marks were digested with the old key: they compare with nothing
             await conn.execute("UPDATE bot_finals_state SET marks = 'null'::jsonb")
         await conn.execute(
@@ -202,6 +203,7 @@ async def delete_connection(request: Request) -> Response:
         await conn.execute("DELETE FROM bot_provider_secrets WHERE provider = $1", PROVIDER)
         await conn.execute("DELETE FROM bot_finals_state")
         await conn.execute("DELETE FROM bot_finals_told")
+        await conn.execute("DELETE FROM bot_finals_posts")
         await conn.execute("DELETE FROM bot_finals_routes WHERE tenant_id = $1", tenant)
     if gone is not None:
         await audit(d, tenant, session.user_id, "bot.finals.connection.cleared", {}, "finals")

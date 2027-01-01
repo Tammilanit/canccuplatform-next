@@ -44,6 +44,7 @@ async def test_a_server_set_up_by_create_missing_checks_clean(env: Env) -> None:
         "crew": "ok",
         "alerts": "ok",
         "tournaments": "not_on",
+        "finals": "not_on",
         "presence": "ok",
         "roles": "ok",
     }

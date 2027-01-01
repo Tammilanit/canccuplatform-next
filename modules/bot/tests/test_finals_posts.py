@@ -10,7 +10,9 @@ from __future__ import annotations
 import asyncio
 import json
 from datetime import timedelta
+from typing import Any
 
+import httpx
 import pytest
 from conftest import NOW, Env
 from finals_world import World, played, signup, world
@@ -82,6 +84,11 @@ async def test_nothing_is_posted_twice_after_a_restart(w: World) -> None:
     w.env.deps.finals = w.app.client()
     await w.step()
     assert len(texts(w)) == 2  # the champions, then the new season
+
+
+async def test_a_season_first_seen_finished_is_not_posted_as_starting(w: World) -> None:
+    await w.step(played("eight", 7))  # started and finished while the app was away
+    assert [t.splitlines()[0] for t in texts(w)] == ["**Frost Open is finished!**"]
 
 
 async def test_a_new_connection_posts_nothing_old(env: Env) -> None:
@@ -180,11 +187,12 @@ async def test_discord_refusing_for_a_while_posts_once_later(w: World) -> None:
     real = w.env.deps.discord.as_bot
     calls = 0
 
-    async def busy(*args: object, **kw: object) -> object:
+    async def busy(*args: Any, **kw: Any) -> httpx.Response:
         nonlocal calls
         calls += 1
-        response = await real(*args, **kw)  # type: ignore[arg-type]
-        return response if calls > 1 else type(response)(503, json={})
+        if calls == 1:
+            return httpx.Response(503, json={})
+        return await real(*args, **kw)
 
     w.env.deps.discord.as_bot = busy  # type: ignore[method-assign]
     await w.step(signup(5))
@@ -208,7 +216,9 @@ async def test_a_post_left_claimed_by_a_dead_container_goes_after_its_claim(w: W
     await finals_reader.read(w.env.deps, "ev-a")
     w.app.answer = signup(5)
     await finals_reader.read(w.env.deps, "ev-a")
-    await w.env.sql("ev-a", "UPDATE bot_finals_posts SET claimed_until = $1", NOW + timedelta(minutes=1))
+    await w.env.sql(
+        "ev-a", "UPDATE bot_finals_posts SET claimed_until = $1", NOW + timedelta(minutes=1)
+    )
     await finals_posts.send(w.env.deps, "ev-a")
     assert w.posts() == []
     w.env.deps.now = lambda: NOW + timedelta(minutes=2)
@@ -217,7 +227,7 @@ async def test_a_post_left_claimed_by_a_dead_container_goes_after_its_claim(w: W
 
 
 async def test_finnish_posts_in_a_finnish_event(w: World) -> None:
-    w.env.deps.event_settings.values["language"] = "fi"  # type: ignore[attr-defined]
+    w.env.deps.event_settings.values["language"] = "fi"
     await w.step(signup(5, name="Kevätkisa"))
     [text] = texts(w)
     assert text.startswith("**Uusi Finals-miniturnaus on auki ilmoittautumiselle: Kevätkisa**")

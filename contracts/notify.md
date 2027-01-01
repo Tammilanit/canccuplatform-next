@@ -51,6 +51,7 @@ Each topic type has an event-wide part, a personal part, or both. An attendee op
 | | | | `tournament.match.called` | personal: `data.user_ids` (each player of the match) | additive (#1648): one trigger per spot of the match (the spot's parts, [tournament.md](tournament.md#the-screens-read)), its Finnish text naming the spot ("Yläkaavion välierä · Ottelu 2"), then one without `where`, the matches module's label, for a match without parts; all share the event's key, so the first that matches is sent | yes |
 | | | | `tournament.player.where_to_go` (additive, #948, D11) | personal: `data.user_ids` (the one player not in voice) | one text with the team, one without (solo), each naming the room, or none when `data.room` is null; expires after 60 minutes | yes |
 | | | | (`tournament.checkin.opened` is not registered: check-in is presence in the tournament, D6) | | | |
+| `finals` | bot | event: event (off, off) (additive, #1729) | `bot.finals.signup_opened`, `bot.finals.champions` ([finals.md](finals.md#events)) | event: `public` | — | no |
 | `play` | games | personal: user (on, off) | `games.session.invited` (provisional) | `data.user_id` | — | no |
 | `game` | games | personal: entity `game` (on, off) | `games.surge.started` (#1263) | followers of `data.game.id` among current members (audience `attendees`, narrower than the event's `public`), also of a game nobody has played at the event | "<game> is hot", text only; expires when the surge ends (`games.surge.ended`, `expires_on`) or after 30 minutes; when a game surges is the games module's rule and settings ([games.md](games.md#surges)); registration in full below | no |
 | | | | `games.lfg.opened` (provisional, once LFG exists) | followers of `data.game.id` among current members | — | no |
@@ -327,6 +328,28 @@ The `game` registration in full, as the games module sends it (D11, U5, U6, L4, 
    "fi": {"title": "{data.game.name} on nyt kuuma", "body": "{data.players} pelaa juuri nyt. Mukaan?"},
    "url": "/games/{data.game.id}", "expires_after_minutes": 30,
    "expires_on": {"event": "games.surge.ended", "entity_field": "data.game.id"}}]}
+```
+
+The `finals` registration in full, as the bot module sends it (additive, #1729; U9 A of [the Finals brief](../docs/briefs/track-finals.md#plan); [finals.md](finals.md#events)). The bot tells the mini tourney's news as its own `bot.finals.*` events, so it owns the topic. Event-wide only, and off for everybody until they pick it; no link (the news points to `/finals` in Discord). A push held back by quiet hours or the cap is dropped after 12 hours:
+
+```json
+{"key": "finals", "owner": "bot", "title": "Finals",
+ "description": "When a Finals mini tourney opens for sign-up, and its champions",
+ "parts": {"event": {"scope": "event", "channels": ["push", "discord_dm"],
+                     "defaults": {"push": false, "discord_dm": false}}},
+ "triggers": [
+  {"event": "bot.finals.signup_opened", "part": "event", "audience": {"value": "public"},
+   "title": "Finals sign-up is open: {data.season.name}",
+   "body": "Sign up with /finals in Discord. No team needed: we draw them.",
+   "fi": {"title": "Finals-ilmoittautuminen auki: {data.season.name}",
+          "body": "Ilmoittaudu Discordissa komennolla /finals. Joukkuetta ei tarvita: arvomme joukkueet."},
+   "expires_after_minutes": 720},
+  {"event": "bot.finals.champions", "part": "event", "audience": {"value": "public"},
+   "title": "{data.season.name}: the champions",
+   "body": "{data.champions.name} won the Finals mini tourney.",
+   "fi": {"title": "{data.season.name}: mestarit",
+          "body": "{data.champions.name} voitti Finals-miniturnauksen."},
+   "expires_after_minutes": 720}]}
 ```
 
 **Quiet hours** are not a topic: Notify follows `agenda.item.added`, `.changed`, `.delayed`, `.cancelled` and `.removed` of `quiet_hours` items, and `agenda.items.cloned`, to time them (Delivery rules), whether or not the change was announced (`data.announce`).

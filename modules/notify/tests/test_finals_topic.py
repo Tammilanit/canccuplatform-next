@@ -59,3 +59,13 @@ def test_sign_up_open_and_the_champions_each_make_one_notification() -> None:
     )
     assert champions.translations["fi"]["body"] == "Team 7 voitti Finals-miniturnauksen."
     assert made("bot.finals.teams_drawn", {"season": SEASON, "teams": []}) == []
+
+
+def test_the_bell_names_the_finals_switch_in_both_languages() -> None:
+    from lanstage_notify import language, news_views
+
+    assert "finals" in news_views.WORDS and news_views.ICONS["finals"] == "flag"
+    for lang in ("en", "fi"):
+        words = language.TEXTS.words(lang)
+        assert words("news.topic.finals") == "Finals"
+        assert "Finals" in words("news.topic.finals_text")
