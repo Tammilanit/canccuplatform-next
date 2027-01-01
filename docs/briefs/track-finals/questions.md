@@ -389,7 +389,7 @@ step 12's pack draws `bracket` as a session's heats and says "the tree waits for
 - **B.** A one-time roster import (nicknames and rankings) the crew matches to users.
 - **Recommendation: A.** 0004 allows only the bot's data; the step 6 pack's import of the bot's finals state file covers the cards' last state, which nothing on the platform needs. B would need a new record.
 
-*Refresh (#1310):* [0033](../../decisions/0033-nothing-migrated-only-the-token-moves.md) supersedes 0004: nothing is migrated, the legacy bot's finals state included; only its token moves.
+*Refresh (#1310):* [0033](../../decisions/0033-nothing-migrated-only-the-token-moves.md) supersedes 0004: nothing is migrated, the legacy bot's finals state included; only its token moves. *Changed on 2027-01-01* ([0037](../../decisions/0037-finals-one-app-news-only.md)): no token moves; the old bot keeps its own and is kept as the way back.
 
 ### D13. The game and its arenas
 > **Dropped (0030):** The game and its arenas stay the app's. Kept below as the record of what was weighed.
@@ -651,7 +651,7 @@ The off-LAN app makes anyone holding a listed Discord role an admin, decided whe
 
 *Refresh (#1310):* **Still open.** The roadmap's exit is narrower than this pack's: "a season runs end to end on the deployed app connected to the demo tenant, with one sign-up through the hub link and one through `/finals` in the new bot" (roadmap, step 9); the epic's acceptance adds the bracket on a venue screen and the champion in Moments, as here.
 
-*Status (2026-12-30):* **Answered by the product owner on 2026-12-30: A.** Asked as *How do we try it out?* **A.** With a test copy of the mini tourney and made-up players, next to our test platform. The real one is connected when our new bot takes over from the old one. **B.** With the real mini tourney from the start. Recommended A: with the real one, test sign-ups would land among real players, and its key would have to be entered now. So the exit's season runs on the test copy until the switch.
+*Status (2026-12-30):* **Answered by the product owner on 2026-12-30: A.** Asked as *How do we try it out?* **A.** With a test copy of the mini tourney and made-up players, next to our test platform. The real one is connected when our new bot takes over from the old one (*since 2027-01-01*, [0037](../../decisions/0037-finals-one-app-news-only.md): takes over `/finals`, by a switch; the old bot keeps its token and stays). **B.** With the real mini tourney from the start. Recommended A: with the real one, test sign-ups would land among real players, and its key would have to be entered now. So the exit's season runs on the test copy until the switch.
 
 ### P4. Aligning with the app's author
 The core is released and the provider contract is implemented and live; what is left is what the app must expose (D9), the fixtures (D14) and, for the author, the two core fixes (the reshuffle's bound and the unused export).
