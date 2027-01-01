@@ -103,8 +103,9 @@ export function axisProblems(doc: Document = document): LayoutProblem[] {
  * A header item off its box's centre line by more than 2 px (#1107, the PO): the logo, the event's
  * name and subtitle, the chips, the date and the clock read as one line. A text's visual centre is
  * the middle of its capitals over its baseline (a face's line box sits higher or lower in each
- * font, as Synthwave's date face's does); an image's and a chip's (a box with its own ground or
- * border) is its box's middle. A portrait screen's header stacks its lines, so it is not judged.
+ * font, as Synthwave's date face's does); an image's and a box's with its own ground or border is
+ * its box's middle. A schedule chip is judged by its parts, its pill by both its ground and its
+ * words. A portrait screen's header stacks its lines, so it is not judged.
  */
 export function headerProblems(doc: Document = document): LayoutProblem[] {
   const layout = doc.querySelector(".lanstage-layout");
@@ -144,6 +145,44 @@ export function headerProblems(doc: Document = document): LayoutProblem[] {
     return baseline - m.actualBoundingBoxAscent / 2;
   };
 
+  /** The middle of the capitals of the first drawn line of text in `el` or under it. */
+  const firstCaps = (el: Element): number | null => {
+    const walk = doc.createTreeWalker(el, 4);
+    for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
+      const host = n.parentElement;
+      if (host === null || (n.textContent ?? "").trim() === "") continue;
+      const c = capCentre(host);
+      if (c !== null) return c;
+    }
+    return null;
+  };
+  /**
+   * What a header item puts on the line, by name and middle. A chip's parts are judged each
+   * (#1740): the pill's words, the text or the turn on show, the time and the detail stand in other
+   * faces and places in the chip's row, where its first words alone let Synthwave's words beside
+   * the pill stand 3 px high. A pill's ground is judged too.
+   */
+  const centres = (item: Element, r: DOMRect): [Element, number][] => {
+    if (!item.classList.contains("lanstage-widget__chip") || item.children.length === 0) {
+      const centre =
+        item.tagName === "IMG" || ground(css(item))
+          ? (r.top + r.bottom) / 2
+          : (capCentre(item) ??
+            capCentre([...item.querySelectorAll("*")].find((c) => capCentre(c) !== null) ?? item) ??
+            (r.top + r.bottom) / 2);
+      return [[item, centre]];
+    }
+    return [...item.children].flatMap((part): [Element, number][] => {
+      const box = part.getBoundingClientRect();
+      if (!seen(part) || box.height === 0) return [];
+      const caps = firstCaps(part);
+      return [
+        ...(ground(css(part)) ? [[part, (box.top + box.bottom) / 2] as [Element, number]] : []),
+        ...(caps === null ? [] : [[part, caps] as [Element, number]]),
+      ];
+    });
+  };
+
   for (const region of layout.querySelectorAll(':scope > .lanstage-region[data-role="header"]')) {
     if ((region as HTMLElement).hidden || !seen(region)) continue;
     const widget = [...region.querySelectorAll(":scope > .lanstage-widget.lanstage-is-active")].at(
@@ -159,15 +198,11 @@ export function headerProblems(doc: Document = document): LayoutProblem[] {
       if (!seen(item) || item.getClientRects().length === 0) continue;
       const r = item.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
-      const centre =
-        item.tagName === "IMG" || ground(css(item))
-          ? (r.top + r.bottom) / 2
-          : (capCentre(item) ??
-            capCentre([...item.querySelectorAll("*")].find((c) => capCentre(c) !== null) ?? item) ??
-            (r.top + r.bottom) / 2);
-      const dy = centre - middle;
-      if (Math.abs(dy) > SLACK)
-        problems.push({ check: "centre", box: id, name: (type ?? id).replace(/_/g, " "), element: label(item), detail: `its middle stands ${Math.abs(dy).toFixed(1)} px ${dy > 0 ? "below" : "above"} the box's centre line` }); // prettier-ignore
+      for (const [el, centre] of centres(item, r)) {
+        const dy = centre - middle;
+        if (Math.abs(dy) > SLACK)
+          problems.push({ check: "centre", box: id, name: (type ?? id).replace(/_/g, " "), element: label(el), detail: `its middle stands ${Math.abs(dy).toFixed(1)} px ${dy > 0 ? "below" : "above"} the box's centre line` }); // prettier-ignore
+      }
     }
   }
   return problems;

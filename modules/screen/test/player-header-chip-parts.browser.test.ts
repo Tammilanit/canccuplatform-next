@@ -79,14 +79,17 @@ const finals = (m: Json) =>
 const SIGN_UP = finals({ state: "signup", places: { left: 7 } });
 const ROUND_2 = finals({ state: "round", round: { kind: "round", number: 2 } });
 
-/** The chips each case draws, and the layout: the Dashboard's half header takes the short forms. */
-const CHIPS: [string, Json[], "pulse" | "dashboard"][] = [
-  ["food", FOOD as unknown as Json[], "pulse"],
-  ["quiet hours", QUIET as unknown as Json[], "pulse"],
-  ["food and quiet hours", [...FOOD, ...QUIET] as unknown as Json[], "pulse"],
-  ["Finals sign-up", SIGN_UP as unknown as Json[], "pulse"],
-  ["Finals sign-up, short", SIGN_UP as unknown as Json[], "dashboard"],
-  ["Finals round 2", ROUND_2 as unknown as Json[], "pulse"],
+/**
+ * The chips each case draws, the layout (the Dashboard's half header takes the short forms) and
+ * words the two turns show between them: both of the sign-up's turns, both chips of two.
+ */
+const CHIPS: [string, Json[], "pulse" | "dashboard", string[]][] = [
+  ["food", FOOD as unknown as Json[], "pulse", []],
+  ["quiet hours", QUIET as unknown as Json[], "pulse", []],
+  ["food and quiet hours", [...FOOD, ...QUIET] as unknown as Json[], "pulse", ["Food", "Quiet"]],
+  ["Finals sign-up", SIGN_UP as unknown as Json[], "pulse", ["/finals", "7 places left"]],
+  ["Finals sign-up, short", SIGN_UP as unknown as Json[], "dashboard", ["Join: /finals", "7 places left"]], // prettier-ignore
+  ["Finals round 2", ROUND_2 as unknown as Json[], "pulse", ["Round 2"]],
 ];
 
 function withChips(base: State, chips: Json[]): State {
@@ -141,15 +144,26 @@ function chipParts(): Part[] {
   return out;
 }
 
-/** The header's other items' tops: the logo, the event's name, the date and the time. */
-const others = (): number[] =>
+/**
+ * The header's other items, the logo, the event's name, the date and the time: each one's font size
+ * and top. A time the chips' fit steps down to make room (header-chips.ts) is drawn at another size.
+ */
+const others = (): [string, number][] =>
   [
     ...document.querySelectorAll(
       '.lanstage-region[data-role="header"] > .lanstage-widget > :not(.lanstage-widget__chip)',
     ),
   ]
     .filter((e) => e.getClientRects().length > 0)
-    .map((e) => Math.round(e.getBoundingClientRect().top * 10) / 10);
+    .map((e) => [
+      getComputedStyle(e).fontSize,
+      Math.round(e.getBoundingClientRect().top * 10) / 10,
+    ]);
+
+/** The items of `now` at the size they had in `bare`, where they stood then. */
+const unmoved = (bare: [string, number][], now: [string, number][]) =>
+  now.length === bare.length &&
+  now.every(([size, top], i) => bare[i]?.[0] !== size || bare[i]?.[1] === top);
 
 const browser = await launch();
 const code = browser === undefined ? undefined : await bundle();
@@ -171,17 +185,19 @@ async function drawn<T>(look: Look, state: State, run: (page: Page) => Promise<T
   }
 }
 
-const cases = (["default", "synthwave", "arcade"] as Look[]).flatMap((look) =>
-  CHIPS.map(([name, chips, layout]) => [`${look}, ${name}`, look, chips, layout] as const),
+const cases = (["default", "synthwave", "arcade"] as Look[]).flatMap(
+  (look) =>
+  CHIPS.map(([name, chips, layout, shows]) => [`${look}, ${name}`, look, chips, layout, shows] as const), // prettier-ignore
 );
 
 describe.skipIf(browser === undefined)("a header chip's parts", { timeout: 120_000 }, () => {
   it.each(cases)(
     "stand on the header's line, the rest of the header unmoved: %s",
-    async (_, look, chips, layout) => {
+    async (_, look, chips, layout, shows) => {
       const base = layout === "pulse" ? PULSE : DASHBOARD;
       const bare = await drawn(look, withChips(base, []), (page) => page.evaluate(others));
       await drawn(look, withChips(base, chips), async (page) => {
+        const seen: string[] = [];
         // Each turn of a chip's words (Finals' sign-up) and each page of chips.
         for (let turn = 0; turn < 2; turn += 1) {
           const parts = await page.evaluate(chipParts);
@@ -189,9 +205,12 @@ describe.skipIf(browser === undefined)("a header chip's parts", { timeout: 120_0
           const off = parts.filter((p) => Math.abs(p.off) > 1);
           expect(off, JSON.stringify(parts)).toEqual([]);
           expect(await page.evaluate(headerProblems as () => LayoutProblem[])).toEqual([]);
-          expect(await page.evaluate(others)).toEqual(bare);
+          const now = await page.evaluate(others);
+          expect(unmoved(bare, now), JSON.stringify({ bare, now })).toBe(true);
+          seen.push(...parts.map((p) => p.part));
           await tick(page, 8000);
         }
+        for (const w of shows) expect(seen.join(" / ")).toContain(w);
       });
     },
   );

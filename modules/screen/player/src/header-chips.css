@@ -47,7 +47,10 @@
     text-transform: uppercase;
   }
 
-  .lanstage-widget__chip[data-kind="quiet_hours"] > .lanstage-widget__chip-label {
+  /* By its class: the tree draws no `data-` attribute (tree.ts ATTRS), so a `data-kind` rule never
+     matched and quiet hours wore food's colour (#1615, #1740). Data lengthens a class without its
+     `_` (tree.ts attrText): the kind `quiet_hours` draws `--quiethours`. */
+  .lanstage-widget__chip--quiethours > .lanstage-widget__chip-label {
     --lanstage-chip-colour: var(--lanstage-color-accent);
   }
 
