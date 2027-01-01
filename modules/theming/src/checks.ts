@@ -54,6 +54,7 @@ const WIDGETS = new Set([
   "match_called",
   "winner_card",
   "sting",
+  "finals",
 ]);
 
 export const isObject = (v: unknown): v is Record<string, unknown> =>

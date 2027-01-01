@@ -195,4 +195,18 @@ describe("a box nothing fills", () => {
       "The Crowd meter area stays empty on the screens: nothing fills it.",
     ]);
   });
+
+  it("knows the screen's Finals box (#1730)", () => {
+    const layout = {
+      id: "main",
+      name: "Main",
+      aspect: "16:9",
+      grid: { columns: 4, rows: 3 },
+      regions: [{ id: "finals", area: { column: 1, row: 1, columns: 2, rows: 1 }, widgets: [{ widget: "finals" }] }], // prettier-ignore
+    };
+    const unknown = checkManifest({ schema_version: 1, name: "T", layouts: [layout] }).filter(
+      (p) => p.code === "widget_unknown",
+    );
+    expect(unknown).toEqual([]);
+  });
 });
