@@ -14,7 +14,7 @@ from finals_build import built
 from finals_fake import ADDRESS, KEY, FakeApp
 from test_guild import bound
 
-from lanstage_bot import finals_posts, finals_reader
+from lanstage_bot import finals_calls_send, finals_posts, finals_reader
 
 PATH = "/api/bot/finals/connection"
 
@@ -69,11 +69,13 @@ class World:
     settings: FakeSettings
 
     async def step(self, answer: dict[str, Any] | None = None) -> None:
-        """One read of the app, and the posts that are due sent, as the reader's tick does."""
+        """One read of the app, and the posts and match messages that are due sent, as the
+        reader's tick does."""
         if answer is not None:
             self.app.answer = answer
         await finals_reader.read(self.env.deps, "ev-a")
         await finals_posts.send(self.env.deps, "ev-a")
+        await finals_calls_send.send(self.env.deps, "ev-a")
 
     def posts(self) -> list[dict[str, Any]]:
         return self.env.discord.messages.get(self.finals, [])

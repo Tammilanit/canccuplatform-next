@@ -41,6 +41,8 @@ class FakeApp:
     refuse: dict[str, tuple[int, str]] = field(default_factory=dict)
     """A provider call (`register`, `entry`, `cancel`, `link`) → its (HTTP status, error code)."""
     link: str = LINK
+    players: list[dict[str, Any]] | None = None
+    """The season's players read (#1733); None: an app without it, which answers 404."""
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.seen.append(request)
@@ -59,6 +61,10 @@ class FakeApp:
             if self.status is not None:
                 return httpx.Response(200, json={"season": self.status})
             return httpx.Response(200, json={"season": season and {"id": str(season["id"])}})
+        if path.startswith("/api/provider/seasons/") and path.endswith("/players"):
+            if self.players is None or season is None or path.split("/")[4] != str(season["id"]):
+                return httpx.Response(404, json={"error": "Not found"})
+            return httpx.Response(200, json={"players": self.players})
         if path.startswith("/api/provider/"):
             return self.provider(request, path.removeprefix("/api/provider"))
         if path == "/api/seasons":

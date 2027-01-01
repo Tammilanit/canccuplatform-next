@@ -29,10 +29,14 @@ def test_the_registration_is_the_contracts_block() -> None:
     assert FINALS == contract_block()
     assert FINALS["owner"] == "bot"
     assert FINALS["parts"]["event"]["defaults"] == {"push": False, "discord_dm": False}
+    # The match message (#1733) is on for everybody it names: they signed up themselves.
+    assert FINALS["parts"]["personal"]["defaults"] == {"push": True, "discord_dm": False}
     events = [t["event"] for t in FINALS["triggers"]]
-    assert events == ["bot.finals.signup_opened", "bot.finals.champions"]
+    ready = ["bot.finals.match_ready"] * 2
+    assert events == ["bot.finals.signup_opened", "bot.finals.champions", *ready]
     for t in FINALS["triggers"]:
         assert "url" not in t and set(t["fi"]) == {"title", "body"}
+        assert "urgent" not in t  # held through quiet hours by the bot itself
 
 
 async def test_it_is_registered_until_notify_answers() -> None:
