@@ -18,6 +18,7 @@ async function build(js: string, css = "body {}\n", sw = "self;\n"): Promise<str
   await mkdir(dir);
   await writeFile(join(dir, "player.js"), js);
   await writeFile(join(dir, "player.css"), css);
+  for (const font of ["dinish-700-italic.woff2", "dinish-800-italic.woff2"]) await writeFile(join(dir, font), "wOF2"); // prettier-ignore
   await writeFile(join(dir, "sw.js"), sw);
   return dir;
 }

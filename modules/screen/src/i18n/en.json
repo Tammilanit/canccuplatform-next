@@ -49,6 +49,7 @@
   "countdown.tonight": "Tonight on stage",
   "finals.being_played": "{round} is being played",
   "finals.champions": "Champions",
+  "finals.command": "/finals",
   "finals.count": "{n} of {capacity}",
   "finals.full": "Sign-up is full",
   "finals.head": "The Finals",

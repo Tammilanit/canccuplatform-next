@@ -10,6 +10,7 @@ export const SECONDS: Record<string, number> = {
   "player-chips.browser.test.ts": 140,
   "player-portrait-type.browser.test.ts": 57,
   "player-finnish-fit.browser.test.ts": 81, // #1606, timed locally
+  "player-finals.browser.test.ts": 60, // #1730, timed locally
   "player-layout.browser.test.ts": 48,
   "player-tourney-gutter.browser.test.ts": 27,
   "player-live-dashboard.browser.test.ts": 23,

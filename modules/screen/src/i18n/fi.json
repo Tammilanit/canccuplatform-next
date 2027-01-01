@@ -49,6 +49,7 @@
   "countdown.tonight": "Tänä iltana lavalla",
   "finals.being_played": "{round} on käynnissä",
   "finals.champions": "Mestarit",
+  "finals.command": "/finals",
   "finals.count": "{n}/{capacity}",
   "finals.full": "Ilmoittautuminen on täynnä",
   "finals.head": "The Finals",

@@ -12,7 +12,7 @@ const cls = (base: string, field: string): Record<string, TreeNode[]> => ({
 });
 
 // The command as typed, in its own box (the tree has no `code` element).
-const CODE: TreeNode = el("span", "finals-code", [t("/finals")]);
+const CODE: TreeNode = el("span", "finals-code", [w("finals.command")]);
 
 const step = (n: string, words: TreeNode[]): TreeNode =>
   el("li", "finals-step", [el("span", "finals-n", [t(n)]), el("span", "finals-do", words)]);

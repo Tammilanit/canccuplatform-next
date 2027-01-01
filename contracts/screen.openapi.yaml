@@ -841,6 +841,7 @@ components:
                   - now_playing
                   - top_games
                   - hot_game
+                  - finals
                   - stats
                   - activity_graph
                   - voice_rooms
