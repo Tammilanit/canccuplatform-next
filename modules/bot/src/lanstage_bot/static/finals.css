@@ -7,6 +7,12 @@
   gap: 2rem;
   max-width: 76rem;
 }
+.bot-finals__side {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  min-width: 0;
+}
 @media (min-width: 60rem) {
   .bot-finals {
     /* lanstage-grid: fixed form — the connection form beside the screens settings form */

@@ -26,6 +26,7 @@ ABOUT = {
     "alerts": "Alerts for the crew, one message per incident",
     "tournaments": "Match posts, and players' clips and photos for the crew's queue",
     "match_voice": "A category for match channels",
+    "finals": "The mini tourney's news, while /finals is on here",
     "crew_role": "The crew, who see the crew channel",
     "attendee_role": "Everyone at the event",
     "alert_role": "Mentioned when something is down",
@@ -38,6 +39,7 @@ TITLES = {
     "crew": "Crew",
     "tournaments": "Tournaments",
     "match_voice": "Match voice",
+    "finals": "Finals",
     "alerts": "Alerts",
     "crew_role": "Crew",
     "attendee_role": "Attendees",
@@ -49,12 +51,14 @@ OFF_WORDS = {
     "photos": "pictures for the screen",
     "tournaments": "match posts",
     "match_voice": "a category",
+    "finals": "the mini tourney's news",
 }
 # What turns a purpose on, as the organiser knows it: its feature, not its flag.
 FEATURE_OF = {
     "pizza.enabled": "Food",
     "screen.photos": "the photo wall",
     "tournament.enabled": "Tournaments",
+    "finals.enabled": "Finals",
 }
 CHIPS = {
     "bound": ("ok", "Set", "The bot uses this one."),
@@ -169,7 +173,8 @@ def _off_row(off: list[dict[str, Any]]) -> str:
         return ""
     names = " · ".join(f"{TITLES[p['purpose']]} ({OFF_WORDS[p['purpose']]})" for p in off)
     features = list(dict.fromkeys(FEATURE_OF.get(p["flag"] or "", "its feature") for p in off))
-    turn_on = f"turn on {' or '.join(features)}"
+    listed = features[0] if len(features) == 1 else f"{', '.join(features[:-1])} or {features[-1]}"
+    turn_on = f"turn on {listed}"
     return (
         '<li class="bot-offrow"><b>Not on at this event</b>'
         f'<span>{esc(names)} — <a href="{BASE}/commands">{esc(turn_on)}</a></span></li>'

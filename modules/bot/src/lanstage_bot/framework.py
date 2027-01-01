@@ -62,6 +62,8 @@ class Caller:
     role_ids: tuple[str, ...]
     guild_id: str | None
     locale: str | None
+    username: str = ""
+    """The Discord username, for a name the nickname cannot give (`/finals`)."""
 
 
 @dataclass(frozen=True)
@@ -84,6 +86,8 @@ class Field:
     required: bool = True
     long: bool = False
     """A paragraph field rather than one line."""
+    placeholder: str = ""
+    """Shown while the field is empty: why the form opened (`/finals`: "… is taken")."""
 
 
 @dataclass(frozen=True)
@@ -162,6 +166,9 @@ class Context:
     unmark: Callable[[str, str], Awaitable[None]] | None = None
     """(channel, message): the bot's own ✅ off the message (photos.py, #912)."""
     now: Callable[[], datetime] = lambda: datetime.now(UTC)
+    finals: Callable[[], Awaitable[Any]] | None = None
+    """The event's mini tourney (finals_provider.FinalsProvider) while `/finals` is switched on
+    there, else None."""
     lang: str = "en"
     """The answer's language: the person's own choice, else the event's (speech.py)."""
 
@@ -176,7 +183,9 @@ class Context:
 
 Handler = Callable[[Context], Awaitable[Reply]]
 ComponentHandler = Callable[[Context, Component, dict[str, str]], Awaitable[Reply]]
-FormOpener = Callable[[Context, Component | None], Form | Awaitable[Form]]
+FormOpener = Callable[[Context, Component | None], Form | Reply | Awaitable[Form | Reply]]
+"""A form, or a reply that answers at once instead, as a new private message (`/finals`' Register,
+which opens its name form only when the app refuses the name: within Discord's 3 seconds)."""
 
 
 @dataclass(frozen=True)

@@ -19,6 +19,8 @@ from . import server as live
 from .access import client_ip, deps, event_admin, tenant_of
 from .connection import READ
 from .deps import Deps
+from .finals_settings import FLAG as FINALS_FLAG
+from .finals_settings import command
 from .guild import audit, check_key
 from .perms import (
     ADD_REACTIONS,
@@ -78,6 +80,8 @@ CATALOGUE = (
         "Match voice",
         VIEW_CHANNEL | MANAGE_CHANNELS | MOVE_MEMBERS,
     ),
+    # The mini tourney's news (#1729), while the Finals tab's `/finals` switch is on.
+    Purpose("finals", "channel", "finals.enabled", "finals", POST, SEND_MESSAGES),
     Purpose("crew_role", "role", None, "Crew"),
     Purpose("attendee_role", "role", None, "Attendee"),
     # Alerts in Discord (#1303, D4): the crew's alert channel, and the role mentioned on Down.
@@ -89,6 +93,16 @@ BY_NAME = {p.name: p for p in CATALOGUE}
 
 def is_on(purpose: Purpose, ctx: TenantContext) -> bool:
     return purpose.flag is None or ctx["flags"].get(purpose.flag) is True
+
+
+async def setup_ctx(d: Deps, ctx: TenantContext) -> TenantContext:
+    """The context the purposes and the setup check read. `finals.enabled` is on by default at
+    every event, but the `finals` channel carries only what the Finals tab's `/finals` switch
+    turns on (#1729): without the switch (or while admin does not answer) Finals counts as off
+    here, so no event without it gets a gap, a readiness warning or an unused #finals."""
+    if ctx["flags"].get(FINALS_FLAG) is not True or await command(d, ctx["tenant_id"]) is True:
+        return ctx
+    return {**ctx, "flags": {**ctx["flags"], FINALS_FLAG: False}}
 
 
 def exists(purpose: Purpose, server: live.Server, target: str | None) -> bool:
@@ -175,7 +189,7 @@ async def reader(request: Request) -> TenantContext:
 
 async def get_purposes(request: Request) -> Response:
     d = deps(request)
-    ctx = await reader(request)
+    ctx = await setup_ctx(d, await reader(request))
     server = await live.read(d, ctx)
     return JSONResponse({"purposes": views(ctx, server, await stored(d, ctx["tenant_id"]))})
 

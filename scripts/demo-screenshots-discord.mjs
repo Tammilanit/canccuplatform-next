@@ -185,6 +185,13 @@ export const discordShots = ({ DESK, PHONE, ARCHIVED, EVENT_ADMIN }) => [
     viewport,
     { text: "Not answering since" },
   ]),
+  // An app without the players read the match messages need (#1733; a dev stack's ?state=update).
+  ...[DESK, PHONE].map((viewport) => [
+    `discord-finals-update${viewport === PHONE ? "-phone" : ""}`,
+    "/bot/finals?state=update",
+    viewport,
+    { text: "needs an update before players get theirs" },
+  ]),
   // Last: unbinding leaves the demo event as the passes after this one found it.
   [
     "discord-unbound",

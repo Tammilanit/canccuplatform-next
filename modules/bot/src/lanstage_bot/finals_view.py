@@ -107,6 +107,10 @@ def _view(raw: Any) -> dict[str, Any]:
         if state != "register":
             signed_up = sum(len(t["players"]) for t in teams)
     by_id = {t["id"]: t for t in teams}
+    left = (raw.get("individuals") or {}).get("leftOut")
+    # A count once the season has started, never a name; during sign-up the app's list is who
+    # would not fit now, which is nobody's business on a screen.
+    left_out = len(left) if state != "register" and isinstance(left, list) else None
     live = [m["round"] for m in matches if m["status"] != "done"] if state == "active" else []
     return {
         "season": {
@@ -126,6 +130,7 @@ def _view(raw: Any) -> dict[str, Any]:
         "teams": [] if state == "register" and individual else teams,
         "rounds": rounds,
         "live_round": min(live) if live else None,
+        "left_out": left_out,
         "champions": None if champion is None else by_id.get(str(champion)),
         "places": [
             {"team_id": str(p["team_id"]), "place": p["place"]}
@@ -157,6 +162,16 @@ def _public_match(fmt: str, final_round: int, m: dict[str, Any]) -> dict[str, An
         "result": None if m["result"] is None else [str(t) for t in m["result"]],
         "targets": formats.targets(fmt, m["round"], slot),
     }
+
+
+def disputes(raw: Any) -> list[str]:
+    """The matches two teams reported differently and nobody decided yet: the crew's message
+    (finals_crew.py), never the view, so the screens and the events never know of it."""
+    return [
+        str(m["id"])
+        for m in raw.get("matches") or []
+        if m.get("disputed") is True and m.get("status") != "done"
+    ]
 
 
 def marks(raw: dict[str, Any], key: str) -> dict[str, str]:

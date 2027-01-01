@@ -26,11 +26,19 @@ import logging
 from datetime import timedelta
 from typing import Any
 
-from . import enabled, finals_news, finals_view
+from . import (
+    finals_calls,
+    finals_calls_send,
+    finals_crew,
+    finals_news,
+    finals_posts,
+    finals_undo,
+    finals_view,
+)
 from .deps import Deps
 from .finals_app import FinalsError
 from .finals_connection import PROVIDER
-from .finals_settings import screens
+from .finals_settings import on, screens
 from .providers import opened
 
 log = logging.getLogger("lanstage_bot.finals_reader")
@@ -39,13 +47,6 @@ BUSY = timedelta(seconds=30)
 QUIET = timedelta(minutes=5)
 CLAIM = timedelta(minutes=1)
 TICK_SECONDS = 5.0
-FLAG = "finals.enabled"
-
-
-def on(ctx: Any) -> bool:
-    """Finals at this event: the event live or ended but not archived, the bot and Finals on."""
-    flags = ctx["flags"]
-    return enabled.serving(ctx) and flags.get(FLAG, True) is not False
 
 
 async def claim(d: Deps, limit: int = 20) -> list[str]:
@@ -76,7 +77,8 @@ def _open(v: dict[str, Any] | None) -> bool:
 async def _connection(d: Deps, tenant: str) -> Any:
     async with d.db.tenant(tenant) as conn:
         return await conn.fetchrow(
-            "SELECT c.address, c.revision, c.tested_at, k.secret, s.view, s.marks, s.answered_at"
+            "SELECT c.address, c.revision, c.tested_at, k.secret, s.view, s.marks, s.answered_at,"
+            " s.crew, s.calls"
             " FROM bot_finals_connections c"
             " LEFT JOIN bot_provider_secrets k ON k.provider = $1"
             " LEFT JOIN bot_finals_state s ON true",
@@ -89,17 +91,20 @@ async def _unchanged(conn: Any, stamp: tuple[Any, Any]) -> bool:
     return row is not None and (row["revision"], row["tested_at"]) == stamp
 
 
-async def read(d: Deps, tenant: str) -> None:
-    """One read of one event's app, its news told and its state kept."""
+async def read(d: Deps, tenant: str) -> list[tuple[str, str]] | None:
+    """One read of one event's app, its news told and its state kept; the players read's answer
+    when it asked, for the match messages' send (never kept)."""
     ctx = await d.tenants.by_id(tenant)
     row = None if ctx is None else await _connection(d, tenant)
     if ctx is None or row is None:
         async with d.db.platform() as conn:
             await conn.execute("DELETE FROM bot_finals_routes WHERE tenant_id = $1", tenant)
-        return
+        return None
     if not on(ctx):
+        async with d.db.tenant(tenant) as conn:  # archived, say: no player is kept
+            await conn.execute("DELETE FROM bot_finals_calls")
         await _next(d, tenant, QUIET)
-        return
+        return None
     stamp = (row["revision"], row["tested_at"])
     before = None if row["view"] is None else json.loads(row["view"])
     key = opened(d, tenant, PROVIDER, row["secret"])
@@ -113,7 +118,7 @@ async def read(d: Deps, tenant: str) -> None:
         code = exc.code if isinstance(exc, FinalsError) else "nonsense"
         if await _failed(d, tenant, stamp, code):
             await _next(d, tenant, BUSY if _open(before) else QUIET)
-        return
+        return None
     marks = {} if raw is None else finals_view.marks(raw, key)
     first = row["answered_at"] is None
     # JSON null after a new key (finals_connection.py): the old digests would all look changed.
@@ -121,9 +126,12 @@ async def read(d: Deps, tenant: str) -> None:
     played = seen is not None and finals_view.active_changed(seen, marks)
     minutes = (await screens(d, tenant))["champions_minutes"]
     now = d.now()
+    memory = {} if row["calls"] is None else json.loads(row["calls"])
+    found, memory = await finals_calls.players(d, tenant, (row["address"], key), v, memory, now)
     async with d.db.tenant(tenant) as conn:
         if not await _unchanged(conn, stamp):
-            return  # another connection was saved meanwhile: its own first read keeps its state
+            # another connection was saved meanwhile: its own first read keeps its state
+            return None
         await conn.execute(
             "INSERT INTO bot_finals_state (view, marks, checked_at, answered_at, last_activity_at)"
             " VALUES ($1::jsonb, $2::jsonb, $3, $3, $4) ON CONFLICT (tenant_id) DO UPDATE SET"
@@ -136,22 +144,64 @@ async def read(d: Deps, tenant: str) -> None:
             now if played else None,
             played,
         )
-        for news_key, kind, data in [] if v is None else finals_news.news(v):
-            assert v is not None
-            told = await conn.fetchval(
-                "INSERT INTO bot_finals_told (news_key, told_at) VALUES ($1, $2)"
-                " ON CONFLICT DO NOTHING RETURNING news_key",
-                news_key,
-                now,
-            )
-            if told is None:
-                continue
-            fresh = kind == "champions" and finals_news.fresh_champions(v, now, minutes)
-            if first and not fresh:
-                continue  # old news of a newly connected app: kept as told, never told
-            await d.outbox.add(conn, finals_news.PREFIX + kind, data, version=1)
+        crew = {} if row["crew"] is None else json.loads(row["crew"])
+        disputes = [] if raw is None else finals_view.disputes(raw)
+        await _tell(d, conn, v, first, minutes, now)
+        await _crew(conn, finals_crew.crew(v, disputes, crew, now, first), now)
+        await conn.execute("UPDATE bot_finals_state SET calls = $1::jsonb", json.dumps(memory))
+        await finals_calls.write(conn, v, found, first, now)
     await d.outbox.flush(tenant)
     await _next(d, tenant, BUSY if _open(v) else QUIET)
+    return found
+
+
+async def _tell(
+    d: Deps, conn: Any, v: dict[str, Any] | None, first: bool, minutes: int, now: Any
+) -> None:
+    """The news of this read, each told once, with its post; a corrected result first, so what
+    it undid is told again as new in the same read."""
+    if v is None:
+        return
+    sid = v["season"]["id"]
+    if not first:
+        rows = await conn.fetch(
+            "SELECT news_key, round, result FROM bot_finals_told WHERE news_key LIKE $1",
+            f"s{sid}:%",
+        )
+        undone = finals_undo.undo(v, finals_undo.told_rows(rows))
+        if undone.forget:
+            await conn.execute(
+                "DELETE FROM bot_finals_told WHERE news_key = ANY($1::text[])", undone.forget
+            )
+        for data in undone.events:
+            await d.outbox.add(conn, finals_news.PREFIX + "result_undone", data, version=1)
+        if undone.champions:
+            await finals_posts.correcting(conn, f"s{sid}:champions", v["season"], now)
+    for news_key, kind, data in finals_news.news(v):
+        decided = kind == "match_decided"
+        told = await conn.fetchval(
+            "INSERT INTO bot_finals_told (news_key, told_at, round, result)"
+            " VALUES ($1, $2, $3, $4::jsonb) ON CONFLICT DO NOTHING RETURNING news_key",
+            news_key,
+            now,
+            data["round"]["round"] if decided else None,
+            json.dumps(data["match"]["result"]) if decided else None,
+        )
+        if told is None:
+            continue
+        fresh = kind == "champions" and finals_news.fresh_champions(v, now, minutes)
+        if first and not fresh:
+            continue  # old news of a newly connected app: kept as told, never told
+        await d.outbox.add(conn, finals_news.PREFIX + kind, data, version=1)
+        if kind != "teams_drawn" or v["season"]["state"] == "active":  # not after it ended
+            await finals_posts.queue_news(conn, news_key, kind, data, now)
+
+
+async def _crew(conn: Any, decided: tuple[dict[str, Any], list[Any]], now: Any) -> None:
+    memory, messages = decided
+    await conn.execute("UPDATE bot_finals_state SET crew = $1::jsonb", json.dumps(memory))
+    for key, due, body in messages:
+        await finals_posts.queue_crew(conn, key, due, body, now)
 
 
 async def _failed(d: Deps, tenant: str, stamp: tuple[Any, Any], code: str) -> bool:
@@ -173,10 +223,19 @@ async def _failed(d: Deps, tenant: str, stamp: tuple[Any, Any], code: str) -> bo
 
 async def tick(d: Deps) -> None:
     for tenant in await claim(d):
+        players = None
         try:
-            await read(d, tenant)
+            players = await read(d, tenant)
         except Exception:
             log.exception("the Finals read of %s failed", tenant)
+        try:
+            await finals_posts.send(d, tenant)  # also while the app is away: what is due
+        except Exception:
+            log.exception("the Finals posts of %s failed", tenant)
+        try:
+            await finals_calls_send.send(d, tenant, players)
+        except Exception:
+            log.exception("the Finals match messages of %s failed", tenant)
 
 
 async def run(d: Deps) -> None:

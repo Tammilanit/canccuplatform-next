@@ -1,5 +1,6 @@
 """The event's Finals connection (D19 A; contracts/bot.md, Finals): the mini tourney's address,
-the address people open and its key, set on the Discord page's Finals tab.
+the address people open and its key, set on the Discord page's Finals tab, and its `/finals`
+switch (#1729's setting `finals_command`; `/finals` in the server with it, #1722).
 
 - Saved only after a test passed: the key opens the app's provider status and the seasons read
   answers the app's shape (422 `finals_test_failed` with `error.test`, nothing saved). The test
@@ -29,9 +30,9 @@ from starlette.routing import Route
 from .access import archived, client_ip, deps, tenant_of
 from .deps import Deps
 from .finals_app import FinalsError, origin
-from .finals_settings import HIGH, LOW, MINUTES, SHOW, screens
+from .finals_settings import COMMAND, HIGH, LOW, MINUTES, SHOW, screens
 from .finals_view import Nonsense, view
-from .guild import audit
+from .guild import audit, check_key, in_background
 from .providers import FINALS, MAX_SECRET, bearer, secret_aad
 from .stats import write_settings
 
@@ -79,13 +80,14 @@ async def stored(d: Deps, tenant: str) -> dict[str, Any] | None:
 async def state(d: Deps, tenant: str) -> dict[str, Any] | None:
     async with d.db.tenant(tenant) as conn:
         row = await conn.fetchrow(
-            "SELECT view, checked_at, answered_at, failing_since, failure, last_activity_at"
-            " FROM bot_finals_state"
+            "SELECT view, checked_at, answered_at, failing_since, failure, last_activity_at,"
+            " calls FROM bot_finals_state"
         )
     if row is None:
         return None
     found = dict(row)
     found["view"] = None if row["view"] is None else json.loads(row["view"])  # jsonb is text here
+    found["calls"] = json.loads(row["calls"])
     return found
 
 
@@ -165,6 +167,8 @@ async def put_connection(request: Request) -> Response:
         if moved:  # another app: its first read tells nothing old
             await conn.execute("DELETE FROM bot_finals_state")
             await conn.execute("DELETE FROM bot_finals_told")
+            await conn.execute("DELETE FROM bot_finals_posts")
+            await conn.execute("DELETE FROM bot_finals_calls")
         elif rekeyed:  # the marks were digested with the old key: they compare with nothing
             await conn.execute("UPDATE bot_finals_state SET marks = 'null'::jsonb")
         await conn.execute(
@@ -180,6 +184,8 @@ async def put_connection(request: Request) -> Response:
     }
     await audit(d, tenant, session.user_id, "bot.finals.connection.set", changes, "finals")
     await _first_read(d, tenant)
+    if old is None:
+        in_background(_registered(d, ctx))  # a first connection: `/finals` if its switch is on
     return JSONResponse(await connection_view(d, tenant))
 
 
@@ -202,10 +208,25 @@ async def delete_connection(request: Request) -> Response:
         await conn.execute("DELETE FROM bot_provider_secrets WHERE provider = $1", PROVIDER)
         await conn.execute("DELETE FROM bot_finals_state")
         await conn.execute("DELETE FROM bot_finals_told")
+        await conn.execute("DELETE FROM bot_finals_posts")
+        await conn.execute("DELETE FROM bot_finals_calls")
         await conn.execute("DELETE FROM bot_finals_routes WHERE tenant_id = $1", tenant)
     if gone is not None:
         await audit(d, tenant, session.user_id, "bot.finals.connection.cleared", {}, "finals")
+        in_background(_registered(d, ctx))  # no connection, no `/finals`
     return Response(status_code=204)
+
+
+async def _registered(d: Deps, ctx: Any) -> None:
+    """The server's commands after the switch or the connection changed, in the background like
+    the admin's sync: a failure shows on the Commands tab as `failed`, and the next start writes
+    them again. An unchanged set costs no write (commands.py)."""
+    from . import commands  # commands → /finals → this module's readers: a cycle
+
+    try:
+        await commands.register(d, ctx)
+    except Exception:
+        log.exception("registering the commands of %s failed", ctx["tenant_id"])
 
 
 async def connection_view(d: Deps, tenant: str) -> dict[str, Any]:
@@ -225,6 +246,8 @@ async def connection_view(d: Deps, tenant: str) -> dict[str, Any]:
         "checked_at": _iso(seen.get("checked_at")),
         "answered_at": _iso(seen.get("answered_at")),
         "failing_since": _iso(seen.get("failing_since")),
+        # Whether the app answers the players read the match messages need (#1733).
+        "players": (seen.get("calls") or {}).get("players"),
         "season": None
         if season is None
         else {k: season[k] for k in ("id", "name", "state", "capacity", "signed_up")},
@@ -253,6 +276,23 @@ async def put_screens(request: Request) -> Response:
     return JSONResponse(await screens(deps(request), ctx["tenant_id"]))
 
 
+async def put_discord(request: Request) -> Response:
+    """The Finals tab's `/finals` switch: one bot at a time in a server (contracts/bot.md). It
+    decides whether the `finals` channel is needed, so the kept setup check goes."""
+    ctx, session = await _session(request, write=True)
+    command = (await _body(request)).get("command")
+    if not isinstance(command, bool):
+        raise KitError("command: true or false", status=400, code="invalid_request")
+    d = deps(request)
+    await write_settings(d, {COMMAND: command}, session.user_id)
+    async with d.db.tenant(ctx["tenant_id"]) as conn:
+        guild = await conn.fetchval("SELECT guild_id FROM bot_bindings")
+    if guild is not None:
+        await d.keys.delete(check_key(ctx["tenant_id"], guild))
+    in_background(_registered(d, ctx))  # `/finals` in or out of the server at once
+    return JSONResponse({"command": command})
+
+
 async def get_connection(request: Request) -> Response:
     ctx, _ = await _session(request, write=False)
     return JSONResponse(await connection_view(deps(request), ctx["tenant_id"]))
@@ -263,4 +303,5 @@ ROUTES = [
     Route("/api/bot/finals/connection", put_connection, methods=["PUT"]),
     Route("/api/bot/finals/connection", delete_connection, methods=["DELETE"]),
     Route("/api/bot/finals/screens", put_screens, methods=["PUT"]),
+    Route("/api/bot/finals/discord", put_discord, methods=["PUT"]),
 ]

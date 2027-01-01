@@ -8,6 +8,7 @@ import html
 from typing import Any
 
 from conftest import SHARED_ID, Env
+from fakes import FakeSettings
 from lanstage_kit.page_check import page_problems
 from test_purposes import EVERYDAY, MANAGER, put, server
 
@@ -63,9 +64,9 @@ async def test_channels_is_one_list_per_section(env: Env) -> None:
     assert "Not on at this event" in off
     assert (
         "Photos (pictures for the screen) · Tournaments (match posts) · Match voice (a category)"
-        in off
+        " · Finals (the mini tourney's news)" in off
     )
-    assert 'href="/bot/commands">turn on the photo wall or Tournaments</a>' in off
+    assert 'href="/bot/commands">turn on the photo wall, Tournaments or Finals</a>' in off
     roles = text.split(">Roles</h2>", 1)[1]
     assert '<option value="">Pick a role…</option>' in row(roles, "crew_role")
     assert ">Create @Crew<" in row(roles, "crew_role") and "Attendees" in roles
@@ -205,3 +206,27 @@ async def test_discord_down_shows_in_the_tab_not_as_an_error_page(env: Env) -> N
     env.discord.fail_next(502, path=f"/guilds/{guild.id}/channels")
     r = await page(env, "/channels")
     assert r.status_code == 200 and "Discord did not answer" in r.text
+
+
+async def test_finals_row_says_where_its_switch_is(env: Env) -> None:
+    env.deps.commands = COMMANDS
+    env.deps.settings = FakeSettings({"finals_command": True})  # on, but nothing connected yet
+    await server(env, permissions=EVERYDAY)
+    env.contexts["ev-a"]["flags"] = {"finals.enabled": True}
+    headers = env.rights.sign_in("u_org", "bot.connection.read", "tenants.flags.write")
+    text = html.unescape((await page(env, "/commands", headers)).text)
+    finals = text.split('data-flag="finals.enabled"', 1)[1].split("</li>", 1)[0]
+    assert "/finals" in finals and "Switched on the Finals tab" in finals
+    assert ">Off<" in finals and "data-bot-flag" not in finals  # no switch of the whole flag
+    await env.sql(
+        "ev-a",
+        "INSERT INTO bot_finals_connections (address, tested_at)"
+        " VALUES ('https://finals.example.org', now())",
+    )
+    text = html.unescape((await page(env, "/commands", headers)).text)
+    finals = text.split('data-flag="finals.enabled"', 1)[1].split("</li>", 1)[0]
+    assert ">On<" in finals
+    env.deps.settings.values["finals_command"] = False
+    text = html.unescape((await page(env, "/commands", headers)).text)
+    finals = text.split('data-flag="finals.enabled"', 1)[1].split("</li>", 1)[0]
+    assert ">Off<" in finals

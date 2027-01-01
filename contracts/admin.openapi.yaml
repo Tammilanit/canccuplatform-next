@@ -411,6 +411,49 @@ paths:
           $ref: "#/components/responses/ServiceUnauthenticated"
         "403":
           $ref: "#/components/responses/ServiceForbidden"
+  /internal/admin/users/by-discord/{discord_user_id}:
+    get:
+      tags: [internal]
+      operationId: getUserByDiscordForTenantsInternal
+      summary: The user of a Discord account, for the tenants module
+      description: |
+        Additive (#1733): for the tenants module's `GET /internal/tenants/users/by-discord/{discord_user_id}`,
+        which only the bot may call (its Finals match messages). The person who signed in with that Discord
+        account, removed people too; 404 `not_found` when nobody did. Only the tenants module may call it (any
+        other module is 403 `service_forbidden`). Users are global: no `tenant_id`. Internal network only.
+      security:
+        - {}
+      parameters:
+        - name: discord_user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9]{1,20}$"
+      responses:
+        "200":
+          description: The user, as `GET /internal/admin/users/{user_id}` answers it.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, name, discord_user_id]
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+                  discord_user_id:
+                    type: string
+                    pattern: "^[0-9]{1,20}$"
+                  look:
+                    $ref: "#/components/schemas/Look"
+        "401":
+          $ref: "#/components/responses/ServiceUnauthenticated"
+        "403":
+          $ref: "#/components/responses/ServiceForbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /internal/admin/users/{user_id}:
     get:
       tags: [internal]

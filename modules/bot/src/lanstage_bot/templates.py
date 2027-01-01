@@ -19,7 +19,18 @@ from . import server as live
 from .access import deps, event_admin
 from .deps import Deps
 from .perms import MANAGE_CHANNELS, MANAGE_ROLES, VIEW_CHANNEL
-from .purposes import BY_NAME, CATALOGUE, TYPES, Purpose, exists, is_on, save, stored, views
+from .purposes import (
+    BY_NAME,
+    CATALOGUE,
+    TYPES,
+    Purpose,
+    exists,
+    is_on,
+    save,
+    setup_ctx,
+    stored,
+    views,
+)
 
 ORDER = {p.name: i for i, p in enumerate(CATALOGUE)}
 
@@ -161,6 +172,7 @@ async def post_create_missing(request: Request) -> Response:
     ctx, session = await event_admin(request)
     only = await _named(request)
     server = await live.read(d, ctx)
+    ctx = await setup_ctx(d, ctx)
     bound = await stored(d, ctx["tenant_id"])
     created, skipped = await create_missing(d, ctx, server, bound, only)
     if created:

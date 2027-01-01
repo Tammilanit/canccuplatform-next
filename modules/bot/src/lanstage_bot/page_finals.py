@@ -18,11 +18,18 @@ from .page_web import BASE, View, button, form, time_words
 
 CONNECTION_API = "/api/bot/finals/connection"
 SCREENS_API = "/api/bot/finals/screens"
+DISCORD_API = "/api/bot/finals/discord"
+ONE_BOT = (
+    "One bot at a time in a server: turn the old bot's /finals and its posts off before you turn"
+    " this on. The posts go to the Finals channel (Channels); the crew's messages go to Alerts"
+    " either way."
+)
 ABOUT = (
     "Finals is the mini tourney for the game's finals: its own app, where players sign up and"
     " report. Connect it once with its address and key, and the platform knows what happens in"
     " it: the screens show sign-up, the teams, the bracket and the champions."
 )
+NEEDS_UPDATE = "Match messages: the mini tourney app needs an update before players get theirs."
 FINALS_WORD = re.compile(r"\bfinals\b", re.IGNORECASE)
 ROWS = (
     ("signup_minutes", "Sign-up open", "How long it stays up"),
@@ -67,10 +74,13 @@ def state_line(view: View, conn: dict[str, Any]) -> str:
         icon, tone = "check-circle", "ok"
         head = f"Connected · checked {_when(view, conn['answered_at'])}"
         sub = _season_line(conn["season"])
+    more = ""
+    if conn.get("players") == "missing":  # #1733: the app has no players read yet
+        more = f'<p class="lanstage-muted">{esc(NEEDS_UPDATE)}</p>'
     return (
         f'<div class="bot-finals__state bot-finals__state--{tone}">{ui.icon(icon)}'
         f'<div><p class="bot-finals__head">{esc(head)}</p>'
-        f'<p class="lanstage-muted">{esc(sub)}</p></div></div>'
+        f'<p class="lanstage-muted">{esc(sub)}</p>{more}</div></div>'
     )
 
 
@@ -185,6 +195,25 @@ def screens(view: View, settings: dict[str, Any], items: list[dict[str, Any]] | 
     )
 
 
+def discord(view: View, command: bool | None) -> str:
+    """The `/finals` switch (off by default): this bot answers `/finals` and posts the news."""
+    can = writes(view)
+    checked = " checked" if command else ""
+    switch = (
+        f'<input class="lanstage-switch" type="checkbox" name="command" role="switch"'
+        f' data-bot-bool aria-label="/finals here"{checked}{"" if can else " disabled"}>'
+    )
+    body = (
+        '<ul class="bot-finals__rows"><li class="bot-finals__row"><div>'
+        f'<p>/finals and the channel posts</p><p class="lanstage-muted">{esc(ONE_BOT)}</p></div>'
+        f"{switch}</li></ul>"
+    )
+    if can:
+        body += f'<div class="bot-finals__actions">{button("Save", type="submit")}</div>'
+        body = form(DISCORD_API, "PUT", f"{BASE}/finals?done=finals_discord", body)
+    return f'<section class="bot-finals__discord"><h2>In Discord</h2>{body}</section>'
+
+
 def run_of_show(view: View, items: list[dict[str, Any]] | None) -> str:
     """Which run-of-show items count as Finals: those with Finals in their title (D11 B)."""
     if items is None:
@@ -207,8 +236,11 @@ def body(
     conn: dict[str, Any],
     settings: dict[str, Any],
     items: list[dict[str, Any]] | None,
+    command: bool | None = False,
 ) -> str:
-    """Not connected: what Finals is, and the two fields; connected: both halves."""
+    """Not connected: what Finals is, and the two fields; connected: both halves, the Discord
+    switch under the connection."""
     if not conn["connected"]:
         return f'<div class="bot-finals">{connection(view, conn)}</div>'
-    return f'<div class="bot-finals">{connection(view, conn)}{screens(view, settings, items)}</div>'
+    side = f'<div class="bot-finals__side">{connection(view, conn)}{discord(view, command)}</div>'
+    return f'<div class="bot-finals">{side}{screens(view, settings, items)}</div>'

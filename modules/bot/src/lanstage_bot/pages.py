@@ -34,7 +34,7 @@ from .page_dms import section as dev_dms
 from .page_overview import Overview, cards, edge, history, unbind_form
 from .page_stats import statistics
 from .page_web import View, answer_notice, render, steps_bar, to_start, view_of
-from .purposes import stored, views
+from .purposes import setup_ctx, stored, views
 
 SETUP_ABOUT = "Connect your event's Discord server. About five minutes."
 ARCHIVED_ABOUT = "No server is connected, and an archived event takes none."
@@ -57,9 +57,13 @@ async def _ended(d: Deps, tenant: str) -> dict[str, Any] | None:
     return json.loads(raw) if raw else None
 
 
-def _counts(d: Deps, view: View) -> tuple[int, int]:
+async def _finals(d: Deps, view: View) -> bool:
+    return await commands.finals_switch(d, view.ctx) is True
+
+
+def _counts(d: Deps, view: View, finals: bool) -> tuple[int, int]:
     """(slash commands, message menus) the server has for the event's flags now."""
-    wanted = commands.wanted(d, view.ctx)
+    wanted = commands.wanted(d, view.ctx, finals)
     menus = sum(1 for c in wanted if c.get("type") == 3)
     return len(wanted) - menus, menus
 
@@ -100,7 +104,12 @@ async def start(request: Request) -> Response:
         )
     kept = await d.keys.get(setup_check.key(tenant, conn["guild"]["guild_id"]))
     o = Overview(
-        conn, counted, json.loads(kept) if kept else None, _counts(d, view), ended, d.now()
+        conn,
+        counted,
+        json.loads(kept) if kept else None,
+        _counts(d, view, await _finals(d, view)),
+        ended,
+        d.now(),
     )
     body = answer_notice(request) + edge(view, o, conn) + cards(view, o)
     body += await _statistics(d, view) + await dev_dms(d, view)
@@ -161,7 +170,9 @@ async def channels_tab(request: Request) -> Response:
     server, trouble = await _server(request, view)
     body = trouble
     if server is not None:
-        purposes = views(view.ctx, server, await stored(deps(request), view.ctx["tenant_id"]))
+        d = deps(request)
+        ctx = await setup_ctx(d, view.ctx)
+        purposes = views(ctx, server, await stored(d, ctx["tenant_id"]))
         body = page_channels.channels(view, purposes, server, setup_mode, request.query_params)
     return _framed(request, view, conn, "/channels", 3, setup_mode, body)
 
@@ -197,12 +208,14 @@ async def commands_tab(request: Request) -> Response:
         return found
     view, conn, _ = found
     d = deps(request)
-    body = page_commands.body(view, conn["guild"], d.commands, _counts(d, view))
+    finals = await _finals(d, view)
+    body = page_commands.body(view, conn["guild"], d.commands, _counts(d, view, finals), finals)
     return _framed(request, view, conn, "/commands", 0, False, body)
 
 
 def shot_states(d: Deps) -> bool:
-    """A dev stack's screenshots may ask the Finals tab for its not-answering state (#1721)."""
+    """A dev stack's screenshots may ask the Finals tab for its not-answering state (#1721) and
+    for an app without the players read (#1733), which no demo feed causes."""
     return d.dev and os.environ.get("LANSTAGE_BOT_FINALS_SHOT_STATES") == "1"
 
 
@@ -214,11 +227,16 @@ async def finals_tab(request: Request) -> Response:
     d = deps(request)
     tenant = view.ctx["tenant_id"]
     finals = await finals_connection.connection_view(d, tenant)
-    if request.query_params.get("state") == "down" and finals["connected"] and shot_states(d):
-        finals["failing_since"] = (d.now() - timedelta(minutes=4)).isoformat()
+    state = request.query_params.get("state")
+    if finals["connected"] and shot_states(d):
+        if state == "down":
+            finals["failing_since"] = (d.now() - timedelta(minutes=4)).isoformat()
+        elif state == "update":
+            finals["players"] = "missing"
     settings = await finals_settings.screens(d, tenant)
+    command = await finals_settings.command(d, tenant)
     items = None if d.agenda is None else await d.agenda.items(tenant)
-    body = page_finals.body(view, finals, settings, items)
+    body = page_finals.body(view, finals, settings, items, command)
     return _framed(request, view, conn, "/finals", 0, False, body)
 
 

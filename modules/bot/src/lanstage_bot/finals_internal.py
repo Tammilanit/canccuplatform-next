@@ -19,8 +19,7 @@ from starlette.routing import Route
 from .access import deps
 from .deps import Deps
 from .finals_connection import state, stored
-from .finals_reader import on
-from .finals_settings import screens
+from .finals_settings import on, screens
 
 CALLERS = {"screen", "moments"}
 GONE_AFTER = timedelta(minutes=10)

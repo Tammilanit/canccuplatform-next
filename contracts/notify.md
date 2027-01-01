@@ -51,6 +51,8 @@ Each topic type has an event-wide part, a personal part, or both. An attendee op
 | | | | `tournament.match.called` | personal: `data.user_ids` (each player of the match) | additive (#1648): one trigger per spot of the match (the spot's parts, [tournament.md](tournament.md#the-screens-read)), its Finnish text naming the spot ("Yläkaavion välierä · Ottelu 2"), then one without `where`, the matches module's label, for a match without parts; all share the event's key, so the first that matches is sent | yes |
 | | | | `tournament.player.where_to_go` (additive, #948, D11) | personal: `data.user_ids` (the one player not in voice) | one text with the team, one without (solo), each naming the room, or none when `data.room` is null; expires after 60 minutes | yes |
 | | | | (`tournament.checkin.opened` is not registered: check-in is presence in the tournament, D6) | | | |
+| `finals` | bot | event: event (off, off) (additive, #1729) | `bot.finals.signup_opened`, `bot.finals.champions` ([finals.md](finals.md#events)) | event: `public` | — | no |
+| | | personal: user (on, off) (additive, #1733) | `bot.finals.match_ready` ([bot.md](bot.md#finals-match-messages)) | personal: `data.user_id` (the one player it is for) | one text for a numbered match, one for a series; expires after 60 minutes | no |
 | `play` | games | personal: user (on, off) | `games.session.invited` (provisional) | `data.user_id` | — | no |
 | `game` | games | personal: entity `game` (on, off) | `games.surge.started` (#1263) | followers of `data.game.id` among current members (audience `attendees`, narrower than the event's `public`), also of a game nobody has played at the event | "<game> is hot", text only; expires when the surge ends (`games.surge.ended`, `expires_on`) or after 30 minutes; when a game surges is the games module's rule and settings ([games.md](games.md#surges)); registration in full below | no |
 | | | | `games.lfg.opened` (provisional, once LFG exists) | followers of `data.game.id` among current members | — | no |
@@ -329,6 +331,44 @@ The `game` registration in full, as the games module sends it (D11, U5, U6, L4, 
    "expires_on": {"event": "games.surge.ended", "entity_field": "data.game.id"}}]}
 ```
 
+The `finals` registration in full, as the bot module sends it (additive, #1729; U9 A of [the Finals brief](../docs/briefs/track-finals.md#plan); [finals.md](finals.md#events)). The bot tells the mini tourney's news as its own `bot.finals.*` events, so it owns the topic. The event-wide part is off for everybody until they pick it; no link (the news points to `/finals` in Discord). A push held back by quiet hours or the cap is dropped after 12 hours. Additive (#1733): the personal part, on by default (the person signed up for the tourney themselves), is the message that their match is ready, `bot.finals.match_ready` for one person with an account here ([bot.md](bot.md#finals-match-messages)); one text for a match with a number, one for a series, which has none. The bot holds it through quiet hours itself and sends it only while the match is open, so it is not urgent and is dropped after an hour:
+
+```json
+{"key": "finals", "owner": "bot", "title": "Finals",
+ "description": "When a Finals mini tourney opens for sign-up, and its champions",
+ "parts": {"event": {"scope": "event", "channels": ["push", "discord_dm"],
+                     "defaults": {"push": false, "discord_dm": false}},
+           "personal": {"scope": "user", "channels": ["push", "discord_dm"],
+                        "defaults": {"push": true, "discord_dm": false}}},
+ "triggers": [
+  {"event": "bot.finals.signup_opened", "part": "event", "audience": {"value": "public"},
+   "title": "Finals sign-up is open: {data.season.name}",
+   "body": "Sign up with /finals in Discord. No team needed: we draw them.",
+   "fi": {"title": "Finals-ilmoittautuminen auki: {data.season.name}",
+          "body": "Ilmoittaudu Discordissa komennolla /finals. Joukkuetta ei tarvita: arvomme joukkueet."},
+   "expires_after_minutes": 720},
+  {"event": "bot.finals.champions", "part": "event", "audience": {"value": "public"},
+   "title": "{data.season.name}: the champions",
+   "body": "{data.champions.name} won the Finals mini tourney.",
+   "fi": {"title": "{data.season.name}: mestarit",
+          "body": "{data.champions.name} voitti Finals-miniturnauksen."},
+   "expires_after_minutes": 720},
+  {"event": "bot.finals.match_ready", "part": "personal", "recipients": {"user_field": "data.user_id"},
+   "where": [{"field": "data.match.number", "op": "exists"}],
+   "title": "Your match is ready: {data.round.name}, match {data.match.number}",
+   "body": "You are in {data.team.name}: {data.players}. Against {data.against}. The lobby code: /finals in Discord.",
+   "fi": {"title": "Ottelusi on valmis: {data.round.name}, ottelu {data.match.number}",
+          "body": "Olet joukkueessa {data.team.name}: {data.players}. Vastassa {data.against}. Aulan koodi: /finals Discordissa."},
+   "expires_after_minutes": 60},
+  {"event": "bot.finals.match_ready", "part": "personal", "recipients": {"user_field": "data.user_id"},
+   "where": [{"field": "data.match.number", "op": "eq", "value": null}],
+   "title": "Your match is ready: {data.round.name}",
+   "body": "You are in {data.team.name}: {data.players}. Against {data.against}. The lobby code: /finals in Discord.",
+   "fi": {"title": "Ottelusi on valmis: {data.round.name}",
+          "body": "Olet joukkueessa {data.team.name}: {data.players}. Vastassa {data.against}. Aulan koodi: /finals Discordissa."},
+   "expires_after_minutes": 60}]}
+```
+
 **Quiet hours** are not a topic: Notify follows `agenda.item.added`, `.changed`, `.delayed`, `.cancelled` and `.removed` of `quiet_hours` items, and `agenda.items.cloned`, to time them (Delivery rules), whether or not the change was announced (`data.announce`).
 
 ## Topic registry
@@ -447,7 +487,7 @@ The hub is the attendee's pages, drawn on the server by Notify: Now at `/` and t
 | Now and next, the run-of-show | Guests (`public` items), members (also `attendees` items) | agenda API: `GET /api/agenda/now`, `GET /api/agenda/items` |
 | Schedule (`/notify/schedule`, additive, #1556; D7 A, D6 A, E7 of [the App track's plan](../docs/briefs/track-app.md#plan)): one list per day with a day switch and filters (All, Followed, the kinds in use; #1573; a kind that still has its starter set's name reads in the page's language, one the organisers named or renamed as they wrote it, #1604), what runs now marked, a delay with the time it was planned for, a cancelled item struck through, and a star on each item still ahead that the `schedule` topic tells about (not quiet hours, not a crew item; #1573); one item's page (`/notify/schedule/{item_id}`), which every `schedule` notification opens and a PC shows beside the list; an item removed or over says so (404 for one not there); the page reads again when shown and once a minute while it is, and an unchanged answer is 304 (its `ETag`) | Guests (the stars ask them to sign in and come back to the item) and members (the stars follow; a signed-in person who is not a member is told following is for members); an archived event's schedule stays to read without stars; off while `agenda.enabled` is off, after a draft's or the info-page mode's refusal of a guest (#1573); a star stores a follow only where this API's would, and not while `agenda.enabled` is off (#1573) | agenda API: `GET /api/agenda/items` and `GET /api/agenda/kinds` with the attendee's session; the follows of the `schedule` topic's personal part (this API). `/notify/agenda` and `/notify/agenda/{item_id}`, which notifications sent before it link, redirect there (308) |
 | Announcements | Guests and members | Moments' announcements ([moments.md](moments.md#announcements-115)): the live ones from `GET /api/moments/announcements/live` (additive, #780), on Now: an urgent one pinned on top until the crew lifts it, and the newest other one as the crew's latest message (#1557) |
-| The bell (`/notify/news`, additive, #1558; U3 A, U6 A, D9 A of [the App track's plan](../docs/briefs/track-app.md#plan)): the news first, newest on top, a dot on what came after this browser's last visit and the bell's count of them; what we tell you about as switches, which are this browser's subscription's (Schedule, From the crew, Your own things on from the start, Food and Tournament off: each topic's registered defaults, none changed); one line on the hourly cap and the quiet hours; news that was held or capped keeps a small mark; for somebody signed in the devices that get their alerts, each removable, and the Discord messages per topic with the DM fallback (`/api/notify/me`) | Guests (event-wide news; Your own things asks them to sign in) and members; off while `notify.enabled` is off | This API: the inbox, the subscription and the person's choices |
+| The bell (`/notify/news`, additive, #1558; U3 A, U6 A, D9 A of [the App track's plan](../docs/briefs/track-app.md#plan)): the news first, newest on top, a dot on what came after this browser's last visit and the bell's count of them; what we tell you about as switches, which are this browser's subscription's (Schedule, From the crew, Your own things on from the start, Food, Tournament and Finals (additive, #1729) off: each topic's registered defaults, none changed); one line on the hourly cap and the quiet hours; news that was held or capped keeps a small mark; for somebody signed in the devices that get their alerts, each removable, and the Discord messages per topic with the DM fallback (`/api/notify/me`) | Guests (event-wide news; Your own things asks them to sign in) and members; off while `notify.enabled` is off | This API: the inbox, the subscription and the person's choices |
 | The alerts card (#1558, U4 A, E4 A, E15 A): one card on Now, then our own short question, and only its "Turn on alerts" asks the browser; "Not now" keeps the card away that day; a blocked browser gets the way to unblock it on the bell page, while Now leaves it out; plain http says alerts need the event's https address; Discord's own browser and an iPhone off the home screen each say what to do; an iPhone's "Turn on" opens the steps for its home screen (`/notify/app?for=alerts`, #1559, E3 A), as it shows alerts only to an app there | Guests and members; off while `notify.enabled` is off | This API: the push key and subscribe; claim on sign-in |
 | Add a shortcut (`/notify/app`, additive, #1559; U5 A, E3 A, E15 A of [the App track's plan](../docs/briefs/track-app.md#plan); its words #1582: a visitor reads "shortcut", never "app", and the page says it is a web page, not an app from a store): the one way to the shortcut that works in this browser: the browser's own install, from our button; an iPhone's steps for its home screen (four with `?for=alerts`, ending in Turn on alerts; `?on=iphone` asks for them from another device); "You have the shortcut" when opened from it; on plain http that a shortcut needs the event's https address; else the browser's menu. On Now the offer of the shortcut (hidden until its script shows it): after alerts are on or on a second visit, where the browser can install, never when opened from the shortcut, beside the alerts card, on plain http, without a network or on the worker's offline copy (#1582); "Not now" keeps it away a week. The shortcut itself is theming's manifest ([theming.md](theming.md#the-phone-hub)), which every hub page links | Guests and members; off while `notify.enabled` is off; the info-page mode and a draft keep a guest out as on the bell page | Nothing but the event's name |
 | Notifications, preferences, subscribe and unsubscribe | Guests and members | This API |

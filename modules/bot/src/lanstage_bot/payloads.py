@@ -18,6 +18,7 @@ def caller_of(data: dict[str, Any]) -> Caller:
         role_ids=tuple(str(r) for r in member.get("roles") or ()),
         guild_id=data.get("guild_id"),
         locale=data.get("locale"),
+        username=str(user.get("username") or ""),
     )
 
 

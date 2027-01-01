@@ -71,6 +71,13 @@ settings:
     short: The champions
     help: "How long the champions have the main spot. Champions older than this are no news when the mini tourney is first connected."
     default: 10
+  # The Finals tab's "In Discord" switch (contracts/bot.md, Finals posts; #1729).
+  - key: finals_command
+    type: boolean
+    label: /finals and the Finals posts in Discord
+    short: /finals here
+    help: "On: this bot answers /finals and posts the mini tourney's news in the Finals channel. One bot at a time in a server: turn the old bot's off first."
+    default: false
 groups:
   - id: announcements
     label: Announcements in Discord
@@ -88,3 +95,7 @@ groups:
     label: Finals on the screens
     description: Whether Finals shows on the screens, and how long each moment of the mini tourney has the main spot.
     keys: [finals_show, finals_signup_minutes, finals_teams_minutes, finals_round_minutes, finals_champions_minutes]
+  - id: finals_discord
+    label: Finals in Discord
+    description: Whether this bot answers /finals and posts the mini tourney's news. One bot at a time in a server.
+    keys: [finals_command]
