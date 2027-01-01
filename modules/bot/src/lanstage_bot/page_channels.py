@@ -27,6 +27,7 @@ ABOUT = {
     "tournaments": "Match posts, and players' clips and photos for the crew's queue",
     "match_voice": "A category for match channels",
     "finals": "The mini tourney's news, while /finals is on here",
+    "finals_voice": "A category for the mini tourney teams' voice rooms, while /finals is on here",
     "crew_role": "The crew, who see the crew channel",
     "attendee_role": "Everyone at the event",
     "alert_role": "Mentioned when something is down",
@@ -40,6 +41,7 @@ TITLES = {
     "tournaments": "Tournaments",
     "match_voice": "Match voice",
     "finals": "Finals",
+    "finals_voice": "Finals voice",
     "alerts": "Alerts",
     "crew_role": "Crew",
     "attendee_role": "Attendees",
@@ -52,6 +54,7 @@ OFF_WORDS = {
     "tournaments": "match posts",
     "match_voice": "a category",
     "finals": "the mini tourney's news",
+    "finals_voice": "the mini tourney teams' voice rooms",
 }
 # What turns a purpose on, as the organiser knows it: its feature, not its flag.
 FEATURE_OF = {

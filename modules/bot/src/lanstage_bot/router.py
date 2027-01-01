@@ -21,6 +21,7 @@ from lanstage_kit.access import TenantContext
 from . import enabled, speech
 from .deps import Deps
 from .directory import Directory as Directory  # its users import it from here too
+from .finals_settings import on as finals_on
 from .guard import guarded
 from .guild import unbind
 from .payloads import caller_of
@@ -68,7 +69,13 @@ each under its feed's flag."""
 
 MATCH_VOICE_FLAG = "tournament.enabled"
 """The voice states the bot's match rooms need (room_watch.py), whatever `bot.voice` says: the
-handler `match_voice` keeps only who is in those rooms."""
+handler `match_voice` keeps only who is in those rooms. Finals on needs them too, for its teams'
+rooms (#1731)."""
+
+
+def watches_rooms(ctx: Any) -> bool:
+    return bool(ctx["flags"].get(MATCH_VOICE_FLAG, False)) or finals_on(ctx)
+
 
 BOTS_SEEN = "BOTS_SEEN"
 """Not Discord's: the bots a feed event named whose flag is off, passed on alone (`bots`), so no
@@ -290,7 +297,7 @@ class Router:
             return
         flag = FEEDS[event]
         tournament = ctx["flags"].get(MATCH_VOICE_FLAG, False)
-        if event == "VOICE_STATE_UPDATE" and tournament:
+        if event == "VOICE_STATE_UPDATE" and watches_rooms(ctx):
             await self._run("match_voice", tenant, event, data)
         if event == "MESSAGE_CREATE" and tournament:  # a clip in #tournaments (#951)
             await self._run("footage", tenant, event, data)
@@ -321,7 +328,7 @@ class Router:
         }
         kept["bots"] = named_bots(data)
         await self._run("guild", tenant, event, kept)
-        if "voice_states" in data and ctx["flags"].get(MATCH_VOICE_FLAG, False):
+        if "voice_states" in data and watches_rooms(ctx):
             voice = {"id": guild_id, "voice_states": data["voice_states"]}
             await self._run("match_voice", tenant, event, voice)
 

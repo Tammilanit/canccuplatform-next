@@ -69,7 +69,7 @@ FEATURES = (
         without=" Until then a clip or a photo posted in {channel} does not reach the crew's"
         " queue; Share a moment on the hub still does.",
     ),
-    Feature("finals", "finals.enabled", ("finals",)),
+    Feature("finals", "finals.enabled", ("finals", "finals_voice")),
     Feature("presence", "bot.presence", intent=PRESENCE),
     # Rights from Discord roles follow the members feed (B8); the bot manages only roles below
     # its own (E6).
@@ -96,6 +96,7 @@ LABELS = {
     "tournaments": "Tournaments",
     "match_voice": "Match voice",
     "finals": "Finals",
+    "finals_voice": "Finals voice",
 }
 
 
