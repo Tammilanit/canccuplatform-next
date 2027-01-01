@@ -112,11 +112,9 @@ async def test_an_app_without_the_players_read_says_it_needs_an_update(
     await connect(env)
     text = html.unescape((await page(env)).text)
     assert "needs an update" not in text
-    await env.sql("ev-a", "UPDATE bot_finals_state SET calls = '{\"players\": \"missing\"}'")
+    await env.sql("ev-a", 'UPDATE bot_finals_state SET calls = \'{"players": "missing"}\'')
     text = html.unescape((await page(env)).text)
-    assert (
-        "Match messages: the mini tourney app needs an update before players get theirs." in text
-    )
+    assert "Match messages: the mini tourney app needs an update before players get theirs." in text
 
 
 async def test_a_dev_stacks_shots_may_ask_for_the_down_state(
