@@ -31,7 +31,7 @@ from .deps import Deps
 from .finals_app import FinalsError, origin
 from .finals_settings import COMMAND, HIGH, LOW, MINUTES, SHOW, screens
 from .finals_view import Nonsense, view
-from .guild import audit
+from .guild import audit, check_key
 from .providers import FINALS, MAX_SECRET, bearer, secret_aad
 from .stats import write_settings
 
@@ -256,12 +256,18 @@ async def put_screens(request: Request) -> Response:
 
 
 async def put_discord(request: Request) -> Response:
-    """The Finals tab's `/finals` switch: one bot at a time in a server (contracts/bot.md)."""
-    _, session = await _session(request, write=True)
+    """The Finals tab's `/finals` switch: one bot at a time in a server (contracts/bot.md). It
+    decides whether the `finals` channel is needed, so the kept setup check goes."""
+    ctx, session = await _session(request, write=True)
     command = (await _body(request)).get("command")
     if not isinstance(command, bool):
         raise KitError("command: true or false", status=400, code="invalid_request")
-    await write_settings(deps(request), {COMMAND: command}, session.user_id)
+    d = deps(request)
+    await write_settings(d, {COMMAND: command}, session.user_id)
+    async with d.db.tenant(ctx["tenant_id"]) as conn:
+        guild = await conn.fetchval("SELECT guild_id FROM bot_bindings")
+    if guild is not None:
+        await d.keys.delete(check_key(ctx["tenant_id"], guild))
     return JSONResponse({"command": command})
 
 

@@ -40,8 +40,14 @@ def crew(
     first: bool,
 ) -> tuple[dict[str, Any], list[tuple[str, datetime, dict[str, Any]]]]:
     """The new memory, and the messages as (key, due, body). A newly connected app's full
-    sign-up or dispute is what it was before: nothing is told of it."""
-    memory: dict[str, Any] = {"disputed": disputes, "full_told": before.get("full_told")}
+    sign-up or dispute is what it was before: nothing is told of it. Its disputes stay `old`
+    while they stay disputed; one decided and disputed again later is new."""
+    old = disputes if first else [m for m in before.get("old", []) if m in disputes]
+    memory: dict[str, Any] = {
+        "disputed": disputes,
+        "old": old,
+        "full_told": before.get("full_told"),
+    }
     messages: list[tuple[str, datetime, dict[str, Any]]] = []
     if v is None:
         return memory | {"full": None}, messages
@@ -57,7 +63,7 @@ def crew(
             messages.append((f"s{s['id']}:full:{stamp}", now, {"kind": "full", "season": season}))
             memory["full_told"] = {"season": s["id"], "at": now.isoformat()}
     if not first:
-        for match_id in disputes:
+        for match_id in (m for m in disputes if m not in old):
             where = _where(v, match_id)
             if where is None:
                 continue

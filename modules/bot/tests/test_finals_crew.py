@@ -86,6 +86,16 @@ async def test_two_different_reports_are_told_after_a_minute(w: World, clock: Cl
     assert crew(w) == [f"**Finals · Frost Open** · {DISPUTED}"]
 
 
+async def test_a_dispute_open_when_the_app_is_connected_is_not_told(w: World, clock: Clock) -> None:
+    await w.env.sql("ev-a", "DELETE FROM bot_finals_state")  # the next read is the first
+    await w.step(disputed())
+    clock.on(seconds=30)
+    await w.step()
+    clock.on(minutes=2)
+    await w.step()
+    assert crew(w) == []
+
+
 async def test_a_dispute_decided_within_the_minute_is_not_told(w: World, clock: Clock) -> None:
     await w.step(disputed())
     clock.on(seconds=30)

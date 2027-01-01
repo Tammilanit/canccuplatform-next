@@ -22,7 +22,7 @@ from .client import iso
 from .deps import Deps
 from .guild import audit, check_key
 from .perms import MANAGE_ROLES, VIEW_CHANNEL, names
-from .purposes import BY_NAME, Purpose, exists, reader, stored
+from .purposes import BY_NAME, Purpose, exists, reader, setup_ctx, stored
 from .templates import blocked
 
 KEPT_MS = 7 * 24 * 3600 * 1000
@@ -178,6 +178,7 @@ def _role_order(server: live.Server, target: str) -> Any:
 
 
 async def compute(d: Deps, ctx: TenantContext, server: live.Server) -> dict[str, Any]:
+    ctx = await setup_ctx(d, ctx)
     bound = await stored(d, ctx["tenant_id"])
     app = await server.call(d, "GET", "/applications/@me")
     if app is None:
