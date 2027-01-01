@@ -154,6 +154,8 @@ export async function harness(
   const playerDir = await mkdtemp(join(tmpdir(), "lanstage-screen-player-"));
   await writeFile(join(playerDir, "player.js"), "export {};\n");
   await writeFile(join(playerDir, "player.css"), "body {}\n");
+  // The fonts the build copies beside player.css (finals.css, #1730).
+  for (const font of ["dinish-700-italic.woff2", "dinish-800-italic.woff2"]) await writeFile(join(playerDir, font), "wOF2"); // prettier-ignore
   await writeFile(join(playerDir, "sw.js"), "self;\n");
   const bundles = new BundleStore({ dir: bundlesDir(filesRoot), current: "test", playerDir });
   const oembedStatus = { value: 200 };

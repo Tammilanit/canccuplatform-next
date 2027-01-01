@@ -7,6 +7,7 @@
  * last page. The page on screen follows the server's clock (`pageAt`), so every screen and mirror
  * of a zone turns together, and a re-plan (a late font, a theme switch) keeps the page.
  */
+import { fitFinals } from "./finals-fit.js";
 import { pageAt, planCascade } from "./fit-cascade.js";
 import type { CascadePlan, Measure } from "./fit-cascade.js";
 import { FITTED, profileOf } from "./fit-profiles.js";
@@ -286,4 +287,6 @@ export function fitAll(root: HTMLElement, now: number): void {
   turnHot(root, now);
   fitAgendaRows(root);
   fitLists(root, now);
+  // Finals' box steps down, then pages its matches (#1730).
+  fitFinals(root, now);
 }

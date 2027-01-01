@@ -61,6 +61,7 @@ export const POOL_EN = {
   "pool.empty.now_playing": "nobody playing yet",
   "pool.empty.top_games": "no games played yet",
   "pool.empty.hot_game": "only during a surge",
+  "pool.empty.finals": "only while a mini tourney is on",
   "pool.empty.stats": "nobody counted yet",
   "pool.empty.activity_graph": "no counts yet",
   "pool.empty.voice_rooms": "nobody in voice yet",

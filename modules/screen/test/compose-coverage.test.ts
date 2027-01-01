@@ -51,6 +51,9 @@ const TYPES: Record<string, readonly string[]> = {
   now_playing: ["the players per game"],
   top_games: ["the game hours"],
   hot_game: [],
+  // The bot's Finals read has no input in the coverage world yet: finals-view.test.ts and
+  // finals-read.test.ts hold its state and its re-reads (#1730).
+  finals: [],
   leaderboard: ["the tournament's leaderboard"],
   bracket: ["the tournament's bracket"],
   tournament_progress: ["the tournament's progress"],

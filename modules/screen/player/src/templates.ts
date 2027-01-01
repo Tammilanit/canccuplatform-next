@@ -10,6 +10,7 @@ import { ACTIVITY_GRAPH, GRAPH } from "./templates-graphs.js";
 import { LIVING_TEMPLATES, PAGES } from "./templates-living.js";
 import { POP_TEMPLATES, PRINT } from "./templates-pops.js";
 import { SHOW_TEMPLATES } from "./templates-show.js";
+import { FINALS_TEMPLATES } from "./templates-finals.js";
 import { TOURNEY_TEMPLATES } from "./templates-tourney.js";
 import { THEME_BAND, el, f, img, not, sec, t, title, trend, w } from "./tree-build.js";
 import type { ScreenKey } from "./words.js";
@@ -117,14 +118,20 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
       "chips",
       el(
         "span",
-        "chip",
+        null,
         [
           el("span", "chip-label", [f("label")]),
-          el("strong", "chip-text", [f("text")]),
-          el("span", "chip-time", [f("time")]),
+          // Words that take turns in one chip (Finals' sign-up, #1730): header-chips.ts shows one.
+          el("strong", "chip-text", [
+            f("text"),
+            // A turn's short form shows where the long one has no room (Join: /finals).
+            sec("turns", el("span", "chip-turn", [el("span", "chip-long", [f("text")]), sec("short", el("span", "chip-short", [f("short")]))])), // prettier-ignore
+          ]),
+          sec("time", el("span", "chip-time", [f("time")])),
           sec("detail", el("span", "chip-detail", [t("· "), f("detail")])),
         ],
-        { "data-kind": [f("kind")] },
+        // The kind as a class too: the tree draws no `data-` attribute (tree.ts ATTRS).
+        { class: [t("lanstage-widget__chip lanstage-widget__chip--"), f("kind")], "data-kind": [f("kind")] }, // prettier-ignore
       ),
     ),
     el("p", "meta", [f("date")]),
@@ -339,6 +346,7 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
   ...POP_TEMPLATES,
   ...TOURNEY_TEMPLATES,
   ...SHOW_TEMPLATES,
+  ...FINALS_TEMPLATES,
 };
 
 interface ThemeTemplate {

@@ -13,9 +13,10 @@ import { DEFAULT_TIMES } from "./times.js";
 import type { AgendaItem } from "./widgets.js";
 import { words } from "./words.js";
 import type { Say } from "./words.js";
+import type { FinalsTag } from "./finals-view.js";
 
 export interface Chip {
-  kind: "food" | "quiet_hours";
+  kind: "food" | "quiet_hours" | "finals";
   /** The pill's word, in the item's colour. */
   label: string;
   text: string;
@@ -25,6 +26,8 @@ export interface Chip {
   detail: string | null;
   /** When it happens, for the order. */
   at: string;
+  /** Words that take turns in the one chip (Finals' sign-up, #1730); absent: none. */
+  turns?: { text: string; short?: string }[];
 }
 
 /** A chip shows from this long before its time (r2-style.md) unless the event sets its own. */
@@ -41,6 +44,8 @@ interface Input {
   leadMs?: number;
   /** The event's words; absent: English. */
   say?: Say;
+  /** Finals' tag (finals-view.ts), after every timed chip: it has no time of its own. */
+  finals?: FinalsTag | null;
 }
 
 const ms = (iso: string): number => Date.parse(iso);
@@ -113,7 +118,13 @@ export function headerChips(i: Input): Chip[] {
     ...i.items.map((x) => quietChip(x, i)),
     ...i.orders.map((o) => foodChip(o, i)),
   ].filter((c): c is Chip => c !== null);
-  return all.sort((a, b) => ms(a.at) - ms(b.at));
+  const sorted = all.sort((a, b) => ms(a.at) - ms(b.at));
+  const f = i.finals;
+  if (f == null) return sorted;
+  // Food and quiet hours keep their places before it; two at a time, it takes its turn (#1730).
+  // No time of its own: `at` stays empty, so the zone's version moves only with its words.
+  const turns = f.turns === null ? {} : { turns: f.turns };
+  return [...sorted, { kind: "finals", label: f.label, text: f.text, time: "", detail: null, at: "", ...turns }]; // prettier-ignore
 }
 
 /**

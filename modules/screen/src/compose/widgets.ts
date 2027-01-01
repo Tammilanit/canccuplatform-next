@@ -7,6 +7,7 @@ import qrcode from "qrcode-generator";
 import { graphFields, todayFields } from "./features.js";
 import { headerChips } from "./chips.js";
 import { foodView } from "./food-view.js";
+import { finalsFields, finalsTag } from "./finals-view.js";
 import { timelineFields } from "./timeline.js";
 import type { ZoneFacts } from "./facts.js";
 import { sampleFields } from "./sample.js";
@@ -237,6 +238,7 @@ function fields(
           zoneKey: facts.zoneKey ?? "",
           time: (iso) => textOf(iso, facts),
           say: words(facts.lang),
+          finals: finalsTag(facts.finals, words(facts.lang)),
           ...(facts.times === undefined ? {} : { leadMs: facts.times.chip_lead_minutes * 60_000 }),
         }),
       };
@@ -344,6 +346,8 @@ function fields(
       return milestoneBox(facts);
     case "next_chip":
       return nextChipFields(facts);
+    case "finals":
+      return finalsFields(facts.finals, words(facts.lang));
     case "food_status":
       return facts.food === undefined ? null : foodView(facts.food.orders, facts, facts.food.names);
     case "checkin_qr":

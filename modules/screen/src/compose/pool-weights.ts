@@ -4,6 +4,9 @@
  * source of its own. 1 is a turn a cycle; 2 and 3 more often; 0 leaves the widget out. The highest
  * reason wins and nothing passes 3, so two reasons never multiply into a box of one widget. The
  * evening's stories (#950) follow the hype curve: out of the hero until their session is near.
+ * Finals (#1730, decision 0037 point 6) never takes the hero and ignores the evening's hype: the
+ * mini tourney stays small between its news, and the tag beside the clock is enough where the
+ * hero is the only box it fits.
  */
 import type { MotionPhase } from "./motion.js";
 import { kindOf } from "./pool.js";
@@ -42,10 +45,13 @@ export function weightOf(key: string, widget: string, w: WeightInputs): number {
   // The hype curve (step 7 plan, L12): a story is a small box long before and long after its
   // session, and the hero only while it is live and for the result.
   if (show && w.hero === true && w.hypePhase !== "live" && w.hypePhase !== "after") return 0;
+  if (widget === "finals" && w.hero === true) return 0;
   const now = w.now.getTime();
   let weight = w.home.includes(key) ? 2 : 1;
   const raise = (to: number) => (weight = Math.max(weight, to));
-  if (kindOf(widget) === "tournament" || key === "countdown:highlight") {
+  // The hype is the evening tournament's, not the mini tourney's.
+  const hyped = kindOf(widget) === "tournament" && widget !== "finals";
+  if (hyped || key === "countdown:highlight") {
     if (w.hypePhase === "building") raise(2);
     if (w.hypePhase === "live") raise(3);
   }
