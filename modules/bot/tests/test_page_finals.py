@@ -78,9 +78,13 @@ async def test_connected_shows_the_state_and_the_screens(env: Env, app: FakeApp)
     assert "Winter Cup · sign-up open · 17 of 24" in text
     assert "Saved. Never shown again." in text and KEY not in text
     assert f'href="{ADDRESS}"' in text and "Open the mini tourney ↗" in text
-    for words in ("Show Finals", "Sign-up open", "The teams", "A new round", "The champions"):
+    for words in ("Show Finals", "Sign-up open", "The teams", "A result", "The champions"):
         assert words in text
-    assert 'name="round_minutes"' in text and 'value="5"' in text
+    # #1723: the cards' times; a new round has no card of its own any more.
+    assert 'name="signup_minutes"' in text and 'name="teams_minutes"' in text
+    assert "A new round" not in text and 'name="round_minutes"' not in text
+    assert 'name="result_seconds"' in text and 'min="30" max="600"' in text
+    assert 'value="90"' in text
     assert "In the run of show: THE FINALS, 20:00" in text
     assert "warm-up" not in text
 
@@ -150,20 +154,42 @@ async def test_the_screens_settings_are_saved(env: Env, app: FakeApp) -> None:
         "show": False,
         "signup_minutes": 20,
         "teams_minutes": 10,
-        "round_minutes": 3,
+        "result_seconds": 120,
         "champions_minutes": 60,
     }
     async with env.client() as c:
         ok = await c.put("/api/bot/finals/screens", json=body, headers=env.rights.sign_in(*LEAD))
         bad = await c.put(
             "/api/bot/finals/screens",
-            json={**body, "round_minutes": 61},
+            json={**body, "teams_minutes": 61},
+            headers=env.rights.sign_in(*LEAD),
+        )
+        short = await c.put(
+            "/api/bot/finals/screens",
+            json={**body, "result_seconds": 29},
             headers=env.rights.sign_in(*LEAD),
         )
         crew = await c.put("/api/bot/finals/screens", json=body, headers=env.reader())
-    assert (ok.status_code, bad.status_code, crew.status_code) == (200, 400, 403)
-    assert ok.json()["show"] is False and ok.json()["round_minutes"] == 3
+    assert (ok.status_code, bad.status_code, short.status_code, crew.status_code) == (
+        200,
+        400,
+        400,
+        403,
+    )
+    assert ok.json()["show"] is False and ok.json()["result_seconds"] == 120
     assert env.deps.settings.values["finals_champions_minutes"] == 60
+    assert env.deps.settings.values["finals_result_seconds"] == 120
+    # Deprecated (#1723): nothing reads it, so a save without it keeps what is stored.
+    assert "finals_round_minutes" not in env.deps.settings.values
+
+
+async def test_the_cards_times_default_to_three_minutes_and_90_seconds(
+    env: Env, app: FakeApp
+) -> None:
+    from lanstage_bot.finals_settings import screens
+
+    got = await screens(env.deps, "ev-a")
+    assert (got["signup_minutes"], got["teams_minutes"], got["result_seconds"]) == (3, 3, 90)
 
 
 async def test_the_discord_switch_is_off_until_turned_on_and_says_one_bot_at_a_time(

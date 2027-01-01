@@ -30,7 +30,18 @@ from starlette.routing import Route
 from .access import archived, client_ip, deps, tenant_of
 from .deps import Deps
 from .finals_app import FinalsError, origin
-from .finals_settings import COMMAND, HIGH, LOW, MINUTES, SHOW, screens
+from .finals_settings import (
+    COMMAND,
+    DEPRECATED,
+    HIGH,
+    LOW,
+    MINUTES,
+    RESULT,
+    RESULT_HIGH,
+    RESULT_LOW,
+    SHOW,
+    screens,
+)
 from .finals_view import Nonsense, view
 from .guild import audit, check_key, in_background
 from .providers import FINALS, MAX_SECRET, bearer, secret_aad
@@ -269,9 +280,22 @@ async def put_screens(request: Request) -> Response:
     values[SHOW] = show
     for key in MINUTES:
         value = body.get(key.removeprefix("finals_"))
+        # The deprecated one (#1723) and the result's seconds may be left out: stored stays.
+        if value is None and key in DEPRECATED:
+            continue
         if isinstance(value, bool) or not isinstance(value, int) or not LOW <= value <= HIGH:
             raise KitError(f"{key}: {LOW} to {HIGH} minutes", status=400, code="invalid_request")
         values[key] = value
+    result = body.get("result_seconds")
+    if result is not None:
+        whole = isinstance(result, int) and not isinstance(result, bool)
+        if not whole or not RESULT_LOW <= result <= RESULT_HIGH:
+            raise KitError(
+                f"{RESULT}: {RESULT_LOW} to {RESULT_HIGH} seconds",
+                status=400,
+                code="invalid_request",
+            )
+        values[RESULT] = result
     await write_settings(deps(request), values, session.user_id)
     return JSONResponse(await screens(deps(request), ctx["tenant_id"]))
 
