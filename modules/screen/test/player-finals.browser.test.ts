@@ -48,11 +48,19 @@ function longNames(r: FinalsRead): FinalsRead {
 }
 
 const twelve = FIXTURE.formats.twelve as FinalsRead[];
+
+/** The bot's read with its open matches live: their teams are in their voice rooms (#1731). */
+function inVoice(r: FinalsRead): FinalsRead {
+  const out = structuredClone(r);
+  for (const round of out.rounds) for (const m of round.matches) if (m.status === "open") m.live = true; // prettier-ignore
+  return out;
+}
 const STATES: Record<string, FinalsRead> = {
   "sign-up": read(FIXTURE.stages.signup as FinalsRead),
   full: read(FIXTURE.stages.signup as FinalsRead, { signed_up: 24 }),
   live: read(FIXTURE.stages.start as FinalsRead),
   "to-play": read(FIXTURE.stages.live3 as FinalsRead),
+  "voice-live": inVoice(read(FIXTURE.stages.live3 as FinalsRead)),
   "three-matches": read(twelve[2] as FinalsRead),
   "three-long": longNames(read(twelve[1] as FinalsRead)),
   final: read(FIXTURE.stages.live5 as FinalsRead),
@@ -182,7 +190,7 @@ describe.skipIf(browser === undefined)("Finals' small box in Chromium", () => {
   );
 
   it.each(cases)("%s, %s box: %s", async (theme, size, name) => {
-    const lang = ["full", "to-play", "three-matches"].includes(name) ? ["en", "fi"] : ["en"];
+    const lang = ["full", "to-play", "voice-live", "three-matches"].includes(name) ? ["en", "fi"] : ["en"]; // prettier-ignore
     for (const l of lang) {
       const say = words(l as "en" | "fi");
       const view = finalsFields(finalsModel(STATES[name], NOW), say) ?? {};

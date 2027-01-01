@@ -81,7 +81,7 @@ describe("the small box's view-model", () => {
       ["Match 3", null],
       ["Match 4", "live"],
     ]);
-    expect(notes(withLive(live3, true), FI)).toEqual([["Ottelu 3", null], ["Ottelu 4", "käynnissä"]]); // prettier-ignore
+    expect(notes(withLive(live3, true), FI)).toEqual([["Ottelu 3", null], ["Ottelu 4", "live"]]); // prettier-ignore
     expect(notes(withLive(live3, false), EN)).toEqual([
       ["Match 3", null],
       ["Match 4", "to play"],
