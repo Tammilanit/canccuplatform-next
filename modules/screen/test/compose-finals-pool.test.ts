@@ -52,21 +52,23 @@ describe("Finals' weight", () => {
   });
 });
 
-const facts = (): ZoneFacts =>
-  ({
-    now: new Date(NOW),
-    timeZone: "UTC",
-    origin: "https://demo.example",
-    eventName: "Demo Event",
-    logoUrl: null,
-    agenda: { current: [], next: [] },
-    venue: null,
-    ticker: { text: null, until: null, source: null },
-    stats: { members: 300, online: 120, in_voice: 30 },
-    finals: season(),
-  }) as ZoneFacts;
+const facts = (): ZoneFacts => ({
+  now: new Date(NOW),
+  timeZone: "UTC",
+  origin: "https://demo.example",
+  eventName: "Demo Event",
+  logoUrl: null,
+  agenda: { current: [], next: [] },
+  venue: null,
+  ticker: { text: null, until: null, source: null },
+  stats: { members: 300, online: 120, in_voice: 30 },
+  finals: season(),
+});
 
-function played(layoutId: string, hypePhase: string | null): Record<string, (string | undefined)[]> {
+function played(
+  layoutId: string,
+  hypePhase: string | null,
+): Record<string, (string | undefined)[]> {
   const regions = buildRegions({
     zone: { key: "main", layoutId, regions: {}, hubQr: "rotate" },
     windowLayoutId: null,

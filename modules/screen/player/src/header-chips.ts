@@ -52,16 +52,17 @@ const SHORT = "data-chip-short";
 
 /**
  * Which of a chip's turns shows: for the fit its longest, in its long or its short words, or its
- * shortest turn alone; else the clock's, in the words the fit chose.
+ * first turn alone, in its short words; else the clock's, in the words the fit chose.
  */
-type TurnMode = "longest" | "short" | "shortest" | "clock";
+type TurnMode = "longest" | "short" | "first" | "clock";
 
 /**
  * A chip whose words take turns (Finals' sign-up: how to join, then the places left; #1730) shows
  * one of them each time the chip shows: with `pages` pages of chips it shows every `pages` turns,
  * so its words turn at that pace, never the same words at each showing. The fit measures its
  * longest turn; where that has no room, the turns' short forms (Join: /finals) take turns; where
- * even those have none, only its shortest turn shows, as a detail gives way.
+ * even those have none, only its first turn shows, how to join, the tag's main job (the lead), never
+ * the places left though they are shorter; with no room for that either, the tag gives way.
  */
 function turnWords(chips: HTMLElement[], now: number, mode: TurnMode, pages = 1): void {
   for (const chip of chips) {
@@ -71,8 +72,8 @@ function turnWords(chips: HTMLElement[], now: number, mode: TurnMode, pages = 1)
     // The words a turn shows now: its short form where the chip is short of room and it has one.
     const words = (t: HTMLElement) => (chip.hasAttribute(SHORT) ? t.querySelector(".lanstage-widget__chip-short") : null) ?? t.querySelector(".lanstage-widget__chip-long") ?? t; // prettier-ignore
     const len = (t: HTMLElement) => words(t).textContent.length;
-    const pick = (longer: boolean) => turns.reduce((a, b) => (len(b) > len(a) === longer ? b : a));
-    const on = mode === "clock" ? pageAt(now, pageMs(CHIP_MS) * pages, turns.length) : turns.indexOf(pick(mode !== "shortest")); // prettier-ignore
+    const longest = () => turns.indexOf(turns.reduce((a, b) => (len(b) > len(a) ? b : a)));
+    const on = mode === "clock" ? pageAt(now, pageMs(CHIP_MS) * pages, turns.length) : mode === "first" ? 0 : longest(); // prettier-ignore
     turns.forEach((t, i) => t.toggleAttribute(TURN_AWAY, i !== on));
   }
 }
@@ -116,9 +117,9 @@ export function syncHeaderChips(root: ParentNode, now: number): void {
       turnWords(chips, now, "short");
       fit = tries.find(fits);
     }
-    const shortest = fit === undefined && turning;
-    if (shortest) {
-      turnWords(chips, now, "shortest");
+    const first = fit === undefined && turning;
+    if (first) {
+      turnWords(chips, now, "first");
       fit = tries.find(fits);
     }
     // A Finals tag with no room gives way alone: the food and quiet hours chips keep their places
@@ -134,6 +135,6 @@ export function syncHeaderChips(root: ParentNode, now: number): void {
     clock.toggleAttribute("data-chips-none", fit === undefined);
     const pages = Math.ceil(shown.length / per);
     show(shown, per, pageAt(now, pageMs(CHIP_MS), pages));
-    turnWords(chips, now, shortest && fit !== undefined ? "shortest" : "clock", pages);
+    turnWords(chips, now, first && fit !== undefined ? "first" : "clock", pages);
   }
 }

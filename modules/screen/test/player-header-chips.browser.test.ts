@@ -340,6 +340,44 @@ describe.skipIf(browser === undefined)("the header's chips", { timeout: 120_000 
     }
   });
 
+  // How to join is the sign-up tag's main job (#1730, the lead): where its turns have no room to
+  // take turns, it never falls back to the places left alone, though "1 place left" is shorter.
+  it("says how to join, never the places left alone, where only one turn has room", async () => {
+    if (browser === undefined || code === undefined) throw new Error("no browser");
+    const finals = { kind: "finals", label: "The Finals", text: "", time: "", detail: null, at: "", turns: [{ text: "Join: /finals in Discord", short: "Join: /finals" }, { text: "1 place left" }] }; // prettier-ignore
+    let gone = 0;
+    // A sweep of chip sizes across the room the short forms need, so some leave room for one only.
+    for (let px = 30; px <= 72; px += 3) {
+      const css = `.lanstage-widget__chip { font-size: ${String(px)}px !important; }`;
+      const page = await screenPage(browser, code, [1920, 1080], Date.parse(PULSE.time), (await FONTS) + css); // prettier-ignore
+      try {
+        const state = structuredClone(PULSE);
+        for (const r of state.regions)
+          for (const w of r.widgets)
+            if (w.widget === "clock") w.view = { ...w.view, chips: [finals] };
+        await draw(page, state);
+        const seen: string[] = [];
+        for (const ms of [0, 8000]) {
+          await tick(page, ms);
+          seen.push(await page.evaluate(() => {
+            const tag = document.querySelector<HTMLElement>(".lanstage-widget__chip--finals");
+            if (tag === null || tag.getClientRects().length === 0 || tag.hasAttribute("data-chip-away")) return ""; // prettier-ignore
+            const on = [...tag.querySelectorAll<HTMLElement>(".lanstage-widget__chip-turn")].find((t) => !t.hasAttribute("data-turn-away")); // prettier-ignore
+            const short = tag.hasAttribute("data-chip-short") ? on?.querySelector(".lanstage-widget__chip-short") : null; // prettier-ignore
+            return (short ?? on?.querySelector(".lanstage-widget__chip-long") ?? on)?.textContent ?? ""; // prettier-ignore
+          })); // prettier-ignore
+        }
+        const where = `${String(px)} px: ${seen.join(" / ")}`;
+        if (seen.some((s) => s.includes("1 place left"))) expect(seen.some((s) => s.includes("/finals")), where).toBe(true); // prettier-ignore
+        if (seen.some((s) => s === "")) gone += 1;
+      } finally {
+        await page.close();
+      }
+    }
+    // The sweep reaches sizes where the turns have no room, and there the tag gives way.
+    expect(gone, "no size left the turns without room").toBeGreaterThan(0);
+  });
+
   it("holds the layout guard to a chip where the half header has room for one", () => {
     expect(guardDrawn("dashboard-header-chips", "default")).not.toContain("data-chips-none");
   });
