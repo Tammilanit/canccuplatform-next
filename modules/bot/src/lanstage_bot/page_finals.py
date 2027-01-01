@@ -20,10 +20,7 @@ from .page_web import BASE, View, button, form, time_words
 CONNECTION_API = "/api/bot/finals/connection"
 SCREENS_API = "/api/bot/finals/screens"
 COMMAND_API = "/api/bot/finals/command"
-COMMAND_WHY = (
-    "One bot at a time answers /finals in a server. Leave it off while another bot answers it"
-    " there; on, the command comes to the server in a moment."
-)
+COMMAND_WHY = "One bot at a time answers it in a server: leave it off while another bot does."
 ABOUT = (
     "Finals is the mini tourney for the game's finals: its own app, where players sign up and"
     " report. Connect it once with its address and key, and the platform knows what happens in"
