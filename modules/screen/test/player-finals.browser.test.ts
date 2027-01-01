@@ -231,7 +231,8 @@ describe.skipIf(browser === undefined)("Finals' small box in Chromium", () => {
         for (const n of throughNames) expect(f.lines.some((line) => line.includes(n)), `${l}, ${size}: ${n} in ${JSON.stringify(f.lines)}`).toBe(true); // prettier-ignore
       }
       // Twelve teams' seven steps: the present one keeps its word where the box has room for it.
-      if (name === "three-matches" && size === "high") expect(drawn.road).toEqual(["Round 1"]);
+      if (name === "three-matches" && size === "high")
+        expect(drawn.road).toEqual([l === "fi" ? "Kierros 1" : "Round 1"]);
       // Every team of the round is shown on one page or another: paged, never left out.
       const teams = new Set(drawn.pages.flat());
       const expected = ((view.playing as { matches?: { teams: { name: string }[] }[] } | null)?.matches ?? []).flatMap((x) => x.teams.map((t) => t.name)); // prettier-ignore

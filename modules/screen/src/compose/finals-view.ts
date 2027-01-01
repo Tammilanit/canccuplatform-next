@@ -5,7 +5,7 @@
  * else), and every team is spelled out: "Team 3", never a bare number.
  */
 import type { FinalsModel, ModelMatch, ModelTeam, RoundKind } from "./finals.js";
-import type { Say } from "./words.js";
+import type { Say, ScreenKey } from "./words.js";
 
 /** More road than this and only the present step keeps its words (the 9 and 12 team formats). */
 const NAMED_STEPS = 5;
@@ -13,8 +13,20 @@ const NAMED_STEPS = 5;
 const teamName = (t: ModelTeam, say: Say): string =>
   t.bare ? say("finals.team", { n: t.name }) : t.name;
 
+/**
+ * The app's plain round names in the event's words; every other name ("Second Chance Quick Cash")
+ * as the app gives it. By the whole name, not the kind: a last round named "Cashout" stays so.
+ */
+const PLAIN_NAMES = new Map<string, ScreenKey>([["Semifinal", "finals.name.semi"], ["Final", "finals.name.final"], ["Final (Best of 3)", "finals.name.final_bo3"]]); // prettier-ignore
+function roundName(name: string, say: Say): string {
+  const n = /^Round (\d+)$/.exec(name)?.[1];
+  if (n !== undefined) return say("finals.name.round", { n: Number(n) });
+  const plain = PLAIN_NAMES.get(name);
+  return plain === undefined ? name : say(plain);
+}
+
 const stepName = (name: string, kind: RoundKind | "signup", say: Say): string =>
-  kind === "signup" ? say("finals.road.signup") : kind === "semi" ? say("finals.road.semi") : kind === "final" ? say("finals.road.final") : name; // prettier-ignore
+  kind === "signup" ? say("finals.road.signup") : kind === "semi" ? say("finals.road.semi") : kind === "final" ? say("finals.road.final") : roundName(name, say); // prettier-ignore
 
 function matchView(m: ModelMatch, say: Say): Record<string, unknown> {
   const teams = m.teams.map((t) => ({
@@ -36,11 +48,11 @@ function playingView(m: FinalsModel, say: Say): Record<string, unknown> {
   const matches = (m.matches ?? []).map((x) => matchView(x, say));
   const through = (m.through ?? []).map((x) => ({
     // A name never breaks inside (TEAM / 7): its own spaces do not break, the line wraps between names.
-    text: `${x.name}: ${x.teams.map((t) => teamName(t, say).replace(/ /g, "\u00a0")).join(", ")}`,
+    text: `${roundName(x.name, say)}: ${x.teams.map((t) => teamName(t, say).replace(/ /g, "\u00a0")).join(", ")}`,
   }));
   const marked = (m.matches ?? []).some((x) => x.teams.some((t) => t.mark === "through" || t.mark === "again")); // prettier-ignore
   return {
-    title: say("finals.being_played", { round: m.round?.name ?? "" }),
+    title: say("finals.being_played", { round: roundName(m.round?.name ?? "", say) }),
     // More than five steps: the other bars bare, the present one keeps its name.
     road: road.map((s) => ({ name: stepName(s.name, s.kind, say), step: s.step, named: allNamed || s.step === "now" })), // prettier-ignore
     matches,

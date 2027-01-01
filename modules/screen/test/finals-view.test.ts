@@ -64,11 +64,42 @@ describe("the small box's view-model", () => {
     expect(p.legend).toEqual({ gold: "Gold: through.", white: "White: plays again" });
   });
 
-  it("in Finnish: ottelu, kierros's own name from the app, välierä and finaali on the road", () => {
-    const p = finalsFields(stage("live3"), FI)?.playing as { title: string; road: { name: string }[]; matches: { label: string; note: string | null }[] }; // prettier-ignore
-    expect(p.title).toBe("Round 2 on käynnissä");
-    expect(p.road.map((s) => s.name)).toEqual(["Ilmoittautuminen", "Round 1", "Round 2", "Välierä", "Finaali"]); // prettier-ignore
+  type Playing = { title: string; road: { name: string }[]; through: { text: string }[]; matches: { label: string; note: string | null }[] }; // prettier-ignore
+  const playing = (r: FinalsRead, say: typeof EN) => finalsFields(model(read(r)), say)?.playing as Playing; // prettier-ignore
+
+  it("in Finnish: the app's plain round names in the event's words in the heading, the road and the through line", () => {
+    const p = finalsFields(stage("live3"), FI)?.playing as Playing;
+    expect(p.title).toBe("Kierros 2 on käynnissä");
+    expect(p.road.map((s) => s.name)).toEqual(["Ilmoittautuminen", "Kierros 1", "Kierros 2", "Välierä", "Finaali"]); // prettier-ignore
+    // Team names stay as the app gives them: the same in Discord and on the website.
+    expect(p.through).toEqual([{ text: "Välierä: Team\u00a01, Team\u00a07, Team\u00a03" }]);
     expect(p.matches.map((m) => [m.label, m.note])).toEqual([["Ottelu 3", null], ["Ottelu 4", "pelaamatta"]]); // prettier-ignore
+  });
+
+  it("in Finnish: the semi-final and the best-of-3 final, and the final in the through line", () => {
+    const eight = FIXTURE.formats.eight as FinalsRead[];
+    const semi = playing(eight[4] as FinalsRead, FI);
+    expect(semi.title).toBe("Välierä on käynnissä");
+    expect(semi.road.map((s) => s.name)).toEqual(["Ilmoittautuminen", "Kierros 1", "Kierros 2", "Välierä", "Finaali"]); // prettier-ignore
+    const final = playing(eight[5] as FinalsRead, FI);
+    expect(final.title).toBe("Finaali (paras kolmesta) on käynnissä");
+    expect(final.road.at(-1)?.name).toBe("Finaali");
+    expect(playing((FIXTURE.formats.six as FinalsRead[])[4] as FinalsRead, FI).title).toBe("Finaali on käynnissä"); // prettier-ignore
+    expect(playing((FIXTURE.formats.four as FinalsRead[])[1] as FinalsRead, FI).through).toEqual([{ text: "Finaali: Team\u00a01" }]); // prettier-ignore
+  });
+
+  it("in Finnish: every other name stays as the app gives it", () => {
+    const nine = FIXTURE.formats.nine as FinalsRead[];
+    expect(playing(nine[3] as FinalsRead, FI).title).toBe("Second Chance Quick Cash on käynnissä");
+    expect(playing(nine[3] as FinalsRead, FI).through).toEqual([{ text: "Cashout: Team\u00a01, Team\u00a02, Team\u00a04, Team\u00a05, Team\u00a07, Team\u00a08" }]); // prettier-ignore
+    expect(playing(nine[0] as FinalsRead, FI).road.map((s) => s.name)).toEqual(["Ilmoittautuminen", "Quick Cash", "Second Chance Quick Cash", "Cashout", "Välierä", "Finaali"]); // prettier-ignore
+  });
+
+  it("in English: the plain names as the app gives them", () => {
+    const eight = FIXTURE.formats.eight as FinalsRead[];
+    expect(playing(eight[4] as FinalsRead, EN).title).toBe("Semifinal is being played");
+    expect(playing(eight[5] as FinalsRead, EN).title).toBe("Final (Best of 3) is being played");
+    expect(playing((FIXTURE.formats.four as FinalsRead[])[1] as FinalsRead, EN).through).toEqual([{ text: "Final: Team\u00a01" }]); // prettier-ignore
   });
 
   it("the app's own round names stay as it gives them", () => {
