@@ -136,6 +136,8 @@ paths:
     $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1venues~1{venue_id}"
   /internal/tenants/users/{user_id}:
     $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1users~1{user_id}"
+  /internal/tenants/users/by-discord/{discord_user_id}:
+    $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1users~1by-discord~1{discord_user_id}"
   /internal/tenants/audit:
     $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1audit"
   /internal/tenants/identities/sign-in:

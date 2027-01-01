@@ -104,6 +104,19 @@ async def test_not_answering_says_since_when(env: Env, app: FakeApp) -> None:
     assert "The screens keep the last state 10 minutes" in text
 
 
+async def test_an_app_without_the_players_read_says_it_needs_an_update(
+    env: Env, app: FakeApp
+) -> None:
+    """#1733: the match messages need the app's players read; an app that answers 404 there
+    sends nothing, and the tab says so in one line."""
+    await connect(env)
+    text = html.unescape((await page(env)).text)
+    assert "needs an update" not in text
+    await env.sql("ev-a", 'UPDATE bot_finals_state SET calls = \'{"players": "missing"}\'')
+    text = html.unescape((await page(env)).text)
+    assert "Match messages: the mini tourney app needs an update before players get theirs." in text
+
+
 async def test_a_dev_stacks_shots_may_ask_for_the_down_state(
     env: Env, app: FakeApp, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -116,6 +129,9 @@ async def test_a_dev_stacks_shots_may_ask_for_the_down_state(
         shot = await c.get("/finals?state=down", headers=env.rights.sign_in(*LEAD))
     assert "Not answering" not in plain.text
     assert "Not answering since 09:56" in html.unescape(shot.text)
+    async with env.client() as c:
+        update = await c.get("/finals?state=update", headers=env.rights.sign_in(*LEAD))
+    assert "the mini tourney app needs an update" in html.unescape(update.text)
 
 
 async def test_without_the_settings_right_nothing_to_change(env: Env, app: FakeApp) -> None:

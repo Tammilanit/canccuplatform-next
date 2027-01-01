@@ -7,6 +7,7 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Any
 
+import httpx
 from lanstage_kit import AdminError
 from lanstage_kit.testing import discord as fake_discord
 
@@ -137,12 +138,21 @@ class FakeAudit:
 
 @dataclass
 class FakeUsers:
-    """The users seam: a user's Discord id, or None as while #150 does not serve it."""
+    """The users seam: a user's Discord id, or None as while #150 does not serve it; and the user
+    of a Discord account (#1733), raising while the tenants module is `down`."""
 
     discord_ids: dict[str, str] = field(default_factory=dict)
+    down: bool = False
+    asked: list[str] = field(default_factory=list)
 
     async def discord_id(self, user_id: str) -> str | None:
         return self.discord_ids.get(user_id)
+
+    async def by_discord(self, discord_user_id: str) -> str | None:
+        self.asked.append(discord_user_id)
+        if self.down:
+            raise httpx.ConnectError("tenants does not answer")
+        return next((u for u, d in self.discord_ids.items() if d == discord_user_id), None)
 
 
 @dataclass

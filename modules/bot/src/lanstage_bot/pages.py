@@ -214,7 +214,8 @@ async def commands_tab(request: Request) -> Response:
 
 
 def shot_states(d: Deps) -> bool:
-    """A dev stack's screenshots may ask the Finals tab for its not-answering state (#1721)."""
+    """A dev stack's screenshots may ask the Finals tab for its not-answering state (#1721) and
+    for an app without the players read (#1733), which no demo feed causes."""
     return d.dev and os.environ.get("LANSTAGE_BOT_FINALS_SHOT_STATES") == "1"
 
 
@@ -226,8 +227,12 @@ async def finals_tab(request: Request) -> Response:
     d = deps(request)
     tenant = view.ctx["tenant_id"]
     finals = await finals_connection.connection_view(d, tenant)
-    if request.query_params.get("state") == "down" and finals["connected"] and shot_states(d):
-        finals["failing_since"] = (d.now() - timedelta(minutes=4)).isoformat()
+    state = request.query_params.get("state")
+    if finals["connected"] and shot_states(d):
+        if state == "down":
+            finals["failing_since"] = (d.now() - timedelta(minutes=4)).isoformat()
+        elif state == "update":
+            finals["players"] = "missing"
     settings = await finals_settings.screens(d, tenant)
     command = await finals_settings.command(d, tenant)
     items = None if d.agenda is None else await d.agenda.items(tenant)

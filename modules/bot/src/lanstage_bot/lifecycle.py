@@ -71,6 +71,7 @@ async def tenant_deleted(d: Deps, tenant: str, *, discord: bool = True) -> None:
             "bot_finals_state",
             "bot_finals_told",
             "bot_finals_posts",
+            "bot_finals_calls",
         ):
             await conn.execute(f"DELETE FROM {table}")
         for table in (

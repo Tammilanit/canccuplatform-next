@@ -1311,7 +1311,7 @@ components:
           maxLength: 500
     PurposeName:
       type: string
-      enum: [announcements, now_and_next, food, photos, crew, tournaments, match_voice, crew_role, attendee_role]
+      enum: [announcements, now_and_next, food, photos, crew, tournaments, match_voice, crew_role, attendee_role, finals]
     Purpose:
       type: object
       required: [purpose, kind, flag, state, target_id, target_name, template_name]
@@ -1412,7 +1412,7 @@ components:
           description: Held by an integration (a bot's own role); such a role cannot serve a purpose.
     CheckFeatureName:
       type: string
-      enum: [announcements, now_and_next, food, photos, crew, tournaments, presence, roles]
+      enum: [announcements, now_and_next, food, photos, crew, tournaments, presence, roles, finals]
     CheckRow:
       type: object
       required: [need, where, ok, missing, fix, fix_action]

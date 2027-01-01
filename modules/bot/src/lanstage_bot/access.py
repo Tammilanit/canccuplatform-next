@@ -86,6 +86,19 @@ class UsersReader:
         value = response.json().get("discord_user_id")
         return value if isinstance(value, str) and value else None
 
+    async def by_discord(self, discord_user_id: str) -> str | None:
+        """The user who signed in with this Discord account (`GET .../users/by-discord/{id}`,
+        #1733), None when nobody did; raises while the tenants module does not answer, so a
+        Finals match message waits rather than go by the wrong path."""
+        response = await self._http.get(
+            self._base + "by-discord/" + discord_user_id, headers=self._identity.headers("tenants")
+        )
+        if response.status_code == 404:
+            return None
+        response.raise_for_status()
+        value = response.json().get("id")
+        return value if isinstance(value, str) and value else None
+
 
 class TenantsAudit:
     """`POST /internal/tenants/audit` (contracts/tenants.md, Audit log): which credential changed

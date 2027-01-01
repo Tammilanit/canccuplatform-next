@@ -73,6 +73,12 @@
                   type: [string, "null"]
                   format: date-time
                   description: Since when the app has not answered, or answered nonsense; `null` while it answers.
+                players:
+                  type: [string, "null"]
+                  enum: [ok, missing, null]
+                  description: |
+                    Additive (#1733): whether the app answers the players read the match messages need: `missing`
+                    when it answers 404 (the app needs an update; no messages then), `null` before it was asked.
                 season:
                   type: [object, "null"]
                   properties:

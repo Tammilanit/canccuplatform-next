@@ -55,6 +55,14 @@ class Feed:
             return 200, [{**row, "team_count": len(season["teams"])}]
         if path == f"/api/seasons/{s['id']}":
             return 200, season
+        if path == f"/api/provider/seasons/{s['id']}/players":
+            # Made-up players with no Discord account: the demo tells nobody (#1733).
+            players = [
+                {"discord_user_id": None, "name": p, "team_id": str(t["id"])}
+                for t in season["teams"]
+                for p in t["players"]
+            ]
+            return 200, {"players": players}
         return 404, None
 
 

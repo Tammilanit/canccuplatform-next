@@ -216,6 +216,42 @@
           application/json:
             schema:
               $ref: "../common.openapi.yaml#/components/schemas/Error"
+/internal/tenants/users/by-discord/{discord_user_id}:
+  parameters:
+    - name: discord_user_id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^[0-9]{1,20}$"
+  get:
+    tags: [internal]
+    operationId: getUserByDiscordInternal
+    summary: The user who signed in with a Discord account (the bot only)
+    description: |
+      Additive (#1733): the platform user of a Discord account, anyone who ever signed in, removed people
+      too. Only the bot may ask (a Finals player with an account is told through Notify, one without by the
+      bot's own Discord message); any other module is 403 `service_forbidden`. An account nobody signed in
+      with, or an id that is not a Discord id, is 404. Internal network only.
+    security:
+      - {}
+    responses:
+      "200":
+        description: The user.
+        content:
+          application/json:
+            schema:
+              $ref: "../tenants.openapi.yaml#/components/schemas/UserInternal"
+      "403":
+        $ref: "../tenants.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../tenants.openapi.yaml#/components/responses/NotFound"
+      "503":
+        description: "`unavailable`: admin, which holds the users until #150, did not answer or answered no user."
+        content:
+          application/json:
+            schema:
+              $ref: "../common.openapi.yaml#/components/schemas/Error"
 /internal/tenants/superadmins/sign-in:
   post:
     tags: [internal, superadmin]

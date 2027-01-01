@@ -52,6 +52,7 @@ Each topic type has an event-wide part, a personal part, or both. An attendee op
 | | | | `tournament.player.where_to_go` (additive, #948, D11) | personal: `data.user_ids` (the one player not in voice) | one text with the team, one without (solo), each naming the room, or none when `data.room` is null; expires after 60 minutes | yes |
 | | | | (`tournament.checkin.opened` is not registered: check-in is presence in the tournament, D6) | | | |
 | `finals` | bot | event: event (off, off) (additive, #1729) | `bot.finals.signup_opened`, `bot.finals.champions` ([finals.md](finals.md#events)) | event: `public` | — | no |
+| | | personal: user (on, off) (additive, #1733) | `bot.finals.match_ready` ([bot.md](bot.md#finals-match-messages)) | personal: `data.user_id` (the one player it is for) | one text for a numbered match, one for a series; expires after 60 minutes | no |
 | `play` | games | personal: user (on, off) | `games.session.invited` (provisional) | `data.user_id` | — | no |
 | `game` | games | personal: entity `game` (on, off) | `games.surge.started` (#1263) | followers of `data.game.id` among current members (audience `attendees`, narrower than the event's `public`), also of a game nobody has played at the event | "<game> is hot", text only; expires when the surge ends (`games.surge.ended`, `expires_on`) or after 30 minutes; when a game surges is the games module's rule and settings ([games.md](games.md#surges)); registration in full below | no |
 | | | | `games.lfg.opened` (provisional, once LFG exists) | followers of `data.game.id` among current members | — | no |
@@ -330,13 +331,15 @@ The `game` registration in full, as the games module sends it (D11, U5, U6, L4, 
    "expires_on": {"event": "games.surge.ended", "entity_field": "data.game.id"}}]}
 ```
 
-The `finals` registration in full, as the bot module sends it (additive, #1729; U9 A of [the Finals brief](../docs/briefs/track-finals.md#plan); [finals.md](finals.md#events)). The bot tells the mini tourney's news as its own `bot.finals.*` events, so it owns the topic. Event-wide only, and off for everybody until they pick it; no link (the news points to `/finals` in Discord). A push held back by quiet hours or the cap is dropped after 12 hours:
+The `finals` registration in full, as the bot module sends it (additive, #1729; U9 A of [the Finals brief](../docs/briefs/track-finals.md#plan); [finals.md](finals.md#events)). The bot tells the mini tourney's news as its own `bot.finals.*` events, so it owns the topic. The event-wide part is off for everybody until they pick it; no link (the news points to `/finals` in Discord). A push held back by quiet hours or the cap is dropped after 12 hours. Additive (#1733): the personal part, on by default (the person signed up for the tourney themselves), is the message that their match is ready, `bot.finals.match_ready` for one person with an account here ([bot.md](bot.md#finals-match-messages)); one text for a match with a number, one for a series, which has none. The bot holds it through quiet hours itself and sends it only while the match is open, so it is not urgent and is dropped after an hour:
 
 ```json
 {"key": "finals", "owner": "bot", "title": "Finals",
  "description": "When a Finals mini tourney opens for sign-up, and its champions",
  "parts": {"event": {"scope": "event", "channels": ["push", "discord_dm"],
-                     "defaults": {"push": false, "discord_dm": false}}},
+                     "defaults": {"push": false, "discord_dm": false}},
+           "personal": {"scope": "user", "channels": ["push", "discord_dm"],
+                        "defaults": {"push": true, "discord_dm": false}}},
  "triggers": [
   {"event": "bot.finals.signup_opened", "part": "event", "audience": {"value": "public"},
    "title": "Finals sign-up is open: {data.season.name}",
@@ -349,7 +352,21 @@ The `finals` registration in full, as the bot module sends it (additive, #1729; 
    "body": "{data.champions.name} won the Finals mini tourney.",
    "fi": {"title": "{data.season.name}: mestarit",
           "body": "{data.champions.name} voitti Finals-miniturnauksen."},
-   "expires_after_minutes": 720}]}
+   "expires_after_minutes": 720},
+  {"event": "bot.finals.match_ready", "part": "personal", "recipients": {"user_field": "data.user_id"},
+   "where": [{"field": "data.match.number", "op": "exists"}],
+   "title": "Your match is ready: {data.round.name}, match {data.match.number}",
+   "body": "You are in {data.team.name}: {data.players}. Against {data.against}. The lobby code: /finals in Discord.",
+   "fi": {"title": "Ottelusi on valmis: {data.round.name}, ottelu {data.match.number}",
+          "body": "Olet joukkueessa {data.team.name}: {data.players}. Vastassa {data.against}. Aulan koodi: /finals Discordissa."},
+   "expires_after_minutes": 60},
+  {"event": "bot.finals.match_ready", "part": "personal", "recipients": {"user_field": "data.user_id"},
+   "where": [{"field": "data.match.number", "op": "eq", "value": null}],
+   "title": "Your match is ready: {data.round.name}",
+   "body": "You are in {data.team.name}: {data.players}. Against {data.against}. The lobby code: /finals in Discord.",
+   "fi": {"title": "Ottelusi on valmis: {data.round.name}",
+          "body": "Olet joukkueessa {data.team.name}: {data.players}. Vastassa {data.against}. Aulan koodi: /finals Discordissa."},
+   "expires_after_minutes": 60}]}
 ```
 
 **Quiet hours** are not a topic: Notify follows `agenda.item.added`, `.changed`, `.delayed`, `.cancelled` and `.removed` of `quiet_hours` items, and `agenda.items.cloned`, to time them (Delivery rules), whether or not the change was announced (`data.announce`).
