@@ -140,7 +140,3 @@
     padding: 1rem 1.25rem;
   }
 }
-/* `/finals` in Discord (#1722): its own row under the connection. */
-.bot-finals__command {
-  margin-top: 1.5rem;
-}

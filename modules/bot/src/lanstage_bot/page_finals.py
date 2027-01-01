@@ -1,8 +1,7 @@
 """The Discord page's Finals tab (#1721; drawings conn-1280 and conn-390): the mini tourney's
-connection, whether this bot answers `/finals` (#1722) and Finals on the screens. Its changes go
-to the contract's API through discord.js: `PUT /api/bot/finals/connection`,
-`PUT /api/bot/finals/command` and `PUT /api/bot/finals/screens`. Shown to whoever reads the page;
-the changes to whoever holds the bot's settings right (O5)."""
+connection and Finals on the screens. Its changes go to the contract's API through discord.js:
+`PUT /api/bot/finals/connection` and `PUT /api/bot/finals/screens`. Shown to whoever reads the
+page; the changes to whoever holds the bot's settings right (O5)."""
 
 from __future__ import annotations
 
@@ -19,8 +18,6 @@ from .page_web import BASE, View, button, form, time_words
 
 CONNECTION_API = "/api/bot/finals/connection"
 SCREENS_API = "/api/bot/finals/screens"
-COMMAND_API = "/api/bot/finals/command"
-COMMAND_WHY = "One bot at a time answers it in a server: leave it off while another bot does."
 DISCORD_API = "/api/bot/finals/discord"
 ONE_BOT = (
     "One bot at a time in a server: turn the old bot's /finals and its posts off before you turn"
@@ -98,7 +95,6 @@ def connection(view: View, conn: dict[str, Any]) -> str:
     public = esc(conn.get("public_address") or "")
     if not writes(view):
         shown = f'<p class="bot-finals__address">{address}</p>' if connected else ""
-        shown += command(view, conn) if connected else ""
         return f'<section class="bot-finals__app"><h2>The mini tourney</h2>{lead}{shown}</section>'
     key_input = (
         '<input class="lanstage-input" type="password" name="key" autocomplete="off"'
@@ -141,30 +137,7 @@ def connection(view: View, conn: dict[str, Any]) -> str:
     done = f"{BASE}/finals?done=finals_saved"
     return (
         f'<section class="bot-finals__app"><h2>The mini tourney</h2>{lead}'
-        f"{form(CONNECTION_API, 'PUT', done, body)}"
-        f"{command(view, conn) if connected else ''}</section>"
-    )
-
-
-def command(view: View, conn: dict[str, Any]) -> str:
-    """`/finals` in Discord: off by default, apart from the screens (#1722)."""
-    on = bool(conn.get("command"))
-    if writes(view):
-        checked = " checked" if on else ""
-        control = form(
-            COMMAND_API,
-            "PUT",
-            f"{BASE}/finals?done=finals_command",
-            f'<input class="lanstage-switch" type="checkbox" name="on" role="switch" data-bot-bool'
-            f' data-bot-autosubmit aria-label="This bot answers /finals"{checked}>',
-        )
-    else:
-        chip = ("ok", "On", "This bot answers /finals.")
-        control = ui.status_chip(*(chip if on else ("plain", "Off", "Another bot may answer it.")))
-    return (
-        '<ul class="bot-finals__rows bot-finals__command"><li class="bot-finals__row"><div>'
-        "<p>This bot answers <code>/finals</code></p>"
-        f'<p class="lanstage-muted">{esc(COMMAND_WHY)}</p></div>{control}</li></ul>'
+        f"{form(CONNECTION_API, 'PUT', done, body)}</section>"
     )
 
 

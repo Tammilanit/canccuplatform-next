@@ -1,6 +1,6 @@
 """The world `/finals`' tests share (#1722): a fake mini tourney behind the bot's real client,
-connected through the Finals tab's API with `/finals` switched on, and the real command run
-against the fake Discord as a person sees it."""
+connected through the Finals tab's API with its `/finals` switch (the setting `finals_command`) on,
+and the real command run against the fake Discord as a person sees it."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from conftest import Env
 from crew import World, buttons, click, make_world, slash
+from fakes import FakeSettings
 from finals_fake import ADDRESS, KEY, LINK, FakeApp
 
 __all__ = ["app", "world"]  # the fixtures, for the tests that import them
@@ -26,6 +27,7 @@ SEASON = {
     "champion": None,
 }
 LEAD = ("u_lead", "bot.settings.write")
+SWITCH = "/api/bot/finals/discord"
 NONE: dict[str, list[str]] = {"parse": []}
 
 
@@ -33,13 +35,14 @@ NONE: dict[str, list[str]] = {"parse": []}
 async def app(env: Env) -> FakeApp:
     fake = FakeApp(status=dict(SEASON))
     env.deps.finals = fake.client()
+    env.deps.settings = FakeSettings()
     async with env.client() as c:
         headers = env.rights.sign_in(*LEAD)
         r = await c.put(
             "/api/bot/finals/connection", json={"address": ADDRESS, "key": KEY}, headers=headers
         )
         assert r.status_code == 200, r.text
-        r = await c.put("/api/bot/finals/command", json={"on": True}, headers=headers)
+        r = await c.put(SWITCH, json={"command": True}, headers=headers)
         assert r.status_code == 200, r.text
     fake.seen.clear()
     return fake

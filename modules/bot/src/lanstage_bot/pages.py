@@ -57,9 +57,8 @@ async def _ended(d: Deps, tenant: str) -> dict[str, Any] | None:
     return json.loads(raw) if raw else None
 
 
-async def _finals(d: Deps) -> bool:
-    async with d.db.tenant() as db:
-        return await commands.finals_switch(db)
+async def _finals(d: Deps, view: View) -> bool:
+    return await commands.finals_switch(d, view.ctx) is True
 
 
 def _counts(d: Deps, view: View, finals: bool) -> tuple[int, int]:
@@ -108,7 +107,7 @@ async def start(request: Request) -> Response:
         conn,
         counted,
         json.loads(kept) if kept else None,
-        _counts(d, view, await _finals(d)),
+        _counts(d, view, await _finals(d, view)),
         ended,
         d.now(),
     )
@@ -209,7 +208,7 @@ async def commands_tab(request: Request) -> Response:
         return found
     view, conn, _ = found
     d = deps(request)
-    finals = await _finals(d)
+    finals = await _finals(d, view)
     body = page_commands.body(view, conn["guild"], d.commands, _counts(d, view, finals), finals)
     return _framed(request, view, conn, "/commands", 0, False, body)
 

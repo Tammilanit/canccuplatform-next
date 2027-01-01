@@ -10,7 +10,7 @@ Per event, in the bot ([bot.md](bot.md#finals)): the app's **address** (an https
 - **The address guard**, the event storage target's ([tenants.md](tenants.md#event-storage)): https on port 443, every address the name resolves to public, none of the platform's own hostnames; checked at every call, the request sent to the checked address with the name kept for TLS and `Host`; no redirect followed, and no connection kept from one call to the next.
 - **A new address needs the key typed again,** so the stored key never goes to an address it was not tested with.
 - **Off:** no connection, or the flag `finals.enabled` off ([flags.yaml](flags.yaml); on by default), or the bot off or the event archived: Finals is off everywhere: the app is not read and the internal read answers `null`.
-- **`/finals`** calls the provider API below only while its own switch is on as well ([bot.md](bot.md#finals), additive #1722): off by default, since one bot at a time answers it in a server. Its calls go through the same address guard, each bounded as a whole like a read.
+- **`/finals`** calls the provider API below only while the Finals tab's `/finals` switch is on as well ([bot.md](bot.md#finals), additive #1722): off by default, since one bot at a time answers it in a server. Its calls go through the same address guard, each bounded as a whole like a read.
 
 ## The reads
 Both with the bearer (the app lets it through its read gate). The app's times are UTC without a zone (`2026-12-29 10:17:48`); the platform reads them as UTC and gives them on as ISO 8601 with `Z`. Ids are the app's integers; the platform gives them on as strings.

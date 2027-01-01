@@ -175,6 +175,7 @@ async def serve() -> None:
     async def on_event_admin(event: Event) -> None:
         await d.settings.handle_event(event)
         await d.event_settings.handle_event(event)
+        await lifecycle.on_settings(d, event)  # `/finals`' switch, after the client took it in
         await food.on_language(d, event)  # the living messages follow the event's language
         await alert_posts.record(d, event)  # the event's incidents
 

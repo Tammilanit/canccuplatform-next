@@ -19,6 +19,7 @@ from urllib.parse import quote
 
 from .deps import Deps
 from .finals_app import FinalsApp, FinalsError
+from .finals_settings import command
 from .framework import Refused, Unreachable
 
 BASE = "/api/provider"
@@ -120,15 +121,16 @@ class FinalsProvider:
 
 
 async def of(d: Deps, tenant: str) -> FinalsProvider | None:
-    """The event's provider while `/finals` is switched on there, else None."""
+    """The event's provider while `/finals`' switch is on there (the setting `finals_command`),
+    else None: a server that still lists `/finals` after it went off gets no answer from here."""
     from .providers import FINALS, opened  # providers → guild → commands → /finals: a cycle
 
-    if d.finals is None:
+    if d.finals is None or await command(d, tenant) is not True:
         return None
     async with d.db.tenant(tenant) as conn:
         row = await conn.fetchrow(
             "SELECT c.address, c.public_address, s.secret FROM bot_finals_connections c"
-            " JOIN bot_provider_secrets s ON s.provider = $1 WHERE c.command",
+            " JOIN bot_provider_secrets s ON s.provider = $1",
             FINALS,
         )
     key = None if row is None else opened(d, tenant, FINALS, row["secret"])

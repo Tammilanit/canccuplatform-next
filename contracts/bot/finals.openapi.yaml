@@ -1,6 +1,5 @@
 # Part of bot.openapi.yaml: path items only, referenced from its `paths`
-# and linted through it (contracts/README.md, Shared components). Additive, #1721 (bot.md, Finals);
-# `/api/bot/finals/command` and the connection's `command`, additive, #1722.
+# and linted through it (contracts/README.md, Shared components). Additive, #1721 (bot.md, Finals).
 /api/bot/finals/connection:
   get:
     tags: [finals]
@@ -67,7 +66,6 @@
                 address: {type: string}
                 public_address: {type: [string, "null"]}
                 key_set: {type: boolean}
-                command: {type: boolean, description: "This bot answers `/finals` in the event's server (additive, #1722); off by default."}
                 tested_at: {type: string, format: date-time}
                 checked_at: {type: [string, "null"], format: date-time, description: "The last read, answered or not."}
                 answered_at: {type: [string, "null"], format: date-time, description: "The last read the app answered."}

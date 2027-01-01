@@ -16,6 +16,7 @@ from lanstage_kit import Event, is_tenant_id
 
 from . import commands, store
 from .deps import Deps
+from .finals_settings import COMMAND
 from .game_places import places_key
 from .guild import check_key, ended_key, leave
 from .live import live_keys
@@ -144,6 +145,26 @@ async def on_tenant(d: Deps, directory: Directory, event: Event) -> None:
         if not claimed:
             return
         ctx = await d.tenants.by_id(tenant)
+        if ctx is not None:
+            await commands.register(d, ctx)
+
+
+async def on_settings(d: Deps, event: Event) -> None:
+    """`finals_command` changed in admin's Settings form (the Finals tab writes it too, and
+    registers at once): `/finals` follows in the server. Run after the settings client took the
+    change in; the hash makes the tab's second write of one set free."""
+    keys = event.data.get("keys") or []
+    if (
+        event.type != "admin.settings.changed"
+        or event.tenant is None
+        or event.data.get("module") != "bot"
+        or COMMAND not in keys
+    ):
+        return
+    async with first(d, event) as claimed:
+        if not claimed:
+            return
+        ctx = await d.tenants.by_id(event.tenant)
         if ctx is not None:
             await commands.register(d, ctx)
 

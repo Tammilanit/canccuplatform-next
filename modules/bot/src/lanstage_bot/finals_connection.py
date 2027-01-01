@@ -1,6 +1,6 @@
 """The event's Finals connection (D19 A; contracts/bot.md, Finals): the mini tourney's address,
-the address people open and its key, set on the Discord page's Finals tab, and whether this bot
-answers `/finals` (#1722: off by default, and off again with a new connection).
+the address people open and its key, set on the Discord page's Finals tab, and its `/finals`
+switch (#1729's setting `finals_command`; `/finals` in the server with it, #1722).
 
 - Saved only after a test passed: the key opens the app's provider status and the seasons read
   answers the app's shape (422 `finals_test_failed` with `error.test`, nothing saved). The test
@@ -72,8 +72,7 @@ async def _session(request: Request, *, write: bool, writable: bool = True) -> t
 async def stored(d: Deps, tenant: str) -> dict[str, Any] | None:
     async with d.db.tenant(tenant) as conn:
         row = await conn.fetchrow(
-            "SELECT address, public_address, tested_at, revision, command"
-            " FROM bot_finals_connections"
+            "SELECT address, public_address, tested_at, revision FROM bot_finals_connections"
         )
     return None if row is None else dict(row)
 
@@ -183,6 +182,8 @@ async def put_connection(request: Request) -> Response:
     }
     await audit(d, tenant, session.user_id, "bot.finals.connection.set", changes, "finals")
     await _first_read(d, tenant)
+    if old is None:
+        in_background(_registered(d, ctx))  # a first connection: `/finals` if its switch is on
     return JSONResponse(await connection_view(d, tenant))
 
 
@@ -201,7 +202,7 @@ async def delete_connection(request: Request) -> Response:
     ctx, session = await _session(request, write=True, writable=False)
     d, tenant = deps(request), ctx["tenant_id"]
     async with d.db.tenant(tenant) as conn:
-        gone = await conn.fetchrow("DELETE FROM bot_finals_connections RETURNING command")
+        gone = await conn.fetchval("DELETE FROM bot_finals_connections RETURNING address")
         await conn.execute("DELETE FROM bot_provider_secrets WHERE provider = $1", PROVIDER)
         await conn.execute("DELETE FROM bot_finals_state")
         await conn.execute("DELETE FROM bot_finals_told")
@@ -209,34 +210,14 @@ async def delete_connection(request: Request) -> Response:
         await conn.execute("DELETE FROM bot_finals_routes WHERE tenant_id = $1", tenant)
     if gone is not None:
         await audit(d, tenant, session.user_id, "bot.finals.connection.cleared", {}, "finals")
-        if gone["command"]:
-            in_background(_registered(d, ctx))
+        in_background(_registered(d, ctx))  # no connection, no `/finals`
     return Response(status_code=204)
 
 
-async def put_command(request: Request) -> Response:
-    """`/finals` on or off for the event: the server's commands are written again at once."""
-    ctx, session = await _session(request, write=True)
-    d, tenant = deps(request), ctx["tenant_id"]
-    on = (await _body(request)).get("on")
-    if not isinstance(on, bool):
-        raise KitError("on: true or false", status=400, code="invalid_request")
-    async with d.db.tenant(tenant) as conn:
-        was = await conn.fetchval("SELECT command FROM bot_finals_connections FOR UPDATE")
-        if was is not None:
-            await conn.execute("UPDATE bot_finals_connections SET command = $1", on)
-    if was is None:
-        raise KitError("connect the mini tourney first", status=409, code="not_connected")
-    if was != on:
-        changes = {"command": on}
-        await audit(d, tenant, session.user_id, "bot.finals.command.set", changes, "finals")
-        in_background(_registered(d, ctx))
-    return JSONResponse(await connection_view(d, tenant))
-
-
 async def _registered(d: Deps, ctx: Any) -> None:
-    """The server's commands after a switch, in the background like the admin's sync: a failure
-    shows on the Commands tab as `failed` and the next start writes them again."""
+    """The server's commands after the switch or the connection changed, in the background like
+    the admin's sync: a failure shows on the Commands tab as `failed`, and the next start writes
+    them again. An unchanged set costs no write (commands.py)."""
     from . import commands  # commands → /finals → this module's readers: a cycle
 
     try:
@@ -258,7 +239,6 @@ async def connection_view(d: Deps, tenant: str) -> dict[str, Any]:
         "address": conn["address"],
         "public_address": conn["public_address"],
         "key_set": await bearer(d, tenant, PROVIDER) is not None,
-        "command": conn["command"],
         "tested_at": _iso(conn["tested_at"]),
         "checked_at": _iso(seen.get("checked_at")),
         "answered_at": _iso(seen.get("answered_at")),
@@ -304,6 +284,7 @@ async def put_discord(request: Request) -> Response:
         guild = await conn.fetchval("SELECT guild_id FROM bot_bindings")
     if guild is not None:
         await d.keys.delete(check_key(ctx["tenant_id"], guild))
+    in_background(_registered(d, ctx))  # `/finals` in or out of the server at once
     return JSONResponse({"command": command})
 
 
@@ -317,6 +298,5 @@ ROUTES = [
     Route("/api/bot/finals/connection", put_connection, methods=["PUT"]),
     Route("/api/bot/finals/connection", delete_connection, methods=["DELETE"]),
     Route("/api/bot/finals/screens", put_screens, methods=["PUT"]),
-    Route("/api/bot/finals/command", put_command, methods=["PUT"]),
     Route("/api/bot/finals/discord", put_discord, methods=["PUT"]),
 ]

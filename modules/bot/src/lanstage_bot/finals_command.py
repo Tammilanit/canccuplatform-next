@@ -104,6 +104,16 @@ async def team_words(
     return ""
 
 
+async def _team(c: Context, p: FinalsProvider, season: dict[str, Any], user: str) -> str:
+    """The team sentence of a running season, or nothing when its reads fail: the status line
+    and the link still answer."""
+    try:
+        started = await _entry(p, season, user)
+        return "" if started is None else await team_words(c, p, season, started)
+    except Refused, Unreachable:
+        return ""
+
+
 async def _entry(p: FinalsProvider, season: dict[str, Any], user: str) -> dict[str, Any] | None:
     try:
         return await p.entry(str(season["id"]), user)
@@ -143,9 +153,7 @@ async def run(c: Context) -> Reply:
         if season and _open(season):
             entry = await _entry(p, season, caller.user_id)
         elif season and season.get("state") == "active":
-            started = await _entry(p, season, caller.user_id)
-            if started is not None:
-                extra = await team_words(c, p, season, started)
+            extra = await _team(c, p, season, caller.user_id)
     except Refused as refused:
         return Reply(error_text(c, refused.code))
     except Unreachable:

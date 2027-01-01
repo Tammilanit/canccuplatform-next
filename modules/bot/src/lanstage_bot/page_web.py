@@ -84,12 +84,10 @@ DONE = {
     "dms_listed": "Saved. On this dev host only the accounts listed get DMs.",
     "finals_saved": "Tested and saved. The bot reads the mini tourney from now on.",
     "finals_screens": "Saved. The screens follow at their next turn.",
-    "finals_command": "Saved. The server's /finals follows in a moment.",
     "finals_discord": "Saved. The Finals posts follow from the next news.",
 }
 ERRORS = {
     "token_invalid": "Discord refused that token. Copy it again from the Developer Portal.",
-    "not_connected": "Connect the mini tourney first.",
     "application_mismatch": "That token belongs to another application than the id you gave.",
     "client_secret_invalid": "Discord refused that client secret. Copy it again from OAuth2.",
     "application_reserved": "That is the platform's own application. Use “The platform's bot”.",

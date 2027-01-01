@@ -23,12 +23,14 @@ from lanstage_kit import current_tenant
 from lanstage_kit.access import TenantContext
 
 from . import attachments, finals_provider, photos, providers, replies, speech
+from .components import Component
 from .deps import Deps
 from .framework import (
     Button,
     Command,
     Context,
     Form,
+    FormOpener,
     NeedsSignIn,
     NoRight,
     Refused,
@@ -150,8 +152,7 @@ class Interactions:
             await self._say(ctx, data, text("answer.feature_off", lang, command=shown, event=event))
             return
         if command.form is not None:  # a form opens at once: Discord takes none after a deferral
-            context = await self._context_for(ctx, data, command, None, {}, kept_only=True)
-            await self._open(ctx, data, command, await _opened(command.form(context, None)))
+            await self._open(ctx, data, command, command.form, None)
             return
         run = command.run
         if run is None:
@@ -184,8 +185,7 @@ class Interactions:
         handle = command.on_component
         opener = command.forms.get(found.step) if data.get("type") == COMPONENT else None
         if opener is not None:  # a form opens at once: Discord takes no modal after a deferral
-            context = await self._context_for(ctx, data, command, None, {}, kept_only=True)
-            await self._open(ctx, data, command, await _opened(opener(context, found)))
+            await self._open(ctx, data, command, opener, found)
             return
         if command.lasting or (data.get("type") == MODAL_SUBMIT and "message" not in data):
             # A lasting message is everyone's: the answer is the person's own, never an edit
@@ -199,8 +199,19 @@ class Interactions:
         await self._run(ctx, data, command, None, {}, lambda c: handle(c, found, values))
 
     async def _open(
-        self, ctx: TenantContext, data: dict[str, Any], command: Command, opened: Form | Reply
+        self,
+        ctx: TenantContext,
+        data: dict[str, Any],
+        command: Command,
+        opener: FormOpener,
+        found: Component | None,
     ) -> None:
+        context = await self._context_for(ctx, data, command, None, {}, kept_only=True)
+        try:
+            opened = await _opened(opener(context, found))
+        except Exception:  # still an answer within Discord's 3 seconds, as a handler's would be
+            log.exception("the form of /%s could not be opened", command.name)
+            opened = Reply(text("answer.failed", context.lang))
         if isinstance(opened, Form):
             await self._callback(ctx, data, replies.form(self._d, ctx, command, opened))
             return

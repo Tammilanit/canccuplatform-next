@@ -8,6 +8,7 @@ import html
 from typing import Any
 
 from conftest import SHARED_ID, Env
+from fakes import FakeSettings
 from lanstage_kit.page_check import page_problems
 from test_purposes import EVERYDAY, MANAGER, put, server
 
@@ -209,6 +210,7 @@ async def test_discord_down_shows_in_the_tab_not_as_an_error_page(env: Env) -> N
 
 async def test_finals_row_says_where_its_switch_is(env: Env) -> None:
     env.deps.commands = COMMANDS
+    env.deps.settings = FakeSettings({"finals_command": True})  # on, but nothing connected yet
     await server(env, permissions=EVERYDAY)
     env.contexts["ev-a"]["flags"] = {"finals.enabled": True}
     headers = env.rights.sign_in("u_org", "bot.connection.read", "tenants.flags.write")
@@ -218,9 +220,13 @@ async def test_finals_row_says_where_its_switch_is(env: Env) -> None:
     assert ">Off<" in finals and "data-bot-flag" not in finals  # no switch of the whole flag
     await env.sql(
         "ev-a",
-        "INSERT INTO bot_finals_connections (address, tested_at, command)"
-        " VALUES ('https://finals.example.org', now(), true)",
+        "INSERT INTO bot_finals_connections (address, tested_at)"
+        " VALUES ('https://finals.example.org', now())",
     )
     text = html.unescape((await page(env, "/commands", headers)).text)
     finals = text.split('data-flag="finals.enabled"', 1)[1].split("</li>", 1)[0]
     assert ">On<" in finals
+    env.deps.settings.values["finals_command"] = False
+    text = html.unescape((await page(env, "/commands", headers)).text)
+    finals = text.split('data-flag="finals.enabled"', 1)[1].split("</li>", 1)[0]
+    assert ">Off<" in finals
