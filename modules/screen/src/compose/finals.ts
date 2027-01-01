@@ -241,6 +241,18 @@ function playing(r: FinalsRead): FinalsModel | null {
 }
 
 /**
+ * The 24 quiet hours count from the later of the last news and the season's start: the bot keeps
+ * `last_activity_at` per event, not per season, so an earlier season's last result is older
+ * than a season just started.
+ */
+function lastNews(r: FinalsRead): number | null {
+  const news = ms(r.last_activity_at);
+  const start = ms(r.season.started_at);
+  if (news === null) return start;
+  return start === null ? news : Math.max(news, start);
+}
+
+/**
  * What Finals shows at `nowMs`, or null for nothing: no read (off, cancelled in the bot, not
  * connected, gone quiet), a cancelled season, a season being played with no news for 24 hours
  * (back at any news), champions older than 12 hours. An open sign-up never goes by time.
@@ -255,7 +267,7 @@ export function finalsModel(r: FinalsRead | null | undefined, nowMs: number): Fi
     return { state: full ? "full" : "signup", season: s.name, places: { signed_up: s.signed_up, capacity, left } }; // prettier-ignore
   }
   if (s.state === "active") {
-    const last = ms(r.last_activity_at) ?? ms(s.started_at);
+    const last = lastNews(r);
     if (last !== null && nowMs - last >= QUIET_MS) return null;
     return playing(r);
   }
@@ -273,7 +285,7 @@ export function finalsChangeAt(r: FinalsRead | null | undefined, nowMs: number):
   if (r == null) return null;
   const at =
     r.season.state === "active"
-      ? (ms(r.last_activity_at) ?? ms(r.season.started_at))
+      ? lastNews(r)
       : r.season.state === "finished"
         ? ms(r.season.finished_at)
         : null;

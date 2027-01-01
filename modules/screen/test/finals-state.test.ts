@@ -60,6 +60,13 @@ describe("finalsModel: the states", () => {
     expect(finalsModel(read(FIXTURE.stages.live3 as FinalsRead, {}, 0), NOW)?.state).toBe("round");
   });
 
+  it("a new season started 1 h ago shows though the event's last news is 25 h old", () => {
+    // The bot keeps last_activity_at per event: an earlier season's last result must not hide it.
+    const r = read(FIXTURE.stages.start as FinalsRead, { started_at: ago(1) }, 25);
+    expect(finalsModel(r, NOW)?.state).toBe("round");
+    expect(finalsChangeAt(r, NOW)).toBe(NOW - 3600_000 + QUIET_MS);
+  });
+
   it("the champions show 11 h after the end and are gone at 13", () => {
     const r = read(FIXTURE.stages.done as FinalsRead, {}, 11);
     const m = finalsModel(r, NOW);
