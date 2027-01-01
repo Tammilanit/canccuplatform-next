@@ -49,7 +49,7 @@ import { todayRead } from "./spotlight-claim.js";
 import { LIVING, countedTypes, drawnNow, heldWhy, playsBy, sameDraw, shapeDisplay, shapeFor, shapeInput, withHolds } from "./shape.js"; // prettier-ignore
 import { forgetShape, readShape } from "./shape-store.js";
 import { readTourney, tourneyChangeAt, withTourney } from "./tourney.js";
-import { finalsChangeAt, finalsModel } from "./finals.js";
+import { finalsChangeAt, finalsFacts } from "./finals.js";
 import { removedIn, spokenClaim } from "./spoken.js";
 import { struckOfZone } from "./tourney-boxes.js";
 import { viewOf, type ZoneFacts } from "./widgets.js";
@@ -254,8 +254,7 @@ export async function composeZone(
       names: deps.settings.get("food_holder_names", true) !== false,
     },
     tourney: removedIn(struckOfZone(tourney, all, zoneKey), lang),
-    finals: finalsModel(finals, at.getTime()),
-    finalsRead: finals,
+    ...finalsFacts(finals, at.getTime()),
     holds,
     times: display.times,
     ...(preview.sample === true ? { sample: true } : {}),

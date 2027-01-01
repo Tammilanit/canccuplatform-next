@@ -298,3 +298,12 @@ export function finalsChangeAt(r: FinalsRead | null | undefined, nowMs: number):
   const when = at + (r.season.state === "active" ? QUIET_MS : CHAMPIONS_MS);
   return when > nowMs ? when : null;
 }
+
+/** The zone's Finals facts: the small box's and the tag's state, and the read the cards need (#1723). */
+export function finalsFacts(
+  read: FinalsRead | null,
+  nowMs: number,
+): { finals: FinalsModel | null; finalsRead: FinalsRead | null } {
+  // prettier-ignore
+  return { finals: finalsModel(read, nowMs), finalsRead: read };
+}
