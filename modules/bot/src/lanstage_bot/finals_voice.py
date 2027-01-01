@@ -12,8 +12,9 @@ earlier try made, and a room the crew made by hand is never taken.
 - **Removed** once its team can play no more (finals_rooms.playing), or its season is over or
   no longer the one read, and it has been empty for 5 minutes; whatever the switch says, as a
   release goes with the tournament off. Its own backstop, not the tournament's 3 h 15 min: 24
-  hours after the season's last news, even with people in it. An undone result makes the team
-  play again, and its room is made again.
+  hours after the season's last news, even with people in it, and no room of that season is
+  made again until newer news. An undone result makes the team play again, and its room is
+  made again; a room kept again waits its 5 minutes empty afresh.
 
 When a room was first seen empty is kept in memory: a handover waits 5 minutes more."""
 
@@ -96,7 +97,10 @@ class FinalsVoice:
             sid = None if v is None else v["season"]["id"]
             keep = {finals_rooms.key_of(t["id"]) for t in wanted}
             await self._remove(tenant, rest, held, sid, keep, last_news)
-            if wanted and sid is not None and category is not None:
+            # The backstop ended this season's rooms: making them again would undo it each
+            # minute while the stored view still says `active`. Newer news brings them back.
+            ended = last_news is not None and self._d.now() - last_news >= BACKSTOP
+            if wanted and sid is not None and category is not None and not ended:
                 await self._make(ctx, guild, rest, sid, wanted, there, str(category))
 
     async def _seen(self, tenant: str) -> tuple[dict[str, Any] | None, datetime | None]:
@@ -161,6 +165,10 @@ class FinalsVoice:
                 for r in rows
                 if r["channel_id"] is not None and (run != current or r["room_key"] not in keep)
             ]
+            for r in rows:
+                if r["channel_id"] not in going:
+                    # Kept again (an undone result, the switch back on): its 5 minutes restart.
+                    self._empty.pop((tenant, r["channel_id"]), None)
             empty = [c for c in going if await self._empty_long(tenant, c, now)]
             if empty:
                 await self._gone(tenant, rest, run, empty)

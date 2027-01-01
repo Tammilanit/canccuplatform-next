@@ -133,6 +133,40 @@ async def test_the_backstop_is_24_hours_after_the_seasons_last_news(w: Voice) ->
     assert w.names() == set()
 
 
+async def test_the_backstop_holds_while_the_season_stays_active_until_newer_news(
+    w: Voice,
+) -> None:
+    """A day without a result, or an app gone silent: the backstop ends the rooms once, and
+    they are not made again every minute while the stored view still says `active`."""
+    await w.step(played("eight", 5))
+    w.clock.move(hours=24)
+    await w.step(played("eight", 5))  # still active; no news since the semi-final's result
+    assert w.names() == set()
+    for _ in range(3):
+        w.clock.move(minutes=1)
+        await w.tick()
+        assert w.names() == set()
+    await w.step(played("eight", 6))  # the final's first game: news, so the rooms come back
+    assert w.names() == teams(1, 7)
+
+
+async def test_a_room_kept_again_restarts_its_five_minutes_empty(w: Voice) -> None:
+    """Out and empty, undone, out again: the room waits 5 minutes from the second time."""
+    await w.step(played("eight", 0))
+    await w.step(played("eight", 3))  # Team 3 is out; its room is seen empty
+    w.clock.move(minutes=2)
+    await w.step(played("eight", 2))  # undone: Team 3 plays again
+    w.clock.move(minutes=10)
+    await w.step(played("eight", 3))  # out again
+    assert "Finals · Team 3" in w.names()
+    w.clock.move(minutes=EMPTY - 1)
+    await w.tick()
+    assert "Finals · Team 3" in w.names()
+    w.clock.move(minutes=1)
+    await w.tick()
+    assert "Finals · Team 3" not in w.names()
+
+
 async def match_voice_backstop(w: Voice) -> None:
     """The tournament's backstop never takes a Finals room."""
     assert await match_rooms.overdue(w.env.deps, TENANT, w.clock.at) == []
