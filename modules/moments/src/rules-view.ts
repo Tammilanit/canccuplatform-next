@@ -46,6 +46,10 @@ const WHEN: Record<string, string> = {
   pizza:
     "When a food order opens, is about to close, is placed or changes, and when the food arrives",
   hot_game: "When a game surges",
+  // The mini tourney's news (#1723); their time is the Finals tab's, on the Discord page.
+  finals_open: "When a Finals season opens for sign-up",
+  finals_drawn: "When the Finals teams are drawn",
+  finals_decided: "When a Finals result comes in",
 };
 const whenText = (r: RuleView): string =>
   WHEN[r.rule_id] ?? `When ${r.on.map(eventWords).join(" or ")}`;

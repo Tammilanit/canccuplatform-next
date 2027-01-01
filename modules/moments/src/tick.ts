@@ -15,6 +15,8 @@ import { knownZones, loadOrders, runningMoments } from "./store.js";
 import { tickAnnouncements } from "./announce/follow.js";
 import { passZone, staleAt } from "./air.js";
 import { tickStories } from "./story/triggers.js";
+import { finalsDue, finalsTick } from "./rules-finals.js";
+import type { FinalsNowReader } from "./rules-finals.js";
 
 export const TICK_MS = 1000;
 /** History of an archived event is deleted this long after archiving (D21). */
@@ -146,6 +148,23 @@ interface TickDeps {
   timeZoneOf?: (tenant: string) => Promise<string>;
   /** The event's flag `moments.enabled` (on without it, #745). */
   momentsOn?: (tenant: string) => Promise<boolean>;
+  /** The bot's Finals read (#1723): a Finals card no longer true ends within 10 s. */
+  finalsNow?: FinalsNowReader;
+  finals?: SceneTicker;
+}
+
+/**
+ * Finals' cards (#1723) every 10 s while one runs or waits: the bot is read only then, outside
+ * the transaction, so a slow bot holds no rows.
+ */
+async function finalsCheck(deps: TickDeps, ticker: SceneTicker, tenant: string): Promise<void> {
+  const now = deps.now();
+  if (now.getTime() - (ticker.last.get(tenant) ?? Number.NEGATIVE_INFINITY) < SCENES_EVERY_MS)
+    return;
+  ticker.last.set(tenant, now.getTime());
+  if (!(await deps.db.tenant((c) => finalsDue(c)))) return;
+  const read = await deps.finalsNow?.(tenant).catch(() => undefined);
+  await deps.db.tenant((c) => finalsTick(c, deps.engine, now, read));
 }
 
 /** Time conditions and holds move by the clock alone: the zones' scenes are decided again. */
@@ -206,6 +225,7 @@ export async function tickAll(deps: TickDeps): Promise<void> {
         await deps.engine.language();
         await deps.db.tenant((c) => tickTenant(c, deps.engine, deps.now(), deps.log, on));
         if (deps.scenes !== undefined && on) await sceneTick(deps, deps.scenes, tenant);
+        if (deps.finals !== undefined) await finalsCheck(deps, deps.finals, tenant);
         await deps.flush();
       });
     } catch (err) {

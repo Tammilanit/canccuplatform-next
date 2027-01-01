@@ -1,0 +1,236 @@
+/**
+ * Finals news in the main spot (#1723; contracts/moments.md, Built-in rules): the rules
+ * `finals_open`, `finals_drawn` and `finals_decided` turn the bot's news into one Finals card per
+ * season in the hero, timed by the Finals tab, and nothing else brings Finals there. One test per
+ * row of the issue's table and per bullet, with the clock moved.
+ */
+import { afterEach, expect, it } from "vitest";
+import { DATABASE_URL } from "./helpers.js";
+import { READ, finalsWorld, news } from "./finals-kit.js";
+import type { FinalsWorld } from "./finals-kit.js";
+
+const run = DATABASE_URL ? it : it.skip;
+const T = "2027-01-08T18:00:00Z";
+const plus = (minutes: number) => new Date(Date.parse(T) + minutes * 60_000).toISOString();
+
+let fw: FinalsWorld | undefined;
+afterEach(async () => {
+  await fw?.pool.end();
+  fw = undefined;
+});
+const started = (f: FinalsWorld) => f.overrides().filter((o) => o.type === "moments.override.started"); // prettier-ignore
+/** A crew spotlight that holds the hero an hour. */
+const spotlight = (f: FinalsWorld) =>
+  f.w.tx("demo", (c) =>
+    f.w.engine.request(
+      c,
+      { class: "spotlight", template: "spotlight", content: { title: "Crew" }, origin: "crew", rule_id: null, why: "crew", regions: ["hero"], ttl_seconds: 3600 }, // prettier-ignore
+      f.w.now,
+    ),
+  );
+const onAirFor = (o: Record<string, unknown> | undefined) =>
+  (Date.parse(o?.expires_at as string) - Date.parse(o?.starts_at as string)) / 1000;
+
+run("a new season opens for sign-up: how to join, in the hero alone, 3 minutes", async () => {
+  fw = await finalsWorld(T);
+  await fw.deliver(news.opened(T));
+  const [card] = started(fw);
+  expect(card).toMatchObject({
+    template: "finals_card",
+    regions: ["hero"],
+    content: { news: "open", season: "4" },
+  });
+  expect(onAirFor(card)).toBe(180);
+  const [m] = await fw.running();
+  expect(m?.rule_id).toBe("finals_open");
+  await fw.later(170);
+  expect((await fw.running())[0]?.end_reason).toBeNull();
+  await fw.later(20);
+  expect((await fw.running())[0]?.end_reason).toBe("expired");
+});
+
+run("the sign-up card's time is the Finals tab's", async () => {
+  fw = await finalsWorld(T);
+  fw.read = { ...READ, season: { id: "4", state: "register" }, screens: { ...READ.screens, signup_minutes: 5 } }; // prettier-ignore
+  await fw.deliver(news.opened(T));
+  expect(onAirFor(started(fw)[0])).toBe(300);
+});
+
+run("the teams are drawn: their card, 3 minutes, in place of a sign-up card on air", async () => {
+  fw = await finalsWorld(T);
+  await fw.deliver(news.opened(T));
+  await fw.later(60);
+  await fw.deliver(news.drawn(plus(1)));
+  const cards = await fw.running();
+  // One card a season: the sign-up card became the teams card, on air where it was.
+  expect(cards).toHaveLength(1);
+  expect(cards[0]?.content).toMatchObject({ news: "drawn", season: "4" });
+  await fw.later(170);
+  expect((await fw.running())[0]?.end_reason).toBeNull();
+  await fw.later(20);
+  expect((await fw.running())[0]?.end_reason).toBe("expired");
+});
+
+run("a result: 90 s with its round and match, or the Finals tab's seconds", async () => {
+  fw = await finalsWorld(T);
+  await fw.deliver(news.decided(T, "11"));
+  const [card] = started(fw);
+  expect(card?.content).toMatchObject({ news: "result", season: "4", round: 1, match: "11" });
+  expect(onAirFor(card)).toBe(90);
+  expect((await fw.running())[0]?.rule_id).toBe("finals_decided");
+  await fw.pool.end();
+  fw = await finalsWorld(T);
+  fw.read = { ...READ, screens: { ...READ.screens, result_seconds: 240 } };
+  await fw.deliver(news.decided(T, "11"));
+  expect(onAirFor(started(fw)[0])).toBe(240);
+});
+
+run("a round's last result, the semi-final's and a final's game are result cards too", async () => {
+  fw = await finalsWorld(T);
+  // The card's kind (the round done, the finalists, the wins) is Screen's, from its read.
+  await fw.deliver(news.decided(T, "15", 3));
+  await fw.later(100);
+  await fw.deliver(news.decided(plus(2), "16", 4));
+  const cards = await fw.running();
+  expect(cards.map((c) => c.content.news)).toEqual(["result", "result"]);
+  expect(cards.map((c) => c.content.match)).toEqual(["15", "16"]);
+});
+
+run("nothing else brings Finals to the main spot", async () => {
+  fw = await finalsWorld(T);
+  for (const type of ["bot.finals.round_started", "bot.finals.final_known", "bot.finals.champions"])
+    await fw.deliver(news.other(type, T));
+  expect(await fw.running()).toEqual([]);
+});
+
+run("one card at a time: several results entered at once give only the newest", async () => {
+  fw = await finalsWorld(T);
+  await fw.deliver(news.decided(T, "11"));
+  await fw.deliver(news.decided(T, "12"));
+  await fw.deliver(news.decided(T, "13", 2));
+  const cards = await fw.running();
+  expect(cards).toHaveLength(1);
+  expect(cards[0]?.content).toMatchObject({ match: "13", round: 2 });
+  expect(started(fw)).toHaveLength(1);
+});
+
+run("a card no longer true ends at once: an undone result, on air or waiting", async () => {
+  fw = await finalsWorld(T);
+  await fw.deliver(news.decided(T, "11"));
+  await fw.later(20);
+  await fw.deliver(news.undone(plus(0.5), "11"));
+  expect((await fw.running())[0]?.end_reason).toBe("source_ended");
+  // Waiting behind a crew spotlight.
+  await spotlight(fw);
+  await fw.later(20);
+  await fw.deliver(news.decided(plus(1), "12"));
+  await fw.later(20);
+  await fw.deliver(news.undone(plus(1.5), "12"));
+  expect((await fw.running())[1]?.end_reason).toBe("source_ended");
+});
+
+run("a cancelled season ends its card at once", async () => {
+  fw = await finalsWorld(T);
+  await fw.deliver(news.drawn(T));
+  await fw.later(30);
+  await fw.deliver(news.cancelled(plus(0.5)));
+  expect((await fw.running())[0]?.end_reason).toBe("source_ended");
+});
+
+run("Finals switched off: no card starts, and one on air ends at the next check", async () => {
+  fw = await finalsWorld(T);
+  fw.read = null;
+  await fw.deliver(news.opened(T));
+  expect(await fw.running()).toEqual([]);
+  fw.read = READ;
+  await fw.deliver(news.drawn(plus(1)));
+  await fw.later(20);
+  fw.read = null;
+  await fw.later(10);
+  expect((await fw.running())[0]?.end_reason).toBe("source_ended");
+});
+
+run("a card of another season than the bot reads is no longer true", async () => {
+  fw = await finalsWorld(T);
+  await fw.deliver(news.decided(T, "11"));
+  await fw.later(10);
+  fw.read = { ...READ, season: { id: "5", state: "register" } };
+  await fw.later(10);
+  expect((await fw.running())[0]?.end_reason).toBe("source_ended");
+});
+
+run(
+  "something else has the main spot: the card waits up to 30 minutes, then it is gone",
+  async () => {
+    fw = await finalsWorld(T);
+    await spotlight(fw);
+    await fw.later(10);
+    await fw.deliver(news.decided(plus(1 / 6), "11"));
+    await fw.later(29 * 60);
+    expect((await fw.running())[0]?.end_reason).toBeNull();
+    await fw.later(60);
+    expect((await fw.running())[0]?.end_reason).toBe("stale");
+    expect(fw.onAir.size).toBe(0);
+  },
+);
+
+run("the event's own tournament keeps the main spot in its window; the card waits", async () => {
+  fw = await finalsWorld(T);
+  await fw.item("tournament", plus(-5), plus(20));
+  await fw.deliver(news.decided(T, "11"));
+  expect(await fw.running()).toEqual([]);
+  await fw.later(19 * 60);
+  expect(await fw.running()).toEqual([]);
+  await fw.later(2 * 60);
+  const [card] = await fw.running();
+  expect(card?.content).toMatchObject({ news: "result", match: "11" });
+});
+
+run("a card that waits for the tournament's window longer than 30 minutes is gone", async () => {
+  fw = await finalsWorld(T);
+  await fw.item("tournament", plus(-5), plus(45));
+  await fw.deliver(news.opened(T));
+  await fw.later(50 * 60);
+  expect(await fw.running()).toEqual([]);
+});
+
+run("quiet hours: no card starts, and none comes afterwards for what happened then", async () => {
+  fw = await finalsWorld(T);
+  await fw.item("quiet_hours", plus(-10), plus(30));
+  await fw.deliver(news.decided(T, "11"));
+  await fw.later(40 * 60);
+  expect(await fw.running()).toEqual([]);
+});
+
+run("quiet hours starting end a card that still waits, never one on air", async () => {
+  fw = await finalsWorld(T);
+  await fw.item("quiet_hours", plus(1), plus(60));
+  await spotlight(fw);
+  await fw.later(10);
+  await fw.deliver(news.decided(plus(1 / 6), "11"));
+  await fw.later(60);
+  expect((await fw.running())[0]?.end_reason).toBe("stale");
+});
+
+run("after a break: old news brings no card", async () => {
+  fw = await finalsWorld(T);
+  // A restart, a newly connected app or its return: the bot tells nothing old, and Moments takes
+  // news older than the class's stale_after as none, so a replay after its own break shows none.
+  await fw.deliver(news.decided(plus(-31), "11"));
+  await fw.deliver(news.opened(plus(-45)));
+  expect(await fw.running()).toEqual([]);
+  await fw.deliver(news.drawn(plus(-5)));
+  expect(await fw.running()).toHaveLength(1);
+});
+
+run("a rule switched off brings no card", async () => {
+  fw = await finalsWorld(T);
+  await fw.w.tx("demo", (c) =>
+    c.query(
+      `INSERT INTO moments_rules (rule_id, settings, revision) VALUES ('finals_decided', $1, 1)`,
+      [JSON.stringify({ enabled: false })],
+    ),
+  );
+  await fw.deliver(news.decided(T, "11"));
+  expect(await fw.running()).toEqual([]);
+});

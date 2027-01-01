@@ -30,6 +30,7 @@ import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "./db.js";
 import { Engine } from "./engine.js";
 import { ValkeyCounters } from "./cues/counters.js";
 import { screenClient } from "./cues/screen.js";
+import { httpFinals } from "./finals-read.js";
 import { Cues } from "./cues/service.js";
 import { SceneTicker, StatusTicker, TICK_MS, tickAll, upkeep } from "./tick.js";
 import { httpAgenda, httpKinds, timeZones } from "./agenda.js";
@@ -133,7 +134,10 @@ async function main(): Promise<void> {
   const foodFullMinutes = (tenant: string) => screen.foodFullMinutes(tenant);
   const momentsSwitch = new MomentsSwitch((t) => tenants.byId(t));
   const momentsOn = (tenant: string) => momentsSwitch.on(tenant);
-  const consumer = { db, engine, flush: () => outbox.flush(), now, agenda, timeZoneOf, scenes, foodOn, foodFullMinutes, momentsOn }; // prettier-ignore
+  // The Finals rules' times and truth are the bot's (#1723): read at each Finals news and every
+  // 10 s while a Finals card runs or waits.
+  const finalsNow = httpFinals(process.env.LANSTAGE_BOT_URL ?? "http://bot:8080", service);
+  const consumer = { db, engine, flush: () => outbox.flush(), now, agenda, timeZoneOf, scenes, foodOn, foodFullMinutes, momentsOn, finalsNow }; // prettier-ignore
   const platformSub = platformBus.subscribe(["tenants", "admin"], async (event) => {
     if (event.source === "tenants") tenants.handleEvent(event);
     else rights.handleEvent(event);
@@ -204,7 +208,7 @@ async function main(): Promise<void> {
   const tick = setInterval(() => {
     if (ticking) return;
     ticking = true;
-    tickAll({ ...consumer, log, scenes, statuses })
+    tickAll({ ...consumer, log, scenes, statuses, finals: new SceneTicker() })
       .catch((err: unknown) => {
         log.warn({ err }, "the moments tick failed");
       })

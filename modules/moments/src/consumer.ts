@@ -11,6 +11,7 @@ import type { Engine } from "./engine.js";
 import { applyClaims, claimsReportOf, newerClaims } from "./placements.js";
 import { passZone } from "./air.js";
 import { applyRules } from "./rules.js";
+import type { FinalsNowReader } from "./rules-finals.js";
 import { evaluateScenes, recordFact, storeAgenda } from "./scene-store.js";
 import type { AgendaReader } from "./scene-store.js";
 import { recordSource, refreshBound } from "./sources.js";
@@ -54,6 +55,8 @@ export interface ConsumerDeps {
    * read once per arrival; 5 without it.
    */
   foodFullMinutes?: (tenant: string) => Promise<number>;
+  /** The bot's Finals read (#1723), read at each `bot.finals.*` news for its times and truth. */
+  finalsNow?: FinalsNowReader;
 }
 
 /** One tenant event, run inside its tenant (the kit's subscribeTenants sets it). */
@@ -89,6 +92,7 @@ export async function handleTenantEvent(deps: ConsumerDeps, e: Event): Promise<v
   const food = e.source !== "pizza" || (await deps.foodOn?.(e.tenant)) !== false;
   const foodFull =
     e.type === "pizza.order.arrived" ? await deps.foodFullMinutes?.(e.tenant).catch(() => undefined) : undefined; // prettier-ignore
+  const finals = e.type.startsWith("bot.finals.") ? await deps.finalsNow?.(e.tenant).catch(() => undefined) : undefined; // prettier-ignore
   // Admin's settings too: the rules and stories below ask the engine again, from what it holds.
   await deps.engine.language();
   await deps.db.tenant(async (c) => {
@@ -126,7 +130,7 @@ export async function handleTenantEvent(deps: ConsumerDeps, e: Event): Promise<v
       if (agenda !== null) await storeAgenda(c, agenda);
       scenes = (await recordFact(c, e)) || agenda !== null;
       const touched = await recordSource(c, e);
-      await applyRules(c, deps.engine, e, now, food, foodFull, on);
+      await applyRules(c, deps.engine, e, now, food, foodFull, on, finals);
       await storyEvent({ c, engine: deps.engine, now }, e, food && on);
       if (touched !== null) await refreshBound(c, deps.engine, touched, now);
     }

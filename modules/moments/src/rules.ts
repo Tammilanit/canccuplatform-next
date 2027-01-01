@@ -17,6 +17,8 @@ import type { Binding } from "./store.js";
 import { loadStories } from "./story/store.js";
 import { rulesOff } from "./story/presets.js";
 import { orderContent, pizzaMoments } from "./rules-pizza.js";
+import { FINALS_RULES, finalsMoments } from "./rules-finals.js";
+import type { FinalsNow } from "./rules-finals.js";
 import { PIZZA_LATE, inRange, refusal, valueOf } from "./times.js";
 
 export interface RuleSettings {
@@ -179,6 +181,8 @@ export const RULES: readonly RuleDef[] = [
       };
     },
   }),
+  // The mini tourney's news (#1723): their moments are rules-finals.ts's.
+  ...FINALS_RULES.map((d) => RULE(d)),
 ];
 
 export const RULE_IDS = RULES.map((r) => r.id);
@@ -261,6 +265,8 @@ export async function applyRules(
   foodFullMinutes?: number,
   /** Moments on (`moments.enabled`, #745): off, every rule only ends its moments. */
   on = true,
+  /** The bot's Finals read, for a `bot.finals.*` event (#1723); undefined: not read. */
+  finals?: FinalsNow | null,
 ): Promise<void> {
   const rules = await loadRules(c);
   const lang = await engine.language();
@@ -269,6 +275,7 @@ export async function applyRules(
   const pizza = rules.find((r) => r.rule_id === "pizza");
   if (pizza !== undefined)
     await pizzaMoments(c, engine, e, now, food && on ? pizza : { ...pizza, enabled: false }, foodFullMinutes, lang); // prettier-ignore
+  await finalsMoments(c, engine, e, now, rules, finals, on, lang);
   for (const def of RULES) {
     const s = rules.find((r) => r.rule_id === def.id);
     if (s === undefined || def.own === true) continue;
