@@ -43,11 +43,14 @@ def people_route(users: Users) -> Route:
     return Route("/internal/admin/people/with-role", with_role, methods=["GET"])
 
 
-def user_route(user_by_id: UserById, look_of: Callable[[str], Awaitable[str | None]]) -> Route:
-    async def user(request: Request) -> Response:
+def user_routes(
+    user_by_id: UserById, by_discord: UserById, look_of: Callable[[str], Awaitable[str | None]]
+) -> list[Route]:
+    def only_tenants(request: Request) -> None:
         if request.state.service != "tenants":
             raise ServiceForbidden(f"module {request.state.service} may not read users")
-        found = await user_by_id(request.path_params["user_id"])
+
+    async def answer(found: User | None) -> Response:
         if found is None:
             raise KitError("no such user", status=404, code="not_found")
         # The person's look (#1600) goes with them to the tenants module's UserInternal.
@@ -56,11 +59,25 @@ def user_route(user_by_id: UserById, look_of: Callable[[str], Awaitable[str | No
             {"id": found.id, "name": found.name, "discord_user_id": found.discord_id, "look": look}
         )
 
-    return Route("/internal/admin/users/{user_id}", user, methods=["GET"])
+    async def user(request: Request) -> Response:
+        only_tenants(request)
+        return await answer(await user_by_id(request.path_params["user_id"]))
+
+    async def discord(request: Request) -> Response:
+        # Additive (#1733): the tenants module's read by Discord account, for the bot's Finals
+        # messages. Anyone who ever signed in, removed people too, like the read by id.
+        only_tenants(request)
+        return await answer(await by_discord(request.path_params["discord_user_id"]))
+
+    return [
+        Route("/internal/admin/users/by-discord/{discord_user_id}", discord, methods=["GET"]),
+        Route("/internal/admin/users/{user_id}", user, methods=["GET"]),
+    ]
 
 
 def internal_routes(auth: Auth, resolver: TenantResolver) -> list[Route]:
     """Admin's internal paths about people: the role holders, a user, and the acting tokens when
     this stack mints them."""
     acting = [] if auth.acting is None else acting_routes(auth.acting, resolver)
-    return [people_route(auth.users), user_route(auth.user, auth.looks.get), *acting]
+    users = user_routes(auth.user, auth.store.user_by_discord, auth.looks.get)
+    return [people_route(auth.users), *users, *acting]

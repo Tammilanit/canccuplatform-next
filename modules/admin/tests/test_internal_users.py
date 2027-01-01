@@ -41,3 +41,22 @@ async def test_another_module_or_an_unsigned_call_is_refused(
     unsigned = await world.internal.get(path)
     assert (other.status_code, other.json()["error"]["code"]) == (403, "service_forbidden")
     assert unsigned.status_code == 401
+
+
+async def test_the_tenants_module_reads_the_user_of_a_discord_account(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Additive (#1733): the bot asks the tenants module whether a Finals player has an account,
+    which asks here until #150."""
+    await owner_and_member(world, caplog)
+    aino = (await ids(world))["Aino"]
+    path = "/internal/admin/users/by-discord/2002"
+    r = await world.internal.get(path, headers=signed("tenants"))
+    assert r.status_code == 200
+    assert r.json() == {"id": aino, "name": "Aino", "discord_user_id": "2002", "look": None}
+    nobody = await world.internal.get(
+        "/internal/admin/users/by-discord/9999", headers=signed("tenants")
+    )
+    assert (nobody.status_code, nobody.json()["error"]["code"]) == (404, "not_found")
+    other = await world.internal.get(path, headers=signed("bot"))
+    assert (other.status_code, other.json()["error"]["code"]) == (403, "service_forbidden")

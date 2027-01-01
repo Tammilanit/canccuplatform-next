@@ -74,6 +74,11 @@ class FakeAdminUsers:
             raise httpx.ConnectError("admin does not answer")
         return self.users.get(user_id)
 
+    async def by_discord(self, discord_user_id: str) -> AdminUser | None:
+        if self.down:
+            raise httpx.ConnectError("admin does not answer")
+        return next((u for u in self.users.values() if u.discord_user_id == discord_user_id), None)
+
 
 @dataclass
 class Env:
