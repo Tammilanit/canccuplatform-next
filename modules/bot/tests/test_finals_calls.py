@@ -114,6 +114,35 @@ async def test_a_swap_before_the_message_went_sends_only_the_new_match(env: Env)
     assert [d["embeds"][0]["title"] for d in c.dms(5, 2)] == [R1M1]
 
 
+async def test_a_held_player_swapped_out_and_back_in_still_gets_their_match(env: Env) -> None:
+    c = await calls_world(env)
+    c.agenda.quiet(c.clock.at, c.clock.at.replace(hour=23))
+    await c.step(start())  # held by quiet hours
+    await c.step(swapped(start(), (1, 1), (5, 2)))  # P1b out of match 1 ...
+    await c.step(start())  # ... and back in before anything went
+    c.agenda.items_ = []
+    c.clock.move(minutes=1)
+    await c.w.step()
+    assert [d["embeds"][0]["title"] for d in c.dms(1, 1)] == [R1M1]
+    assert [d["embeds"][0]["title"] for d in c.dms(5, 2)] == [R1M2]
+
+
+async def test_a_row_keeps_only_the_told_key_and_its_state(env: Env) -> None:
+    c = await calls_world(env)
+    c.agenda.quiet(c.clock.at, c.clock.at.replace(hour=23))
+    await c.step(start())  # pending
+    async with env.db.tenant("ev-a") as conn:
+        pending = await conn.fetchrow("SELECT * FROM bot_finals_calls LIMIT 1")
+    c.agenda.items_ = []
+    c.clock.move(minutes=1)
+    await c.w.step()  # told
+    async with env.db.tenant("ev-a") as conn:
+        done = await conn.fetchrow("SELECT * FROM bot_finals_calls WHERE done_at IS NOT NULL")
+    state = {"created_at", "due_at", "claimed_until", "done_at", "outcome"}
+    key = {"tenant_id", "season_id", "match_id", "discord_user_id"}
+    assert set(pending.keys()) == set(done.keys()) == key | state  # no team, no name
+
+
 async def test_closed_dms_cause_no_retry_storm_and_the_others_get_theirs(env: Env) -> None:
     c = await calls_world(env)
     guild = next(iter(env.discord.guilds))

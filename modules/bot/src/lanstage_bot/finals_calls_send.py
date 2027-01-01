@@ -29,7 +29,7 @@ from . import speech, store
 from .deps import Deps
 from .dev_dms import allowed
 from .discord_api import DiscordRefused
-from .finals_calls import READY, data, words
+from .finals_calls import READY, data, fresh, ready, team_of, words
 from .finals_settings import command, on
 from .guard import guarded
 
@@ -79,7 +79,7 @@ async def _claim(d: Deps, tenant: str, tried: list[str]) -> Any:
             " AND due_at <= $1 AND (claimed_until IS NULL OR claimed_until <= $1)"
             " AND NOT (match_id || ':' || discord_user_id = ANY($3::text[]))"
             " ORDER BY due_at, created_at LIMIT 1 FOR UPDATE SKIP LOCKED)"
-            " RETURNING match_id, discord_user_id, season_id, team_id",
+            " RETURNING match_id, discord_user_id, season_id",
             now,
             now + CLAIM,
             tried,
@@ -111,13 +111,16 @@ async def _later(d: Deps, tenant: str, row: Any) -> None:
         )
 
 
-async def send(d: Deps, tenant: str) -> None:
-    """Every match message of the event that is due, each tried once in this call."""
+async def send(d: Deps, tenant: str, players: list[tuple[str, str]] | None = None) -> None:
+    """Every match message of the event that is due, each tried once in this call. `players` is
+    this tick's players answer, if the read asked; otherwise it is asked once, when a row gets
+    that far."""
     ctx = await d.tenants.by_id(tenant)
     if ctx is None:
         return
     tried: list[str] = []
     hush: bool | None = None  # the run of show is read once per call, when a row needs it
+    asked = players is not None
     while (row := await _claim(d, tenant, tried)) is not None:
         tried.append(f"{row['match_id']}:{row['discord_user_id']}")
         try:
@@ -126,8 +129,10 @@ async def send(d: Deps, tenant: str) -> None:
                 hush = d.agenda is not None and quiet(await d.agenda.items(tenant), d.now())
             if outcome is None and hush:
                 outcome = "wait"
-            if outcome is None:
-                outcome = await _one(d, ctx, row)
+            if outcome is None and not asked:
+                players, asked = await fresh(d, tenant, row["season_id"]), True
+            if outcome is None:  # no players: the app did not answer, the team is not known
+                outcome = "wait" if players is None else await _one(d, ctx, row, players)
         except Exception:
             await _later(d, tenant, row)
             raise
@@ -156,17 +161,22 @@ async def _gate(d: Deps, ctx: Any, row: Any) -> str | None:
     if seen["failing_since"] is not None:
         return "wait"  # the app away: its match may be over by now
     v = json.loads(seen["view"])
-    if v["season"]["id"] != row["season_id"] or data(v, row["match_id"], row["team_id"]) is None:
+    if v["season"]["id"] != row["season_id"]:
+        return "dropped"
+    if all(m["id"] != row["match_id"] for _, m in ready(v)):
         return "dropped"
     return None
 
 
-async def _one(d: Deps, ctx: Any, row: Any) -> str:
+async def _one(d: Deps, ctx: Any, row: Any, players: list[tuple[str, str]]) -> str:
     """`sent` (the row settled with it), `wait`, or how it ended."""
     tenant = ctx["tenant_id"]
     async with d.db.tenant(tenant) as conn:
         view = json.loads(await conn.fetchval("SELECT view FROM bot_finals_state"))
-    found = data(view, row["match_id"], row["team_id"])
+    team = team_of(view, players, row["match_id"], row["discord_user_id"])
+    if team is None:
+        return "moved"  # swapped out since the read; news again if swapped back in
+    found = data(view, row["match_id"], team)
     if found is None:
         return "dropped"
     try:

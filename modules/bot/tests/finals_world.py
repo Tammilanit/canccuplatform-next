@@ -73,9 +73,9 @@ class World:
         reader's tick does."""
         if answer is not None:
             self.app.answer = answer
-        await finals_reader.read(self.env.deps, "ev-a")
+        players = await finals_reader.read(self.env.deps, "ev-a")
         await finals_posts.send(self.env.deps, "ev-a")
-        await finals_calls_send.send(self.env.deps, "ev-a")
+        await finals_calls_send.send(self.env.deps, "ev-a", players)
 
     def posts(self) -> list[dict[str, Any]]:
         return self.env.discord.messages.get(self.finals, [])

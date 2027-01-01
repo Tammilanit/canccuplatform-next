@@ -91,19 +91,20 @@ async def _unchanged(conn: Any, stamp: tuple[Any, Any]) -> bool:
     return row is not None and (row["revision"], row["tested_at"]) == stamp
 
 
-async def read(d: Deps, tenant: str) -> None:
-    """One read of one event's app, its news told and its state kept."""
+async def read(d: Deps, tenant: str) -> list[tuple[str, str]] | None:
+    """One read of one event's app, its news told and its state kept; the players read's answer
+    when it asked, for the match messages' send (never kept)."""
     ctx = await d.tenants.by_id(tenant)
     row = None if ctx is None else await _connection(d, tenant)
     if ctx is None or row is None:
         async with d.db.platform() as conn:
             await conn.execute("DELETE FROM bot_finals_routes WHERE tenant_id = $1", tenant)
-        return
+        return None
     if not on(ctx):
         async with d.db.tenant(tenant) as conn:  # archived, say: no player is kept
             await conn.execute("DELETE FROM bot_finals_calls")
         await _next(d, tenant, QUIET)
-        return
+        return None
     stamp = (row["revision"], row["tested_at"])
     before = None if row["view"] is None else json.loads(row["view"])
     key = opened(d, tenant, PROVIDER, row["secret"])
@@ -117,7 +118,7 @@ async def read(d: Deps, tenant: str) -> None:
         code = exc.code if isinstance(exc, FinalsError) else "nonsense"
         if await _failed(d, tenant, stamp, code):
             await _next(d, tenant, BUSY if _open(before) else QUIET)
-        return
+        return None
     marks = {} if raw is None else finals_view.marks(raw, key)
     first = row["answered_at"] is None
     # JSON null after a new key (finals_connection.py): the old digests would all look changed.
@@ -129,7 +130,8 @@ async def read(d: Deps, tenant: str) -> None:
     found, memory = await finals_calls.players(d, tenant, (row["address"], key), v, memory, now)
     async with d.db.tenant(tenant) as conn:
         if not await _unchanged(conn, stamp):
-            return  # another connection was saved meanwhile: its own first read keeps its state
+            # another connection was saved meanwhile: its own first read keeps its state
+            return None
         await conn.execute(
             "INSERT INTO bot_finals_state (view, marks, checked_at, answered_at, last_activity_at)"
             " VALUES ($1::jsonb, $2::jsonb, $3, $3, $4) ON CONFLICT (tenant_id) DO UPDATE SET"
@@ -150,6 +152,7 @@ async def read(d: Deps, tenant: str) -> None:
         await finals_calls.write(conn, v, found, first, now)
     await d.outbox.flush(tenant)
     await _next(d, tenant, BUSY if _open(v) else QUIET)
+    return found
 
 
 async def _tell(
@@ -220,8 +223,9 @@ async def _failed(d: Deps, tenant: str, stamp: tuple[Any, Any], code: str) -> bo
 
 async def tick(d: Deps) -> None:
     for tenant in await claim(d):
+        players = None
         try:
-            await read(d, tenant)
+            players = await read(d, tenant)
         except Exception:
             log.exception("the Finals read of %s failed", tenant)
         try:
@@ -229,7 +233,7 @@ async def tick(d: Deps) -> None:
         except Exception:
             log.exception("the Finals posts of %s failed", tenant)
         try:
-            await finals_calls_send.send(d, tenant)
+            await finals_calls_send.send(d, tenant, players)
         except Exception:
             log.exception("the Finals match messages of %s failed", tenant)
 

@@ -2,8 +2,8 @@
 -- match messages).
 
 -- One row per person and match, the told key (the match, the person's Discord account): written
--- in the read's transaction, then sent by a retried step after it. `team_id` is the team the
--- person plays the match in, the app's public id; nothing else of the person is kept. A row is
+-- in the read's transaction, then sent by a retried step after it, which finds the person's team
+-- in the app's players read; nothing else of the person is kept (criterion 1 of #1733). A row is
 -- pending while `done_at` is NULL; `outcome` says how it ended (`notify`, `dm`, `dropped`,
 -- `refused`, `moved`, `old`). The rows of a season go once the reader reads another season, with
 -- the connection, and while Finals is off (the event archived).
@@ -12,7 +12,6 @@ CREATE TABLE IF NOT EXISTS bot_finals_calls (
   match_id text NOT NULL,
   discord_user_id text NOT NULL,
   season_id text NOT NULL,
-  team_id text NOT NULL,
   created_at timestamptz NOT NULL,
   due_at timestamptz NOT NULL,
   claimed_until timestamptz,

@@ -150,3 +150,21 @@ async def test_the_rows_of_an_old_season_go_with_the_next_season(env: Env) -> No
     assert [r["season_id"] for r in seasons] == ["5"]
     # Season 5's matches have the same ids in this made-up answer: the keys are new ones.
     assert len(c.notified()) == 16 and c.notified().count((user_of(1, 0), "1")) == 2
+
+
+async def test_a_held_message_asks_the_players_again_and_waits_while_they_do_not_answer(
+    env: Env,
+) -> None:
+    c = await calls_world(env)
+    c.agenda.quiet(c.clock.at, c.clock.at + timedelta(minutes=30))
+    await c.step(start())  # held: no team is kept with it
+    reads = players_reads(c)
+    c.clock.move(minutes=31)
+    players, c.w.app.players = c.w.app.players, None  # the players read answers 404 now
+    await c.w.step()
+    assert c.dms(1, 1) == [] and c.notified() == []
+    assert players_reads(c) == reads + 1  # asked once in the call, not once per message
+    c.w.app.players = players
+    c.clock.move(minutes=1)
+    await c.w.step()
+    assert len(c.dms(1, 1)) == 1 and len(c.notified()) == 8

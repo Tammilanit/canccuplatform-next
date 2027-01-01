@@ -8,8 +8,9 @@ A match calls its players while it is open; a series (the final, `four`'s second
 account and team; it is asked only while the `/finals` switch is on, a match is ready and the
 ready matches or their teams' names changed since the last answer (a swap changes the names),
 so a season that plays on does not cost a read every 30 s. What it answers is never kept beyond
-the told keys (the match, the Discord id) and the team the person plays in, never logged, and
-never reaches the view, an event for the whole event or the internal read."""
+the told keys (the match, the Discord id): the send finds each person's team in this tick's
+answer, or asks once more when a message went later. It is never logged, and never reaches the
+view, an event for the whole event or the internal read."""
 
 from __future__ import annotations
 
@@ -26,6 +27,8 @@ from .finals_app import FinalsError
 from .finals_settings import command
 from .finals_topic import FINALS
 from .guard import strip_foreign_links
+from .providers import FINALS as FINALS_PROVIDER
+from .providers import opened
 
 log = logging.getLogger("lanstage_bot.finals_calls")
 
@@ -78,6 +81,24 @@ def _players(body: Any) -> list[tuple[str, str]] | None:
     return out
 
 
+async def ask(
+    d: Deps, tenant: str, target: tuple[str, str], season_id: str
+) -> tuple[int | None, list[tuple[str, str]] | None]:
+    """The app's players read (`target` the address and key): its status (None: it did not
+    answer) and the players, or None when it answered nothing usable."""
+    address, key = target
+    path = f"/api/provider/seasons/{season_id}/players"
+    try:
+        status, body = await d.finals.send("GET", address, key, path)
+    except FinalsError as exc:
+        log.warning("the Finals players read of %s failed: %s", tenant, exc.code)
+        return None, None
+    found = _players(body) if status == 200 else None
+    if found is None and status != 404:
+        log.warning("the Finals players read of %s answered %s", tenant, status)
+    return status, found
+
+
 async def players(
     d: Deps,
     tenant: str,
@@ -86,8 +107,8 @@ async def players(
     memory: dict[str, Any],
     now: datetime,
 ) -> tuple[list[tuple[str, str]] | None, dict[str, Any]]:
-    """The players read when it is due (`target` the address and key): the players, or None when
-    it was not asked or did not answer, and the read's memory to keep."""
+    """The players read when it is due: the players, or None when it was not asked or did not
+    answer, and the read's memory to keep."""
     calling = ready(v)
     if v is None or not calling or await command(d, tenant) is not True:
         return None, memory
@@ -96,21 +117,36 @@ async def players(
     again = tried is None or now - datetime.fromisoformat(tried) >= AGAIN
     if digest == memory.get("digest") and (memory.get("players") == "ok" or not again):
         return None, memory
-    address, key = target
-    path = f"/api/provider/seasons/{v['season']['id']}/players"
-    try:
-        status, body = await d.finals.send("GET", address, key, path)
-    except FinalsError as exc:
-        log.warning("the Finals players read of %s failed: %s", tenant, exc.code)
-        return None, memory  # asked again at the next read
+    status, found = await ask(d, tenant, target, v["season"]["id"])
     stamp = {"digest": digest, "tried_at": now.isoformat()}
     if status == 404:  # an app without the read yet: no messages, and the tab says so
         return None, stamp | {"players": "missing"}
-    found = _players(body) if status == 200 else None
     if found is None:
-        log.warning("the Finals players read of %s answered %s", tenant, status)
-        return None, memory
+        return None, memory  # asked again at the next read
     return found, stamp | {"players": "ok"}
+
+
+async def fresh(d: Deps, tenant: str, season_id: str) -> list[tuple[str, str]] | None:
+    """The players read asked again at send time, for a message this tick's read did not answer
+    for: which team each person plays in is never kept (only the told key is)."""
+    async with d.db.tenant(tenant) as conn:
+        row = await conn.fetchrow(
+            "SELECT c.address, k.secret FROM bot_finals_connections c"
+            " LEFT JOIN bot_provider_secrets k ON k.provider = $1",
+            FINALS_PROVIDER,
+        )
+    key = None if row is None else opened(d, tenant, FINALS_PROVIDER, row["secret"])
+    if row is None or key is None:
+        return None
+    return (await ask(d, tenant, (row["address"], key), season_id))[1]
+
+
+def team_of(v: dict[str, Any], found: list[tuple[str, str]], match_id: str, uid: str) -> str | None:
+    """The team the person plays `match_id` in, by the players read; None: not in it."""
+    for _, m in ready(v):
+        if m["id"] == match_id:
+            return next((t for u, t in found if u == uid and t in m["teams"]), None)
+    return None
 
 
 async def write(
@@ -122,41 +158,42 @@ async def write(
 ) -> None:
     """In the read's transaction: the rows of this read's players. A newly connected app's
     first read keeps its keys as told and tells nothing (`old`); a pending row whose person is
-    no longer in its match (swapped, or the match decided) goes as `moved`."""
+    no longer in its match (swapped, or the match decided) goes as `moved`, and is news again
+    when they are swapped back in while the match is open."""
     if v is None:
         return
     sid = v["season"]["id"]
     await conn.execute("DELETE FROM bot_finals_calls WHERE season_id <> $1", sid)
     if found is None:
         return
-    wanted: dict[tuple[str, str], str] = {}
-    for _, m in ready(v):
-        for uid, team in found:
-            if team in m["teams"]:
-                wanted[(m["id"], uid)] = team
+    # Match by match, in the players read's order: the order the messages go in.
+    wanted = dict.fromkeys(
+        (m["id"], uid) for _, m in ready(v) for uid, team in found if team in m["teams"]
+    )
     pending = await conn.fetch(
         "SELECT match_id, discord_user_id FROM bot_finals_calls WHERE done_at IS NULL"
     )
     gone = [r for r in pending if (r["match_id"], r["discord_user_id"]) not in wanted]
     for r in gone:
         await conn.execute(
-            "UPDATE bot_finals_calls SET done_at = $3, outcome = 'moved'"
+            "UPDATE bot_finals_calls SET done_at = $3, outcome = 'moved', claimed_until = NULL"
             " WHERE match_id = $1 AND discord_user_id = $2",
             r["match_id"],
             r["discord_user_id"],
             now,
         )
-    for (match_id, uid), team in wanted.items():
-        # A pending row follows its person to their new team in the same match.
+    for match_id, uid in wanted:
+        # Swapped out and back in before being told: the match is news again.
         await conn.execute(
-            "INSERT INTO bot_finals_calls (match_id, discord_user_id, season_id, team_id,"
-            " created_at, due_at, done_at, outcome) VALUES ($1, $2, $3, $4, $5, $5, $6, $7)"
+            "INSERT INTO bot_finals_calls (match_id, discord_user_id, season_id, created_at,"
+            " due_at, done_at, outcome) VALUES ($1, $2, $3, $4, $4, $5, $6)"
             " ON CONFLICT (tenant_id, match_id, discord_user_id) DO UPDATE"
-            " SET team_id = EXCLUDED.team_id WHERE bot_finals_calls.done_at IS NULL",
+            " SET due_at = EXCLUDED.due_at, done_at = EXCLUDED.done_at,"
+            " outcome = EXCLUDED.outcome, claimed_until = NULL"
+            " WHERE bot_finals_calls.outcome = 'moved'",
             match_id,
             uid,
             sid,
-            team,
             now,
             now if first else None,
             "old" if first else None,
