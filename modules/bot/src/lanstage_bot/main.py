@@ -39,6 +39,7 @@ from . import (
     commands,
     finals_feed,
     finals_reader,
+    finals_topic,
     food,
     footage_pickup,
     lifecycle,
@@ -321,6 +322,9 @@ async def serve() -> None:
     sending = asyncio.create_task(d.outbox.run())  # what a write's own flush left
     registering = asyncio.create_task(commands.register_all(d))
     reading_finals = asyncio.create_task(finals_reader.run(d))
+    finals_topic_task = asyncio.create_task(
+        finals_topic.register(outside, module_url("notify"), identity)
+    )
 
     async def ping() -> None:
         async with db.platform() as conn:
@@ -365,6 +369,7 @@ async def serve() -> None:
         sending.cancel()
         registering.cancel()
         reading_finals.cancel()
+        finals_topic_task.cancel()
         await events.close()
         await keys.close()
 

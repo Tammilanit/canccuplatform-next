@@ -68,6 +68,7 @@ async def test_the_catalogue_shows_each_purpose_missing_or_not_on(env: Env) -> N
         "crew",
         "tournaments",
         "match_voice",
+        "finals",
         "crew_role",
         "attendee_role",
         "alerts",
@@ -81,6 +82,7 @@ async def test_the_catalogue_shows_each_purpose_missing_or_not_on(env: Env) -> N
         "crew": "missing",
         "tournaments": "not_on",  # no tournament module yet: its flag counts as off
         "match_voice": "not_on",
+        "finals": "not_on",  # the context carries no finals.enabled: off
         "crew_role": "missing",
         "attendee_role": "missing",
         "alerts": "missing",

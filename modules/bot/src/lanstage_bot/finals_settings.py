@@ -9,10 +9,12 @@ from typing import Any
 
 from lanstage_kit import tenant_scope
 
+from . import enabled
 from .deps import Deps
 
 log = logging.getLogger("lanstage_bot.finals_settings")
 
+FLAG = "finals.enabled"
 SHOW = "finals_show"
 MINUTES = {
     "finals_signup_minutes": 15,
@@ -21,6 +23,11 @@ MINUTES = {
     "finals_champions_minutes": 10,
 }
 LOW, HIGH = 1, 60
+
+
+def on(ctx: Any) -> bool:
+    """Finals at this event: the event live or ended but not archived, the bot and Finals on."""
+    return enabled.serving(ctx) and ctx["flags"].get(FLAG, True) is not False
 
 
 async def screens(d: Deps, tenant: str) -> dict[str, Any]:
@@ -44,3 +51,21 @@ async def screens(d: Deps, tenant: str) -> dict[str, Any]:
             if isinstance(value, int) and not isinstance(value, bool) and LOW <= value <= HIGH:
                 out[key.removeprefix("finals_")] = value
     return out
+
+
+COMMAND = "finals_command"
+
+
+async def command(d: Deps, tenant: str) -> bool | None:
+    """The Finals tab's `/finals` switch (off by default): this bot answers `/finals` and posts
+    the channel's Finals news. One bot at a time in a server, so the old bot's posts are never
+    doubled. None while admin does not answer: a post then waits, as it cannot be known."""
+    if d.settings is None:
+        return False
+    with tenant_scope(tenant):
+        try:
+            await d.settings.ensure()
+        except Exception:
+            log.warning("admin's settings do not answer: the Finals posts wait")
+            return None
+        return d.settings.get(COMMAND) is True

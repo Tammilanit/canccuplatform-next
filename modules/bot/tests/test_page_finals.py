@@ -148,3 +148,30 @@ async def test_the_screens_settings_are_saved(env: Env, app: FakeApp) -> None:
     assert (ok.status_code, bad.status_code, crew.status_code) == (200, 400, 403)
     assert ok.json()["show"] is False and ok.json()["round_minutes"] == 3
     assert env.deps.settings.values["finals_champions_minutes"] == 60
+
+
+async def test_the_discord_switch_is_off_until_turned_on_and_says_one_bot_at_a_time(
+    env: Env, app: FakeApp
+) -> None:
+    from fakes import FakeSettings
+
+    env.deps.settings = FakeSettings()
+    await connect(env)
+    text = html.unescape((await page(env)).text)
+    discord = text.split('class="bot-finals__discord"', 1)[1].split("</section>", 1)[0]
+    assert "/finals and the channel posts" in discord and "One bot at a time" in discord
+    assert 'name="command"' in discord and " checked" not in discord
+    assert 'data-bot-api="/api/bot/finals/discord"' in discord
+    async with env.client() as c:
+        ok = await c.put(
+            "/api/bot/finals/discord", json={"command": True}, headers=env.rights.sign_in(*LEAD)
+        )
+        bad = await c.put(
+            "/api/bot/finals/discord", json={"command": "yes"}, headers=env.rights.sign_in(*LEAD)
+        )
+        crew = await c.put("/api/bot/finals/discord", json={"command": True}, headers=env.reader())
+    assert (ok.status_code, bad.status_code, crew.status_code) == (200, 400, 403)
+    assert ok.json() == {"command": True}
+    assert env.deps.settings.values["finals_command"] is True
+    text = html.unescape((await page(env)).text)
+    assert 'name="command"' in text and 'aria-label="/finals here" checked' in text
