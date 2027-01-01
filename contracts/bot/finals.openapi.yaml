@@ -258,6 +258,7 @@
                                       place: {oneOf: [{type: integer}, {type: string, enum: [rest]}]}
                                       round: {type: integer}
                                       slot: {type: [integer, "null"], description: "`null`: drawn at random from a pool."}
+                                live: {type: boolean, description: "Additive (#1731), on an open match only: at least two of its teams have at least two people each in their Finals voice rooms. From counts only."}
                     live_round: {type: [integer, "null"]}
                     left_out:
                       type: [integer, "null"]

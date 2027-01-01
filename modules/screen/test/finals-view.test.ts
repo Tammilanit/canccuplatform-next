@@ -67,6 +67,38 @@ describe("the small box's view-model", () => {
   type Playing = { title: string; road: { name: string }[]; through: { text: string }[]; matches: { label: string; note: string | null }[] }; // prettier-ignore
   const playing = (r: FinalsRead, say: typeof EN) => finalsFields(model(read(r)), say)?.playing as Playing; // prettier-ignore
 
+  /** The read with `live` on every open match, as the bot says it from the voice rooms (#1731). */
+  const withLive = (r: FinalsRead, live: boolean): FinalsRead => {
+    const out = structuredClone(r);
+    for (const round of out.rounds) for (const m of round.matches) if (m.status === "open") m.live = live; // prettier-ignore
+    return out;
+  };
+
+  it("live beside a match its teams are in their voice rooms for, to play beside the others (#1731)", () => {
+    const live3 = FIXTURE.stages.live3 as FinalsRead;
+    const notes = (r: FinalsRead, say: typeof EN) => playing(r, say).matches.map((m) => [m.label, m.note]); // prettier-ignore
+    expect(notes(withLive(live3, true), EN)).toEqual([
+      ["Match 3", null],
+      ["Match 4", "live"],
+    ]);
+    expect(notes(withLive(live3, true), FI)).toEqual([["Ottelu 3", null], ["Ottelu 4", "käynnissä"]]); // prettier-ignore
+    expect(notes(withLive(live3, false), EN)).toEqual([
+      ["Match 3", null],
+      ["Match 4", "to play"],
+    ]);
+    // A decided match is never live, whatever the read says of it.
+    const done = structuredClone(live3);
+    for (const round of done.rounds) for (const m of round.matches) m.live = true;
+    expect(notes(done, EN)).toEqual([
+      ["Match 3", null],
+      ["Match 4", "live"],
+    ]);
+    // A series (the best-of-3 final) is live while one of its open games is.
+    const final = (FIXTURE.formats.eight as FinalsRead[])[5] as FinalsRead;
+    expect(playing(withLive(final, true), EN).matches.map((m) => m.note)).toEqual(["live"]);
+    expect(playing(withLive(final, false), EN).matches.map((m) => m.note)).toEqual(["to play"]);
+  });
+
   it("in Finnish: the app's plain round names in the event's words in the heading, the road and the through line", () => {
     const p = finalsFields(stage("live3"), FI)?.playing as Playing;
     expect(p.title).toBe("Kierros 2 on käynnissä");

@@ -83,6 +83,7 @@ def test_a_ready_match_makes_one_personal_notification_for_its_player() -> None:
         "team": {"id": "7", "name": "Team 7"},
         "players": "P7a, P7b, P7c",
         "against": "Team 4, Team 8",
+        "room": None,
     }
     [ready] = made("bot.finals.match_ready", data)
     assert (ready.part, ready.audience, ready.urgent, ready.url) == (
@@ -101,3 +102,22 @@ def test_a_ready_match_makes_one_personal_notification_for_its_player() -> None:
     assert ready.expires_at == NOW + timedelta(minutes=60)
     [series] = made("bot.finals.match_ready", {**data, "match": {"id": "9", "number": None}})
     assert series.title == "Your match is ready: Round 2"
+
+
+def test_a_ready_match_names_the_teams_voice_room_when_there_is_one() -> None:
+    """#1731: the bot made the team a voice room; the message names it with a link, once."""
+    link = "https://discord.com/channels/100000000000000501/100000000000000777"
+    data = {
+        "user_id": "u_7a",
+        "season": SEASON,
+        "round": {"round": 2, "name": "Round 2", "format": "quickcash"},
+        "match": {"id": "4", "number": None},
+        "team": {"id": "7", "name": "Team 7"},
+        "players": "P7a, P7b, P7c",
+        "against": "Team 4, Team 8",
+        "room": {"name": "Finals · Team 7", "link": link},
+    }
+    [ready] = made("bot.finals.match_ready", data)
+    assert ready.title == "Your match is ready: Round 2"
+    assert ready.body.endswith(f"/finals in Discord. Your voice room: Finals · Team 7 {link}")
+    assert ready.translations["fi"]["body"].endswith(f"Puhekanavasi: Finals · Team 7 {link}")
