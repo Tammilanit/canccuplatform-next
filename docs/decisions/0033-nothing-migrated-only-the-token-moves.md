@@ -1,6 +1,6 @@
 # 0033. Nothing is migrated; only the bot token moves
 
-- **Status:** Accepted (supersedes [0004](0004-nothing-migrated.md); amends the legacy-bot consequence of [0013](0013-multi-tenant-core.md))
+- **Status:** Accepted (supersedes [0004](0004-nothing-migrated.md); amends the legacy-bot consequence of [0013](0013-multi-tenant-core.md); point 2 superseded by [0037](0037-finals-one-app-news-only.md): no token moves)
 - **Date:** 2026-12-09
 
 ## Context
