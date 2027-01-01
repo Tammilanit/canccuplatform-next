@@ -26,9 +26,15 @@ const ROWS = "data-finals-rows";
  */
 type Try = [down: number, bare: boolean, per: number, lean: boolean, rows: boolean];
 
+/**
+ * A few pixels into the box's foot padding (2u, type-scale.css) are drawn, not cut: the last
+ * line's leading of an italic face at the title step ran 2 px past the content edge.
+ */
+const SLACK = 4;
+
 /** Whether anything runs out of the box, down or across (a long word in a narrow column). */
 function over(box: HTMLElement, inner: HTMLElement): boolean {
-  if (inner.scrollHeight > inner.clientHeight + 1 || box.scrollHeight > box.clientHeight + 1) return true; // prettier-ignore
+  if (inner.scrollHeight > inner.clientHeight + SLACK || box.scrollHeight > box.clientHeight + 1) return true; // prettier-ignore
   for (const el of inner.querySelectorAll<HTMLElement>("p, li, span")) {
     // An inline span has no client box of its own: its block is measured.
     if (el.offsetWidth === 0 || getComputedStyle(el).display === "inline") continue;

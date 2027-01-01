@@ -81,6 +81,11 @@ const place = (area: Record<string, number> | null) => (state: State) => {
   state.regions = state.regions.filter((x) => !["voice", "rail"].includes(x.id));
 };
 
+/** A Finnish event: the player says its template words in the state's language. */
+const speak = (lang: string) => (state: State) => {
+  if (lang === "fi") (state as { tenant?: Record<string, unknown> }).tenant = { ...((state as { tenant?: Record<string, unknown> }).tenant ?? {}), language: "fi" }; // prettier-ignore
+};
+
 interface Drawn {
   whole: boolean;
   smallest: number;
@@ -136,7 +141,10 @@ describe.skipIf(browser === undefined)("Finals' small box in Chromium", () => {
           return look(page);
         },
         css,
-        place(area),
+        (state) => {
+          place(area)(state);
+          speak(l)(state);
+        },
       );
       expect(drawn.whole, `${BOXES[box].id}: every part inside the box`).toBe(true);
       expect(drawn.problems, drawn.problems.join("\n")).toEqual([]);
@@ -190,6 +198,7 @@ describe.skipIf(browser === undefined)("Finals' small box in Chromium", () => {
             const header = state.regions.find((r) => (r.widgets as { widget: string }[]).some((x) => x.widget === "clock")); // prettier-ignore
             const clock = (header?.widgets as { widget: string; view: Record<string, unknown> }[] | undefined)?.find((x) => x.widget === "clock"); // prettier-ignore
             if (clock !== undefined) clock.view = { ...clock.view, chips };
+            speak(lang)(state);
           },
         );
         shown.push(...texts);
