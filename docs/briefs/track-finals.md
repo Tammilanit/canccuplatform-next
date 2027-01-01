@@ -9,98 +9,183 @@ The research pack for the product owner's brainstorming session on the [Finals t
 **In this pack**
 - This file: the product owner's direction, goal, what was read, what the platform already has, how others solve it, the legacy in one paragraph, the directions weighed and the recommended one (integration), the platform's flows, what the platform adds around the app, what the stub and the built contracts need, proposed issues and exit criterion, roadmap notes.
 - [track-finals/questions.md](track-finals/questions.md): the question bank, 82 questions in six themes, each with options and a recommendation: 47 marked "Dropped (0030)", 31 kept or reworded, 2 new in the revision (D17, D18) and 2 new in the refresh (L13, D19). Of the 35 that stay, five are decided (P1, D15, L12, D18, and U17 since the pack), seven answered in part by main or the roadmap and 23 open. IDs (U2, D9, …) are used throughout.
-- [track-finals/](track-finals/): 18 SVG mockups, drawn with the demo event only, and the plan's seven PNG drawings ([The drawings](#the-drawings)). One is the record of the directions weighed (01); five show the platform's side and stay (03, 12, 13, 16, and 18, added after the first review, which draws the hub tile, the hand-off and the unreachable state); twelve are marked dropped: eleven show redesigned app pages, and 14 (the lifecycle) drew the dropped module as a second provider (see [Every mockup](#every-mockup)). Every text that sits in a box carries `data-box` (its box's left and right edge), and a headless Chromium check found no text outside its box.
+- [track-finals/](track-finals/): 18 SVG mockups, drawn with the demo event only, the plan's seven PNG drawings of 2026-12-30, and the thirteen JPG drawings of the plan as approved on 2027-01-01, which replace five of the PNGs ([The drawings](#the-drawings)). One is the record of the directions weighed (01); five show the platform's side and stay (03, 12, 13, 16, and 18, added after the first review, which draws the hub tile, the hand-off and the unreachable state); twelve are marked dropped: eleven show redesigned app pages, and 14 (the lifecycle) drew the dropped module as a second provider (see [Every mockup](#every-mockup)). Every text that sits in a box carries `data-box` (its box's left and right edge), and a headless Chromium check found no text outside its box.
 
 > **Plan (2026-12-30, #1720):** the product owner answered the bank on 2026-12-30. The [Plan](#plan) below is what step 9 builds; the research under it stays as written, for the record.
 
-## Plan
-The product owner answered the Finals questions on 2026-12-30: **P5 A, P3 A, L6 A, L15 A, L14 A with a note, L13 A with a note, U9 A, O4 A**; every other question that stays goes as the pack recommends. Each answer is on its question's *Status (2026-12-30)* line in [the question bank](track-finals/questions.md), with the question as it was asked; L14 and L15 are new. This plan turns the answers into what step 9 builds. The product owner accepts it by accepting this PR. It bounds the step's build: each issue's Room to design is measured against it ([0023](../decisions/0023-step-design-briefs.md)).
+> **Approved (2027-01-01, #1728):** the product owner approved the plan of 2027-01-01 the same day ([0037](../decisions/0037-finals-one-app-news-only.md)): one running app, each side its own engine, one bot at a time for `/finals`, and on the screens only the news. The [Plan](#plan) is written to it.
 
-[0030](../decisions/0030-finals-integrated-one-tourney-core.md) holds: **the mini tourney stays as it is**, its look, its features and where it runs. It has no licence: its code is read, never copied (no code, styles or pictures of it in this repo). Every season, team and player in this plan, its drawings and its fixtures is made up.
+## Plan
+**Approved on 2027-01-01** ([0037](../decisions/0037-finals-one-app-news-only.md), #1728). The product owner approved the plan of 2027-01-01 the same day, with its part on a busy LAN: on the screens, only the news takes the main spot. Where it differs from this plan as written on 2026-12-30, it wins; [What the approval of 2027-01-01 changed](#what-the-approval-of-2027-01-01-changed) lists each change, and the sections from there on are written to it. Every season, team and player in this plan, its drawings and its fixtures is made up.
+
+The product owner answered the Finals questions on 2026-12-30: **P5 A, P3 A, L6 A, L15 A, L14 A with a note, L13 A with a note, U9 A, O4 A**; every other question that stays goes as the pack recommends. Each answer is on its question's *Status (2026-12-30)* line in [the question bank](track-finals/questions.md), with the question as it was asked; L14 and L15 are new. This plan turns the answers into what step 9 builds. It bounds the step's build: each issue's Room to design is measured against it ([0023](../decisions/0023-step-design-briefs.md)).
+
+[0030](../decisions/0030-finals-integrated-one-tourney-core.md) holds but for its point 3 ([0037](../decisions/0037-finals-one-app-news-only.md)): **the mini tourney stays as it is**, its look and its features, and the same running app serves our LAN and the seasons between the events. It keeps its own engine, finals-core; the platform never calculates a Finals bracket and shows what the app answers. The mini tourney's licence is ISC now, and its author has said yes to reuse: code is taken only where it saves work, with its attribution, and no pictures of the game.
 
 ### Direction
-Integration, as the pack recommends (P1). Around the unchanged app the platform adds:
-- **One connection per event, in the bot** (D19 A): the address, an optional public address for links, and the key the bot already seals (`PUT /api/bot/providers/finals/secret`), set on **a Finals tab on the Discord page** (O4 A), with a test before every save; the rights of the bot's settings (O5).
-- **The platform reads** (D17 B): the bot reads the app every 30 s while a season is open or running and every 5 min otherwise, and tells each piece of news once. **Nothing is needed from the app's author** (D9, P4): read on the app at `203104e`, with the bot's bearer, `GET /api/seasons` and `GET /api/seasons/:id` give the teams, the players, the matches, the rounds, the results and the champion.
-- **`/finals` exactly as in the old bot** (U17), the channel posts, and a `finals` topic in Notify for "sign-up is open" and the champions that people pick for themselves (U9 A).
-- **Four things on the screens** (L6 A): the sign-up card, the teams, the bracket and the champions, in the mini tourney's own look (L12, with the free DINish font), at the times of [When Finals is on the screens](#when-finals-is-on-the-screens). In the bracket, the round being played shows each team and its three players; earlier rounds only the team (L15 A).
-- **The champions on the whole screen** (L13 A): gold and red, confetti and fireworks, 10 minutes by default, and the period is a setting ("the period should be configurable", the product owner's note).
+Integration, as the pack recommends (P1). Around the app the platform adds:
+- **One connection per event, in the bot** (D19 A): the address, an optional public address for links, and the key the bot already seals (`PUT /api/bot/providers/finals/secret`), set on **a Finals tab on the Discord page** (O4 A), with a test before every save; the rights of the bot's settings (O5). Built in #1721.
+- **The platform reads** (D17 B): the bot reads the app every 30 s while a season is open or running and every 5 min otherwise, and tells each piece of news once. Read on the app at `203104e`, with the bot's bearer, `GET /api/seasons` and `GET /api/seasons/:id` give the teams, the players, the matches, the rounds, the results and the champion. **Three additions come in the app's own repo** (0037): the players of a season with their Discord accounts, an undo of the latest result, and the rank by Discord account.
+- **`/finals` exactly as in the old bot** (U17), behind **one switch on the Finals tab, off by default**: one bot at a time answers it in a server (0037). Our bot's channel posts, the crew's messages and the personal messages follow the same switch. A `finals` topic in Notify for "sign-up is open" and the champions, which people pick for themselves (U9 A).
+- **On the screens, only the news** (0037): a short card in the main spot for a new season, the teams drawn and every result; in between, a tag beside the clock and a small box in the regular turns. All in the mini tourney's own look (L12, with the free DINish font), drawn by us, at the times of [When Finals is on the screens](#when-finals-is-on-the-screens). The full bracket stays on the mini tourney's own page.
+- **The champions on the whole screen** (L13 A): gold and red, confetti and fireworks, the drain bar, **3 minutes by default**, 1 to 60 on the Finals tab ("the period should be configurable", the product owner's note).
+- **A personal message** when a player's match is ready, and **a voice room per team**, from which a match is called live.
 - **Later, after Go public:** the link from the visitors' pages that opens the mini tourney signed in (D18 C: never as admin).
 
 ### What the session changed
 Against the pack's recommendations and its refresh:
 - **The step starts now** (P5 A). The roadmap had step 9 wait for Go public's sign-in host (#52, the P5 refresh). Only the visitors' link waits for it; everything else is built now. See the roadmap note below.
 - **Tried on a test copy** (P3 A): a test copy of the mini tourney with made-up players, next to our test platform. The real one is connected when our new bot takes over from the old one (`modules/bot/README.md`, The switch), so no test sign-up lands among real players and its key is entered only then.
-- **Nothing from the app's author** (D9, P4): the pack recommended agreeing new reads and events with the author first (P4 A). The reads the app already has are enough, so the app does not change and the platform names its own events from what it reads.
+- **Nothing from the app's author** (D9, P4; *changed on 2027-01-01*: three additions in the app's own repo, below): the pack recommended agreeing new reads and events with the author first (P4 A). The reads the app already has are enough, so the app does not change and the platform names its own events from what it reads.
 - **The connection's settings are a Finals tab on the Discord page** (O4 A), not a card in admin as on [sheet 16](track-finals/16-settings-and-rights.svg). The tab also holds the times on the screens.
-- **When the bracket is on the screens** (L14 A, new) and **whose names are in it** (L15 A, new): asked in the session, answered with the table below.
-- **The champions' time is a setting** (L13 A and its note): 1 to 60 minutes on the Finals tab, 10 by default.
+- **When the bracket is on the screens** (L14 A, new) and **whose names are in it** (L15 A, new; *changed on 2027-01-01*: only the news takes the main spot, below): asked in the session, answered with the table below.
+- **The champions' time is a setting** (L13 A and its note): 1 to 60 minutes on the Finals tab, 10 by default (*changed on 2027-01-01*: 3).
 - **No QR on the sign-up card yet:** the card says to use `/finals` in Discord. The QR comes with the visitors' link (#1725) and opens that row, not the mini tourney.
+
+### What the approval of 2027-01-01 changed
+Against this plan as written on 2026-12-30 ([0037](../decisions/0037-finals-one-app-news-only.md)):
+- **One running app, each side its own engine:** our LAN uses the same app as the seasons between the events; the app keeps finals-core and the platform keeps `packages/tourney-core`, so the platform never calculates a Finals bracket (0030's point 3 goes).
+- **One bot at a time, by a switch:** `/finals` is a switch on the Finals tab, off by default, not tied to the events' dates; the posts and messages of our bot follow it.
+- **The rank follows the Discord account**, in the app; the nickname is only what is shown.
+- **Three additions in the app's own repo**, in place of "nothing from the app's author": the players of a season with their Discord accounts (for the personal message and the voice rooms), an undo of the latest result (so one wrong result no longer ends a tourney), and the rank by Discord account. Pull requests there, merged by its author or the product owner, because a merge there goes live.
+- **Only the news in the main spot:** the sign-up card 3 min (was 15), the teams 3 min (was 10), every result 90 s (in place of 5 min per new round); the bracket's turns while games are played, its hold through the final and through a THE FINALS item in the run of show are gone. L14 and L15 were answered for a bracket in the main spot, which is dropped: the cards name each team's players.
+- **Always visible, but small:** a tag beside the clock while a season is open, and a small box with how to join, then the road and the round's matches.
+- **Live only from voice:** one voice room per team; a match is live while people are in its teams' rooms.
+- **The champions 3 minutes** by default (L13; was 10).
+- **The crew is told** when sign-up is full and when two teams report different results; **every player is told** when their match is ready.
+- **The packages** follow epic #161's list: five new issues (#1729, #1730, #1731, #1732, #1733) and #1723 rewritten to the news.
+- **New drawings** replace the plan's screen drawings of 2026-12-30 ([The drawings](#the-drawings)).
 
 ### The packages
 The step's issues are the children of epic #161, each a package of its own (P2, P7: each carries the label of the module it touches).
 
 | Order | Issue | What | Waits for | Risk |
 |---|---|---|---|---|
-| 1 | #1720 | This plan | — | low |
-| 2 | #1721 | The connection, the Finals tab, the news and the demo feed (`module:bot`) | the plan | high |
-| 3 | #1722 | `/finals` as in the old bot at `12f2b03`, the channel posts and the alerts (`module:bot`, Notify) | #1721 | high |
-| 3 | #1723 | Sign-up, the teams and the bracket on the screens, in the mini tourney's own look (`module:screen`, Moments) | #1721 | normal |
-| 4 | #1724 | The champions on the whole screen (`module:screen`, Moments) | #1723 | normal |
-| after Go public | #1725 | The link from the visitors' pages, signed in (`module:notify`) | **#52**, and #1722 | high |
+| 1 | #1720 | The plan (2026-12-30) | — | low, done |
+| 2 | #1721 | The connection, the Finals tab, the news and the demo feed (`module:bot`) | the plan | high, done |
+| 3 | #1728 | Decision 0037 and this brief as approved on 2027-01-01 (docs) | the approval | low |
+| 3 | #1722 | `/finals` exactly like the old bot's at `12f2b03`, its switch off by default; a drawn player's team, "you did not fit this time", a reserve (`module:bot`) | #1721 | high |
+| 3 | #1729 | The channel posts, the `finals` topic in Notify, the crew's two messages, a corrected result (`module:bot`, Notify) | #1721 | high |
+| 4 | #1730 | The tag beside the clock and the small box (`module:screen`) | #1728 | normal |
+| 4 | #1733 | A personal message when your match is ready (`module:bot`, Notify) | #1722, #1729 | high |
+| 5 | #1723 | The news in the main spot: a new season, the teams, every result (`module:screen`, Moments) | #1729, #1730 | normal |
+| 5 | #1731 | Voice rooms for the teams, and "live" from who is in them (`module:bot`, Screen) | #1730, #1733 | high |
+| 6 | #1724 | The champions on the whole screen (`module:screen`, Moments) | #1723 | normal |
+| 7 | #1732 | The runbook for the LAN, tried from sign-up to champions (docs) | #1724, #1731 | low |
+| after Go public | #1725 | The link from the visitors' pages, signed in (`module:notify`) | **#52**, #1721 | high |
 
-- **#1721 first:** it holds the connection and the reader, and gives the others the news, the one internal read for the screens and the fixed demo feed in `events/demo/` (O7). It rewrites `contracts/finals.md` to what is true; `bot.md`, `events.md` and `flags.yaml` change additively.
-- **#1722 and #1723 in parallel** after it: they share no files.
-- **#1724 after #1723:** it uses the look, the font and the Moments class that #1723 brings, on the same full-screen claim, hold, effects and drain bar as the tournament's champion.
-- **#1725 only after Go public** (#52): it needs its sign-in. It asks the bot for a fresh link for the person, so it also comes after #1722. The privacy line (D16) goes with it.
+- **#1721 is done** (PR #1727): the connection and the reader, the news as `bot.finals.*` events, the one internal read for the screens and the fixed demo feed in `events/demo/` (O7). The packages after it add to `contracts/finals.md`, `bot.md`, `events.md` and `notify.md` additively, each with the code that uses it.
+- **#1722 and #1729 in parallel** after it; whichever comes first adds the `/finals` switch, off by default.
+- **#1730 after this brief**, then **#1723** on the parts the small box brings, then **#1724** on the same full-screen claim, hold, effects and drain bar as the tournament's champion.
+- **#1733 and #1731** need each player's Discord account from the app: an app without that read sends no messages and makes no rooms, with no error, and the Finals tab says it needs an update.
+- **#1732 last:** it tries the whole chain on a local test copy of the app.
+- **In the app's own repo**, as pull requests its author or the product owner merges: the players of a season for the bot (#1733, #1731), the undo of the latest result (told right by #1729, #1723, #1724), the rank by Discord account (no platform package).
 
 **What waits for Go public:** only the link from the visitors' pages (#1725), with the sign-up card's QR. The rest needs nothing from #52.
 
-**The step's exit** (epic #161): a season runs end to end on the app, with one sign-up through the visitors' link and one through `/finals` on the new bot, its bracket on a venue screen and the champion in Moments. Until the switch it runs on the test copy (P3 A); the visitors' sign-up waits for #1725.
+**The step's exit** (epic #161): a season runs end to end on the app, with one sign-up through the visitors' link and one through `/finals` on the new bot, its bracket on a venue screen and the champion in Moments. On the screens, "its bracket" is the news cards and the small box's matches: the full bracket stays on the app's page. Until the switch it runs on the test copy (P3 A); the visitors' sign-up waits for #1725.
 
 ### When Finals is on the screens
-How a season runs, from the app's code and README: it has four states, `register`, `active`, `finished`, `cancelled`. It starts when enough players have signed up (or an admin confirms). Nobody sets a match time: the next round is made when a round's results are in, and the players choose the days themselves. So one season can last an evening or many days, with hours or days when nothing happens.
+How a season runs, from the app's code: it has four states, `register`, `active`, `finished`, `cancelled`, and one season is open at a time. At our LAN the game master confirms the teams (#1732), and that starts the tourney: round 1 is there at once, with no separate "teams drawn" and "games on". Nobody sets a match time: the app makes the next round when every match of a round is decided (two teams report the same result, or the game master enters it), and the players choose when to play. So one season can last an evening or several days, with hours when nothing happens.
 
-| What happens | On the screens |
+`/finals`, the bot's posts and the app's own page tell people too, so Finals is never prominent on the screens. **Only three things are told in the main spot: a new season, the teams drawn and every result.** A result always shows on the screen for a while.
+
+**In the main spot, only for news** (#1723; the champions #1724)
+
+| News | In the main spot |
 |---|---|
-| Sign-up opens | The sign-up card for 15 minutes in the main spot; after that a small box now and then while sign-up is open |
-| The teams are drawn | The teams for 10 minutes in the main spot |
-| A new round begins | The bracket for 5 minutes in the main spot |
-| Games are being played (a result, a report or a lobby code within the last hour) | The bracket takes a regular turn |
-| The final is being played | The bracket holds the main spot until the champion, or until an hour has passed without news |
-| THE FINALS is on in the run of show | The bracket holds the main spot for the whole item |
-| Nothing for an hour | Only a small box now and then |
-| Champions | The whole screen for 10 minutes |
-| Cancelled | Gone at once |
+| A new season opens for sign-up | How to join and the places left, 3 min |
+| The teams are drawn (round 1 is on) | "The teams are drawn. Find yours": round 1's matches with their teams and players, 3 min. When some did not fit: "Not everybody fitted this time", no names |
+| A result, others of its round still to play | Who won, where they go, what is still to play, 90 s |
+| A round's last result | The round's results (gold: through, white: plays again, grey: out) beside the next round's teams and players, 90 s |
+| The semi-final's result | The finalists, 90 s |
+| A game of the final or of a series | The wins so far, 90 s |
+| The last result | The champions on the whole screen, 3 min; then the small box for 12 hours, or until the next season opens |
 
-The times are settings on the Finals tab. The event's own tournament keeps the main spot in its own time (L7); the champions are always shown, after the tournament's own full-screen moment.
+- 90 s is the platform's shortest normal hold. **One card at a time:** a newer piece of news of the same season replaces a card that waits or is on air, so results within a few minutes share one card and several rounds entered at once show only the newest. A card that is no longer true (an undone result, a cancelled season, Finals switched off) ends at once.
+- **Nothing else** brings Finals to the main spot: no turns while matches are played, no lobby code, no run-of-show item, and the final does not hold it.
+- **Busy:** when something else holds the main spot, a card waits up to 30 minutes, then it is gone; the small box has the news anyway. The event's own tournament keeps the main spot in its window. The champions wait up to 30 minutes behind the tournament's own full-screen moment or a safety announcement, then get their full time; later than that, only the small box.
+- **Quiet hours:** no card starts, and none comes afterwards for what happened then. Champions decided in quiet hours get the whole screen when they end, if no new season has opened and they are less than 12 hours old.
+- **A made-up weekend with 8 teams** spends 11 minutes in the main spot before the final. The table of 2026-12-30 would have taken about 118, with the bracket's turns while matches are played.
 
-The issues settle the details inside this table: when a run-of-show item counts as THE FINALS, and that Finals turned off or not connected is gone at once like a cancelled season (#1723); what the champions wait for and what follows them (#1724).
+**In between, small** (#1730)
+- **The tag** beside the clock, where the food and quiet hours tags are, from sign-up's opening to the champions: red "THE FINALS" and a few words. Sign-up: "Join: /finals in Discord" and "7 places left", in turns; full: "Full, waiting to start"; then "Round 1", "Round 2", "Semi-final", "Final". Never "live" by itself. Where two tags show at a time, it takes turns.
+- **The small box**, one box or two wide or high, in its regular turn like any other box. Sign-up: "Want to play?", the three steps (Open our Discord, Type `/finals`, Tap Register), "No team needed: we draw them", the places left. Full: waiting for the game master, "Signed up? Stay close.", "Late? Be a reserve". Being played: a bar with the whole road (sign-up, each round, the semi-final, the final) above the round's matches, teams spelled out ("Team 3", never a bare number), and who is already through further on; with more than five steps only the present one is named. Champions: the team and its players, for 12 hours.
+- **Gone by itself** when a season being played has had no news for 24 hours, back at any news; an open sign-up never goes by time. Cancelled, Finals off, not connected, or the app not answering for 10 minutes: gone.
+
+**Live, from the voice rooms** (#1731). The bot already makes, moves people into and removes match rooms for the tournament ([contracts/bot.md](../../contracts/bot.md), Match voice).
+- When the teams are drawn: one room per team, "Finals · Team 3", in a category the crew picks on Channels. The personal match message names the team, the match and the room. Nobody is moved by force.
+- A match is **live** while at least two of its teams have at least two people each in their rooms, and stops being live when they leave. Counts only, no names.
+- A team that is out, or every team when the tourney is over or cancelled: its room goes once empty. The tournament's backstop of 3 h 15 min does not fit a tourney of two days; Finals has its own, 24 hours after the season's last news.
+- Only while our bot's `/finals` switch is on, and with each player's Discord account from the app.
+
+**The times on the Finals tab:** the sign-up card 3 min and the teams card 3 min (1 to 60), a result 90 s (30 to 600 s), the champions 3 min (1 to 60). The 2026-12-30 row "a new round, 5 min" has no use any more: #1723 hides it and marks it deprecated in the contract.
+
+**Never shown or sent on:** lobby codes, Discord ids, links, and the names of those who did not fit.
+
+### Every case
+Every way a tourney can go, checked on 2027-01-01 against the app at `203104e` with all eight of its formats played on a throwaway copy, as the approved plan lists them, adjusted to the rules above, each with the package that owns it. What held: one season at a time; the next round comes by itself when every match of a round is decided; a full tourney of every format reaches its champions; a new sign-up, a restart or an outage tells no news twice.
+
+| When | Case | What the app does | What the platform does | Package |
+|---|---|---|---|---|
+| Before the start | Full, the game master away | Waits without limit | The tag says "Full, waiting to start", the box "Waiting for the game master to start"; one message to the crew in the `alerts` channel, "Sign-up is full: confirm the teams" | #1730, #1729 |
+| | More sign-ups than places | Takes up to 36; sign-up stays open | Full is signed up at least the places; places left are never negative; the box says "be a reserve", `/finals` tells the person they are a reserve, and at 36 that it is full | #1730, #1722 |
+| | Someone in the prepared teams leaves | Draws the teams again (the game master's swaps are lost); with no reserve, sign-up goes on | The box goes back to the joining steps; no card. The runbook: check who is there, swap last, then confirm | #1730, #1732 |
+| | Prepared early for a smaller tourney (9, 12, 18, 24 or 27 players) | The size shrinks at once; the last to sign up are left out | The tag and the box follow: full. The runbook: best with nobody left out, or the size made bigger | #1730, #1732 |
+| | Fewer than 9 | Cannot start | Sign-up stays open; the game master cancels if it does not fill | #1730, #1732 |
+| | Sign-up open overnight or for days | Stays open | The tag and the box stay; an open sign-up never goes by time | #1730 |
+| | Teams built by hand by an admin | Starts with no sign-up | The teams card comes at once; only an admin can report results then | #1723 |
+| | A season already open or finished when Finals is connected or turned on | — | The present state shows; the first read tells nothing old, champions only within the champions' time, and the box shows champions at most 12 hours old. The runbook: finish or cancel an old season first | #1721 (done), #1724, #1730, #1732 |
+| At the start | Signed up but not drawn | Left out | The teams card has the line "Not everybody fitted this time", with no names; the internal read counts them (`left_out`); `/finals` tells the person "You did not fit this time", and a drawn player their team | #1723, #1729, #1722 |
+| | Players swapped between teams after the start | Allowed until the first result or report | The screens always show the teams as they are now; `/finals` reads the team at the moment of the command; a player swapped in gets their match message | #1730, #1723, #1722, #1733 |
+| | Somebody leaves after the start | No reserve can come in | The team plays on with two. The runbook: presence is checked before confirming | #1732 |
+| | Long names, 9 or 12 teams | — | Never cut, 33 px at the least; a page per match when they do not all fit, at most three pages, inside the card's time | #1723, #1730, #1724 |
+| During the games | Two teams report different results | Waits for an admin | Nothing on the screens; one message to the crew a minute later, "Two teams reported different results in Round 1, match 2" | #1729 |
+| | Nobody reports, a team is missing | Waits | The game master enters the result. Nothing says "live" unless people are in the rooms | #1731, #1732 |
+| | A wrong result is confirmed | Cannot be corrected today: the next round is made at once, and the only way out is to cancel | The app gains an undo of the latest result, until something is reported in the round after it. The bot forgets what it told of that match and everything after it and tells `bot.finals.result_undone`; a card no longer true ends at once; the corrected result, round and champions are told as new, the channel's champions post is edited, and a team that plays again gets its room back | the app's repo, #1729, #1723, #1724, #1731 |
+| | A match is ready | Nobody is told personally | Each player of the match gets one message, as a phone alert or a Discord message, by their own choice; a series gives one for its first game | the app's repo, #1733 |
+| | Several rounds entered at once, or a card that waited | — | One card per season: only the newest; a card that is no longer true is dropped | #1723 |
+| | Round names other than "Round 1" (Quick Cash, Second Chance, HEAD2HEAD, …) | — | The box and the cards use the app's name; the tag says "Round 2", "Semi-final" or "Final", which always fits | #1730, #1723 |
+| | A break, a night, the final tomorrow | Waits | The tag stays on the present step; nothing is live without people in the rooms; the box goes after 24 hours without news and comes back at any news | #1730, #1731 |
+| | A THE FINALS item in the run of show | — | It brings nothing to the main spot, with a season or without one | #1723 |
+| | The event's own tournament has its window | — | Finals is the tag and the small box at most; a card waits up to 30 minutes, then is gone; the champions wait up to 30 minutes for their full 3, else the small box | #1723, #1724 |
+| | Quiet hours | — | No card starts, and none comes afterwards for what happened then; champions decided then get the whole screen when they end, if no new season has opened and they are less than 12 hours old | #1723, #1724 |
+| | Cancelled | Cannot be taken back | Gone at once from the screens; the bot posts it; a crew message that waits is not sent | #1730, #1723, #1729 |
+| | The app does not answer | — | The last state for 10 minutes, then gone quietly; back: the present state, no old cards. `/finals` says to try again later | #1721 (done), #1723, #1722 |
 
 ### The drawings
-New for the plan, with made-up data; the screens at 1920 × 1080. They win over the pack's older sheets: **[sheet 12](track-finals/12-venue-screen.svg) and [sheet 16](track-finals/16-settings-and-rights.svg) are replaced** ([Every mockup](#every-mockup)).
+New for the approved plan (2027-01-01), all with made-up data: the screens drawn at 1280 × 720 for 1920 × 1080, the small boxes at a box's size. They win over the plan's drawings of 2026-12-30 and the pack's older sheets ([Every mockup](#every-mockup)).
 
-| File | What it shows | Issue | Replaces |
-|---|---|---|---|
-| [open.png](track-finals/open.png) | The sign-up card in the main spot: the season, places taken and left, "In Discord, type `/finals` and tap Register" | #1723 | sheet 12, the open card |
-| [teams.png](track-finals/teams.png) | The teams in the main spot: each team and its three players, the first round's arena | #1723 | sheet 12, teams drawn |
-| [bracket.png](track-finals/bracket.png) | The bracket in the main spot: earlier rounds by team, gold for who advances; the live semi-final with each team's three players; the final to be decided | #1723 | sheet 12, the bracket |
-| [side.png](track-finals/side.png) | The bracket's live round and the final beside another box (the run of show) | #1723 | sheet 12, the bracket on the Pulse |
-| [champ.png](track-finals/champ.png) | The champions on the whole screen: the team and its three players, gold and red, confetti, the drain bar | #1724 | sheet 12, the champion |
-| [conn-1280.png](track-finals/conn-1280.png) | The Finals tab on the Discord page at 1280 px (drawn at 1.5×): the state, Address, Key (saved, never shown again, Replace), Test and save, Open the mini tourney; On the screens: Show Finals and the times | #1721 | sheet 16 |
-| [conn-390.png](track-finals/conn-390.png) | The same tab at 390 px (drawn at 2×) | #1721 | sheet 16 |
+| File | What it shows | Issue |
+|---|---|---|
+| ![A new season](track-finals/card-new-season.jpg) [card-new-season.jpg](track-finals/card-new-season.jpg) | A new season in the main spot: its name, "Teams of three, drawn for you", places taken and left, "In Discord, type `/finals` and tap Register" | #1723 |
+| ![The teams are drawn](track-finals/card-teams.jpg) [card-teams.jpg](track-finals/card-teams.jpg) | The teams are drawn: "Find yours", round 1's two matches, each team with its three players and where the winner goes | #1723 |
+| ![A result](track-finals/card-result.jpg) [card-result.jpg](track-finals/card-result.jpg) | A result while its round goes on: who won with its players, where they go, what is still to play | #1723 |
+| ![A round is done](track-finals/card-round-done.jpg) [card-round-done.jpg](track-finals/card-round-done.jpg) | A round's last result: the finished round, gold for who goes through, beside the next round's teams and players | #1723 |
+| ![The finalists](track-finals/card-finalists.jpg) [card-finalists.jpg](track-finals/card-finalists.jpg) | The semi-final's result: the two finalists, "first to two wins is the champion" | #1723 |
+| ![A game of the final](track-finals/card-final-game.jpg) [card-final-game.jpg](track-finals/card-final-game.jpg) | A game of the final: the wins so far, "game 3 decides" | #1723 |
+| ![The champions](track-finals/champions.jpg) [champions.jpg](track-finals/champions.jpg) | The champions on the whole screen: the team and its three players in gold, confetti, the drain bar | #1724 |
+| ![The box at sign-up](track-finals/box-sign-up.jpg) [box-sign-up.jpg](track-finals/box-sign-up.jpg) | The small box during sign-up: "Want to play?", the three steps, no team needed, the places left | #1730 |
+| ![The box when full](track-finals/box-full.jpg) [box-full.jpg](track-finals/box-full.jpg) | Full: waiting for the game master, stay close, be a reserve, the count | #1730 |
+| ![The box, a match live](track-finals/box-live.jpg) [box-live.jpg](track-finals/box-live.jpg) | Round 1 being played: the road, a winner in gold, the other match live | #1730, #1731 |
+| ![The box, a match to play](track-finals/box-to-play.jpg) [box-to-play.jpg](track-finals/box-to-play.jpg) | Round 2: the losers grey, a match still to play, who is already in the semi-final | #1730, #1731 |
+| ![The box, three matches](track-finals/box-three-matches.jpg) [box-three-matches.jpg](track-finals/box-three-matches.jpg) | Round 1 with three matches (9 teams): gold goes through, white plays again | #1730 |
+| ![The box, the champions](track-finals/box-champions.jpg) [box-champions.jpg](track-finals/box-champions.jpg) | The champions in the small box, for 12 hours | #1730 |
 
-The tab's "A new round, 5 min" row is newer than its drawings; it is the same kind of row (#1721). The small box has no drawing: its PR shows it (#1723).
+**Replaced on 2027-01-01:** the plan's screen drawings of 2026-12-30, [open.png](track-finals/open.png), [teams.png](track-finals/teams.png), [bracket.png](track-finals/bracket.png), [side.png](track-finals/side.png) and [champ.png](track-finals/champ.png), by the cards, the boxes and the champions above: the bracket no longer takes the main spot or a turn beside another box. **Kept:** [conn-1280.png](track-finals/conn-1280.png) and [conn-390.png](track-finals/conn-390.png), the Finals tab as #1721 built it; its times follow [When Finals is on the screens](#when-finals-is-on-the-screens), and the `/finals` switch and a result's seconds come with their packages. The sheets [12](track-finals/12-venue-screen.svg) and [16](track-finals/16-settings-and-rights.svg) stay replaced.
 
 ### Every answer
 By number; each line's reason and the question as asked are on its Status line in [the bank](track-finals/questions.md).
 - **Answered by the product owner on 2026-12-30:** [U9](track-finals/questions.md#u9-notifications) A · [L6](track-finals/questions.md#l6-what-the-venue-screen-shows) A · [L13](track-finals/questions.md#l13-the-fit-rule-and-the-celebration-rules-in-the-apps-look) A, the period configurable · [L14](track-finals/questions.md#l14-when-the-bracket-is-on-the-screens) A, with the table above · [L15](track-finals/questions.md#l15-whose-names-are-in-the-bracket) A · [O4](track-finals/questions.md#o4-settings-and-their-defaults) A, a Finals tab on the Discord page · [P3](track-finals/questions.md#p3-the-exit-criterion) A, a test copy · [P5](track-finals/questions.md#p5-order-against-the-bot-the-hub-and-the-apps-track) A, build now but the visitors' link.
 - **Decided before, kept:** P1 and D15 (0030), L12 (2026-11-20, the DINish font since), U17 (2026-11-28), D18 (2026-11-20; its open part C).
+- **Changed by the approval of 2027-01-01** ([0037](../decisions/0037-finals-one-app-news-only.md)): L13's default becomes 3 minutes; L14 and L15 were answered for a bracket in the main spot, which is dropped: only the news takes it, and the cards name each team's players ([When Finals is on the screens](#when-finals-is-on-the-screens)). D9 and P4's "nothing from the author" gives way to three additions in the app's own repo.
 - **Recommended, taken:** U2, U10, E13, L7, L9, D7, D8, D9 (nothing from the author), D10, D14, D16, D17 (B, the platform reads), D19 (A), E7, E8, E11, O1, O5, O7, O9, P2, P4 (nothing from the author), P6, P7.
 
 ### Roadmap notes
 - **Roadmap note:** step 9's *Starts after* names step 10 and #52 (`docs/roadmap.md`, 9. Finals). With P5 A the step starts now and only #1725 waits for #52; the same item's *Builds on* still names the hub (step 11), which no package needs. For the lead, as a roadmap change.
 - **Roadmap note:** the exit criterion there says "the deployed app"; with P3 A the step runs on a test copy until the switch, and the deployed app is connected then.
+- **Roadmap note:** step 9's *Builds on* says the app "moves to the general version of the tourney core (step 7) only when it chooses", and its *In it* names the bracket among the screen cards. With [0037](../decisions/0037-finals-one-app-news-only.md) the app keeps finals-core, the platform never calculates a Finals bracket, and the screens show the news, a tag and a small box. For the lead, as a roadmap change.
+- **Roadmap note:** epic #161's exit says "its bracket on a venue screen"; with 0037 that is the news cards and the small box's matches, the full bracket staying on the app's page.
 
 ## Product owner's direction (2026-11-20)
 Recorded as decision 0030 in #680, written in parallel. The product owner's words, in short: the mini tourney is made for one game, THE FINALS; the group uses it at our LAN events and between them; its look, its feel and most of its features stay; it becomes an optional add-on.
@@ -334,13 +419,26 @@ Only the platform's few settings apply: the connection (the address the platform
 | [16-settings-and-rights.svg](track-finals/16-settings-and-rights.svg) | Finals settings: the screens, the card windows, the connection card, at desktop and phone width | replaced (the plan, 2026-12-30) by conn-1280 and conn-390 below: a Finals tab on the Discord page (O4 A) |
 | [18-hub-tile-and-handoff.svg](track-finals/18-hub-tile-and-handoff.svg) | The hub's Finals tile, the hand-off to the app signed in, the "can't be reached" state (E7) | kept, new in this revision; panel 1 redrawn in the refresh (#1310) to the front door's list of links |
 | [17-grids.svg](track-finals/17-grids.svg) | The seasons grid at three widths | dropped: no organiser pages on the platform |
-| [open.png](track-finals/open.png) | The plan: the sign-up card in the main spot, with `/finals` | new in the plan (#1723) |
-| [teams.png](track-finals/teams.png) | The plan: the teams in the main spot, each with its three players | new in the plan (#1723) |
-| [bracket.png](track-finals/bracket.png) | The plan: the bracket in the main spot, the live round with the players (L15) | new in the plan (#1723) |
-| [side.png](track-finals/side.png) | The plan: the bracket's live round beside another box | new in the plan (#1723) |
-| [champ.png](track-finals/champ.png) | The plan: the champions on the whole screen | new in the plan (#1724) |
+| [open.png](track-finals/open.png) | The plan: the sign-up card in the main spot, with `/finals` | new in the plan (2026-12-30); replaced (2027-01-01) by card-new-season.jpg and box-sign-up.jpg |
+| [teams.png](track-finals/teams.png) | The plan: the teams in the main spot, each with its three players | new in the plan (2026-12-30); replaced (2027-01-01) by card-teams.jpg |
+| [bracket.png](track-finals/bracket.png) | The plan: the bracket in the main spot, the live round with the players (L15) | new in the plan (2026-12-30); replaced (2027-01-01) by the result cards and the small box (the bracket no longer takes the main spot) |
+| [side.png](track-finals/side.png) | The plan: the bracket's live round beside another box | new in the plan (2026-12-30); replaced (2027-01-01) by the small box's drawings |
+| [champ.png](track-finals/champ.png) | The plan: the champions on the whole screen | new in the plan (2026-12-30); replaced (2027-01-01) by champions.jpg |
 | [conn-1280.png](track-finals/conn-1280.png) | The plan: the Finals tab on the Discord page at 1280 px | new in the plan (#1721) |
 | [conn-390.png](track-finals/conn-390.png) | The plan: the Finals tab at 390 px | new in the plan (#1721) |
+| [card-new-season.jpg](track-finals/card-new-season.jpg) | The approved plan: a new season in the main spot, how to join | new in the approved plan, 2027-01-01 (#1723) |
+| [card-teams.jpg](track-finals/card-teams.jpg) | The approved plan: the teams are drawn, round 1's matches with their players | new in the approved plan, 2027-01-01 (#1723) |
+| [card-result.jpg](track-finals/card-result.jpg) | The approved plan: a result while its round goes on | new in the approved plan, 2027-01-01 (#1723) |
+| [card-round-done.jpg](track-finals/card-round-done.jpg) | The approved plan: a round's last result beside the next round | new in the approved plan, 2027-01-01 (#1723) |
+| [card-finalists.jpg](track-finals/card-finalists.jpg) | The approved plan: the finalists | new in the approved plan, 2027-01-01 (#1723) |
+| [card-final-game.jpg](track-finals/card-final-game.jpg) | The approved plan: a game of the final, the wins so far | new in the approved plan, 2027-01-01 (#1723) |
+| [champions.jpg](track-finals/champions.jpg) | The approved plan: the champions on the whole screen | new in the approved plan, 2027-01-01 (#1724) |
+| [box-sign-up.jpg](track-finals/box-sign-up.jpg) | The approved plan: the small box during sign-up | new in the approved plan, 2027-01-01 (#1730) |
+| [box-full.jpg](track-finals/box-full.jpg) | The approved plan: the small box when sign-up is full | new in the approved plan, 2027-01-01 (#1730) |
+| [box-live.jpg](track-finals/box-live.jpg) | The approved plan: the small box, a match live | new in the approved plan, 2027-01-01 (#1730, #1731) |
+| [box-to-play.jpg](track-finals/box-to-play.jpg) | The approved plan: the small box, a match to play | new in the approved plan, 2027-01-01 (#1730, #1731) |
+| [box-three-matches.jpg](track-finals/box-three-matches.jpg) | The approved plan: the small box, three matches in a round | new in the approved plan, 2027-01-01 (#1730) |
+| [box-champions.jpg](track-finals/box-champions.jpg) | The approved plan: the small box, the champions | new in the approved plan, 2027-01-01 (#1730) |
 
 The sheets were drawn by a throwaway script kept out of the repo, as in earlier packs, and are the record, as in earlier packs; sheets 03, 12, 13, 16 and 18 are redrawn in this revision, and the app's own pages and the lifecycle are not drawn again. Rendered in headless Chromium (the Playwright image's fonts), no text with `data-box` runs outside its box on the redrawn sheets (03, 12, 13, 16, 18); the dropped sheets were not rechecked. Screens carry no question numbers, event or path names, ids or typed numbers, and no note to the reader; notes sit in captions and note boxes outside the screens (the [mockup rules](README.md#outline-of-a-research-pack)). 
 

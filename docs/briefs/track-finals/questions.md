@@ -267,6 +267,8 @@ New in the refresh (#1310). Main raised it: since the pack, every screen box fol
 
 *Status (2026-12-30):* **Answered by the product owner on 2026-12-30: A, with a note.** Asked as *How do we celebrate the champions?* **A.** The whole screen, in the mini tourney's gold and red, with confetti and fireworks. Ten minutes, and you can change it. **B.** The champions' card in the main spot, without effects. **C.** A short full screen of one minute. Recommended A: your own tournament's champion gets the same treatment, so this is just as big a moment, in its own colours. **The note:** "the period should be configurable": 1 to 60 minutes on the Finals tab, 10 by default (#1721, #1724). The fit rule holds for every Finals box: never cut, 33 px at the least, at most three pages (#1723).
 
+*Status (2027-01-01):* **Changed by the approved plan** ([0037](../../decisions/0037-finals-one-app-news-only.md), #1728): the default becomes **3 minutes**, still 1 to 60 on the Finals tab (#1724).
+
 ### L14. When the bracket is on the screens
 New in the plan (#1720), asked in the session as *When is the bracket on the screens?* A season can last one evening or many days.
 - **A.** While THE FINALS is on in the run of show, the bracket has the main spot. At other times during a season it takes a short turn among everything else.
@@ -276,6 +278,8 @@ New in the plan (#1720), asked in the session as *When is the bracket on the scr
 
 *Status (2026-12-30):* **Answered by the product owner on 2026-12-30: A, with a note.** The note is the table [When Finals is on the screens](../track-finals.md#when-finals-is-on-the-screens): the main spot at sign-up (15 min), at the draw (10 min), at each new round (5 min), through the final and for a THE FINALS item in the run of show; a regular turn while games are being played; a small box otherwise; the times are settings on the Finals tab. #1723.
 
+*Status (2027-01-01):* **Replaced by the approved plan** ([0037](../../decisions/0037-finals-one-app-news-only.md), #1728): the bracket no longer takes the main spot, in turns, through the final or for a THE FINALS item in the run of show. Only the news does: a new season, the teams drawn and every result, each a short card; in between, a tag beside the clock and a small box ([When Finals is on the screens](../track-finals.md#when-finals-is-on-the-screens)).
+
 ### L15. Whose names are in the bracket
 New in the plan (#1720), asked in the session as *Whose names are in the bracket?* The mini tourney calls drawn teams Team 1, Team 2 and so on. In the hall nobody knows who Team 7 is.
 - **A.** The team and its three players in the round being played. Earlier rounds show only the team.
@@ -284,6 +288,8 @@ New in the plan (#1720), asked in the session as *Whose names are in the bracket
 - **Recommendation: A.** People look for a friend's name, not a number. The team's number stays, so it matches the mini tourney's own page.
 
 *Status (2026-12-30):* **Answered by the product owner on 2026-12-30: A.** Drawn in [bracket.png](bracket.png). #1723.
+
+*Status (2027-01-01):* **Carried over by the approved plan** (#1728): the cards name each team's players in the matches they show (the teams, a round's next matches, the finalists, the champions); the small box names the teams only.
 
 ## D · Data and integrations
 
@@ -358,6 +364,8 @@ Today the app's provider API gives the bot a status, sign-up and a link, and its
 *Refresh (#1310):* **Still open.** The app's side was not re-read (the mini tourney's repo is out of scope for this refresh); what the app exposes is as read at `1a4fe2a`.
 
 *Status (2026-12-30):* **Recommended, taken:** nothing in the mini tourney has to change. Read on the app at `203104e`: with the bot's bearer, `GET /api/seasons` and `GET /api/seasons/:id` give the teams, the players, the matches, the rounds, the results and the champion. The platform names its own events from what it reads (#1721).
+
+*Status (2027-01-01):* **Changed by the approved plan** ([0037](../../decisions/0037-finals-one-app-news-only.md), #1728): the reads above stay enough for the screens; three additions come in the app's own repo as pull requests its author or the product owner merges: the players of a season with their Discord accounts (#1733, #1731), an undo of the latest result (#1729), and the rank by Discord account.
 
 ### D10. The screen's bracket widget
 step 12's pack draws `bracket` as a session's heats and says "the tree waits for the Finals track".
@@ -654,6 +662,8 @@ The core is released and the provider contract is implemented and live; what is 
 *Refresh (#1310):* **Answered in part.** The two core fixes are made in our core: `@lanstage/tourney-core` 2.0.0 (#952) never guesses `fourqc` (`packages/tourney-core/src/presets/finals.ts:139-145`), bounds the reshuffle (`NO_REPEAT_TRIES`, `src/engine.ts:7`) and drops `TEAMS_PER_SEASON`; the app takes them when it moves to the core, which it chooses (0030). What the app must expose (D9) and the fixtures (D14) are still to agree with its author.
 
 *Status (2026-12-30):* **Recommended, taken:** nothing is asked of the app's author: nothing in the mini tourney has to change (D9).
+
+*Status (2027-01-01):* **Changed by the approved plan** (#1728): see [D9](#d9-what-the-app-must-expose)'s line of 2027-01-01; the app's author has said yes to these changes.
 
 ### P5. Order against the bot, the hub and the Apps track
 The bot module (step 6), the hub's frame (App track) and the pilot (#193) are not built; Moments, Screen and Notify are.
