@@ -3,7 +3,9 @@ whose flags are on for the event, written per guild in one bulk overwrite, and n
 archived event. A set is written only when its hash differs from the one last written to that
 guild (O4 of the step 6 plan), so a deploy or a flag change that leaves a guild's set as it was
 costs nothing of Discord's daily limit on command writes. The framework (interactions.py) answers
-them; #122 adds the event's own commands here, the Finals track `/finals`."""
+them; #122 adds the event's own commands here. `/finals` also needs the Finals tab's `/finals`
+switch, the setting `finals_command` (#1722 on #1729's): one bot at a time answers it in a server,
+so the legacy bot answers until the crew switches."""
 
 from __future__ import annotations
 
@@ -20,6 +22,8 @@ from .announce import ANNOUNCE
 from .deps import Deps
 from .discord_api import DiscordRefused
 from .doors import FOOD, HUB, NOW, PRIVACY
+from .finals_command import FINALS
+from .finals_settings import command as switched_on
 from .framework import Command
 from .photos import REMOVE, SEND
 from .platform_command import PLATFORM
@@ -42,15 +46,33 @@ COMMANDS: tuple[Command, ...] = (
     REMOVE,
     TOURNAMENT,
     PLATFORM,
+    FINALS,
 )
 """The platform's commands, each under its feature flag or always on (contracts/bot.md,
-Commands); the Finals track adds `/finals`."""
+Commands)."""
 
 
-def wanted(d: Deps, ctx: TenantContext) -> list[dict[str, Any]]:
+def _flagged(d: Deps, ctx: TenantContext) -> list[Command]:
     if not enabled.serving(ctx):  # archived, or the bot switched off there (#745)
         return []
-    return [c.payload() for c in d.commands if c.flag is None or ctx["flags"].get(c.flag, False)]
+    return [c for c in d.commands if c.flag is None or ctx["flags"].get(c.flag, False)]
+
+
+def wanted(d: Deps, ctx: TenantContext, finals: bool = False) -> list[dict[str, Any]]:
+    """`finals`: `/finals`' switch is on for the event (finals_switch)."""
+    return [c.payload() for c in _flagged(d, ctx) if finals or c.name != FINALS.name]
+
+
+async def finals_switch(d: Deps, ctx: TenantContext) -> bool | None:
+    """`/finals` in the server: its flag on, the mini tourney connected and the Finals tab's
+    switch on. None while admin's settings do not answer, so the switch cannot be known; only
+    asked where the flag wants `/finals`, so admin away holds no other event's commands."""
+    if all(c.name != FINALS.name for c in _flagged(d, ctx)):
+        return False
+    async with d.db.tenant(ctx["tenant_id"]) as conn:
+        if await conn.fetchval("SELECT 1 FROM bot_finals_connections") is None:
+            return False
+    return await switched_on(d, ctx["tenant_id"])
 
 
 def digest(commands: list[dict[str, Any]]) -> str:
@@ -76,7 +98,8 @@ async def register(d: Deps, ctx: TenantContext, *, force: bool = False) -> None:
         if bound is None:
             return
         token = await store.bot_token(d.shared, d.secrets, conn, tenant, bound["application_id"])
-    commands = wanted(d, ctx)
+    finals = await finals_switch(d, ctx)
+    commands = wanted(d, ctx, finals is True)
     written = digest(commands)
     path = f"/applications/{bound['application_id']}/guilds/{bound['guild_id']}/commands"
     error: str | None = None
@@ -94,6 +117,8 @@ async def register(d: Deps, ctx: TenantContext, *, force: bool = False) -> None:
     try:
         if token is None:
             error = "token_invalid"
+        elif finals is None:  # never a guess at /finals: the set stays as it was until a retry
+            error = "internal_error"
         elif not unchanged:
             if not force:
                 if not await d.keys.acquire(claim, holder, CLAIM_TTL_MS):

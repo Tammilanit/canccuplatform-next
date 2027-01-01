@@ -1,5 +1,6 @@
 """The bot's calls to an event's mini tourney (contracts/finals.md, The connection): the address
-guard of the event storage target (contracts/tenants.md, Event storage) and the two reads.
+guard of the event storage target (contracts/tenants.md, Event storage), the two reads and the
+provider API's calls for `/finals` (finals_provider.py).
 
 The address an event admin types is an https origin on port 443 whose every address is public,
 and not one of the platform's own hostnames; it is checked at every connection, not only at
@@ -116,34 +117,53 @@ class FinalsApp:
         return body
 
     async def _get(self, address: str, key: str, path: str) -> tuple[int, Any]:
+        status, body = await self._request("GET", address, key, path, None)
+        if status != 200:
+            return status, None
+        try:
+            return 200, json.loads(body)
+        except ValueError as exc:
+            raise FinalsError("answer", "nonsense") from exc
+
+    async def _request(
+        self, method: str, address: str, key: str, path: str, payload: Any
+    ) -> tuple[int, bytes]:
         host = urlsplit(address).hostname or ""
         ip = await self._target(address)
         shown = f"[{ip}]" if ":" in ip else ip
         body = bytearray()
+        headers = {"host": host, "authorization": f"Bearer {key}", "accept": "application/json"}
         try:
             async with self.http.stream(
-                "GET",
+                method,
                 f"https://{shown}{path}",
-                headers={
-                    "host": host,
-                    "authorization": f"Bearer {key}",
-                    "accept": "application/json",
-                },
+                headers=headers,
+                json=payload,
                 extensions={"sni_hostname": host},
                 timeout=self.timeout,
             ) as response:
-                if response.status_code != 200:
-                    return response.status_code, None
                 async for chunk in response.aiter_bytes():
                     body += chunk
                     if len(body) > MAX_ANSWER:
                         raise FinalsError("answer", "unreachable")
         except httpx.HTTPError as exc:
             raise FinalsError("connect", "unreachable") from exc
+        return response.status_code, bytes(body)
+
+    async def send(
+        self, method: str, address: str, key: str, path: str, payload: Any = None
+    ) -> tuple[int, Any]:
+        """A provider call for `/finals`: the app's status and its JSON answer, or None when it
+        has no body or the body is not JSON; bounded as a whole like a read. The demo feed
+        answers only its reads."""
+        async with self._bounded():
+            if self.feed is not None and self.feed.serves(address):
+                return self.feed.answer(key, path) if method == "GET" else (404, None)
+            status, body = await self._request(method, address, key, path, payload)
         try:
-            return 200, json.loads(body)
-        except ValueError as exc:
-            raise FinalsError("answer", "nonsense") from exc
+            return status, json.loads(body) if body else None
+        except ValueError:
+            return status, None
 
     @asynccontextmanager
     async def _bounded(self) -> AsyncIterator[None]:

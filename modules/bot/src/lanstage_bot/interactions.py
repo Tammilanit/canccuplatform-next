@@ -22,13 +22,15 @@ from typing import Any
 from lanstage_kit import current_tenant
 from lanstage_kit.access import TenantContext
 
-from . import attachments, photos, providers, replies, speech
+from . import attachments, finals_provider, photos, providers, replies, speech
+from .components import Component
 from .deps import Deps
 from .framework import (
     Button,
     Command,
     Context,
     Form,
+    FormOpener,
     NeedsSignIn,
     NoRight,
     Refused,
@@ -50,8 +52,8 @@ EXPIRY_MAX_S = 15 * 60
 """Discord lets the bot edit a private answer for 15 minutes: a later expiry cannot be shown."""
 
 
-async def _opened(form: Form | Awaitable[Form]) -> Form:
-    return form if isinstance(form, Form) else await form
+async def _opened(form: Form | Reply | Awaitable[Form | Reply]) -> Form | Reply:
+    return form if isinstance(form, Form | Reply) else await form
 
 
 class Interactions:
@@ -150,9 +152,7 @@ class Interactions:
             await self._say(ctx, data, text("answer.feature_off", lang, command=shown, event=event))
             return
         if command.form is not None:  # a form opens at once: Discord takes none after a deferral
-            context = await self._context_for(ctx, data, command, None, {}, kept_only=True)
-            form = await _opened(command.form(context, None))
-            await self._callback(ctx, data, replies.form(self._d, ctx, command, form))
+            await self._open(ctx, data, command, command.form, None)
             return
         run = command.run
         if run is None:
@@ -185,9 +185,7 @@ class Interactions:
         handle = command.on_component
         opener = command.forms.get(found.step) if data.get("type") == COMPONENT else None
         if opener is not None:  # a form opens at once: Discord takes no modal after a deferral
-            context = await self._context_for(ctx, data, command, None, {}, kept_only=True)
-            form = await _opened(opener(context, found))
-            await self._callback(ctx, data, replies.form(self._d, ctx, command, form))
+            await self._open(ctx, data, command, opener, found)
             return
         if command.lasting or (data.get("type") == MODAL_SUBMIT and "message" not in data):
             # A lasting message is everyone's: the answer is the person's own, never an edit
@@ -199,6 +197,26 @@ class Interactions:
             await self._callback(ctx, data, {"type": DEFERRED_UPDATE})
         values = form_values(data)
         await self._run(ctx, data, command, None, {}, lambda c: handle(c, found, values))
+
+    async def _open(
+        self,
+        ctx: TenantContext,
+        data: dict[str, Any],
+        command: Command,
+        opener: FormOpener,
+        found: Component | None,
+    ) -> None:
+        context = await self._context_for(ctx, data, command, None, {}, kept_only=True)
+        try:
+            opened = await _opened(opener(context, found))
+        except Exception:  # still an answer within Discord's 3 seconds, as a handler's would be
+            log.exception("the form of /%s could not be opened", command.name)
+            opened = Reply(text("answer.failed", context.lang))
+        if isinstance(opened, Form):
+            await self._callback(ctx, data, replies.form(self._d, ctx, command, opened))
+            return
+        message = replies.message(self._d, ctx, command, opened, None)
+        await self._callback(ctx, data, {"type": MESSAGE, "data": message})
 
     async def _context_for(
         self,
@@ -247,6 +265,9 @@ class Interactions:
         def page(path: str) -> str | None:
             return None if host is None else d.hosts.event_url(host, path)
 
+        async def finals() -> finals_provider.FinalsProvider | None:
+            return await finals_provider.of(d, tenant)
+
         async def download(attachment: dict[str, Any]) -> bytes:
             if d.http is None:
                 raise Unreachable()
@@ -270,6 +291,7 @@ class Interactions:
             download=download,
             unmark=lambda channel, message: photos.mark(self._rest(), tenant, channel, message),
             now=d.now,
+            finals=finals,
             lang=lang,
         )
 

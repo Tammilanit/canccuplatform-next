@@ -1,5 +1,6 @@
 """The event's Finals connection (D19 A; contracts/bot.md, Finals): the mini tourney's address,
-the address people open and its key, set on the Discord page's Finals tab.
+the address people open and its key, set on the Discord page's Finals tab, and its `/finals`
+switch (#1729's setting `finals_command`; `/finals` in the server with it, #1722).
 
 - Saved only after a test passed: the key opens the app's provider status and the seasons read
   answers the app's shape (422 `finals_test_failed` with `error.test`, nothing saved). The test
@@ -31,7 +32,7 @@ from .deps import Deps
 from .finals_app import FinalsError, origin
 from .finals_settings import COMMAND, HIGH, LOW, MINUTES, SHOW, screens
 from .finals_view import Nonsense, view
-from .guild import audit, check_key
+from .guild import audit, check_key, in_background
 from .providers import FINALS, MAX_SECRET, bearer, secret_aad
 from .stats import write_settings
 
@@ -181,6 +182,8 @@ async def put_connection(request: Request) -> Response:
     }
     await audit(d, tenant, session.user_id, "bot.finals.connection.set", changes, "finals")
     await _first_read(d, tenant)
+    if old is None:
+        in_background(_registered(d, ctx))  # a first connection: `/finals` if its switch is on
     return JSONResponse(await connection_view(d, tenant))
 
 
@@ -207,7 +210,20 @@ async def delete_connection(request: Request) -> Response:
         await conn.execute("DELETE FROM bot_finals_routes WHERE tenant_id = $1", tenant)
     if gone is not None:
         await audit(d, tenant, session.user_id, "bot.finals.connection.cleared", {}, "finals")
+        in_background(_registered(d, ctx))  # no connection, no `/finals`
     return Response(status_code=204)
+
+
+async def _registered(d: Deps, ctx: Any) -> None:
+    """The server's commands after the switch or the connection changed, in the background like
+    the admin's sync: a failure shows on the Commands tab as `failed`, and the next start writes
+    them again. An unchanged set costs no write (commands.py)."""
+    from . import commands  # commands → /finals → this module's readers: a cycle
+
+    try:
+        await commands.register(d, ctx)
+    except Exception:
+        log.exception("registering the commands of %s failed", ctx["tenant_id"])
 
 
 async def connection_view(d: Deps, tenant: str) -> dict[str, Any]:
@@ -268,6 +284,7 @@ async def put_discord(request: Request) -> Response:
         guild = await conn.fetchval("SELECT guild_id FROM bot_bindings")
     if guild is not None:
         await d.keys.delete(check_key(ctx["tenant_id"], guild))
+    in_background(_registered(d, ctx))  # `/finals` in or out of the server at once
     return JSONResponse({"command": command})
 
 
