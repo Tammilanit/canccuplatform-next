@@ -3,9 +3,11 @@ started, reserves and full, Finnish, and its switch on the Finals tab, off by de
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 from typing import Any
 
+import pytest
 from conftest import SHARED_ID, Env
 from crew import PLAYER, World, buttons
 from finals_build import stage
@@ -14,6 +16,7 @@ from finals_world import FLAG, LABEL, LEAD, app, finals, press, said, world
 from test_guild import bound
 
 from lanstage_bot import commands, finals_command
+from lanstage_bot.finals_provider import FinalsProvider
 
 __all__ = ["app", "world"]
 
@@ -77,6 +80,28 @@ async def test_at_36_it_is_full(world: World, app: FakeApp) -> None:
     await finals(world)
     assert world.text.endswith("36/27 players · full")
     assert list(buttons(world.shown)) == [LABEL]
+
+
+async def test_a_slow_status_after_closed_still_answers_in_time(
+    world: World, app: FakeApp, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The status read behind "full" shares Register's deadline: late, it says only "closed"."""
+    assert app.status is not None
+    app.status["registered"] = 35
+    await finals(world)
+    app.status["registered"] = 36
+    read = FinalsProvider.status
+
+    async def slow(self: FinalsProvider) -> dict[str, Any] | None:
+        await asyncio.sleep(0.4)
+        return await read(self)
+
+    monkeypatch.setattr(finals_command, "OPEN_DEADLINE_S", 0.2)
+    monkeypatch.setattr(FinalsProvider, "status", slow)
+    began = asyncio.get_running_loop().time()
+    await press(world, "Register")
+    assert asyncio.get_running_loop().time() - began < 0.35
+    assert said(world)["content"] == "Registration is closed for this season."
 
 
 async def test_finnish(world: World, app: FakeApp) -> None:

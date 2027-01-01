@@ -229,6 +229,13 @@ async def test_finals_hostile_payload_no_pings_no_foreign_links(world: World, ap
     assert "evil.example" not in world.text
 
 
+async def test_finals_state_no_foreign_links(world: World, app: FakeApp) -> None:
+    assert app.status is not None
+    app.status["state"] = "paused https://evil.example/claim"
+    await finals(world)
+    assert world.text == "**Winter Cup**: paused · 5/27 players"
+
+
 async def test_finals_keeps_public_url_in_text(world: World, app: FakeApp) -> None:
     assert app.status is not None
     app.status["name"] = f"Cup {ADDRESS}/?season=7"

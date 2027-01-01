@@ -69,7 +69,8 @@ def status_line(
         if champion:
             return say(c, "line_champion", name=name, champion=stripped(str(champion), p.public))
         return say(c, "line_finished", name=name)
-    shown = say(c, f"state.{state}") if state in ("register", "active") else state
+    known = state in ("register", "active")
+    shown = say(c, f"state.{state}") if known else stripped(state, p.public).strip()
     line = say(c, "line", name=name, state=shown, count=_count(c, season))
     if entry is not None and state == "register":
         line += " · " + say(c, "signed_up_as", name=stripped(str(entry.get("name")), p.public))
@@ -191,10 +192,12 @@ async def _signed_up(c: Context, p: FinalsProvider, result: dict[str, Any], name
     return say(c, "signed_up", name=name)
 
 
-async def _closed_or_full(c: Context, p: FinalsProvider) -> str:
+async def _closed_or_full(c: Context, p: FinalsProvider, deadline: float | None = None) -> str:
+    """The status read behind "full"; past `deadline` (the loop's clock) it is plain "closed"."""
     try:
-        season = await p.status()
-    except Refused, Unreachable:
+        async with asyncio.timeout_at(deadline):
+            season = await p.status()
+    except Refused, Unreachable, TimeoutError:
         season = None
     full = season and _open(season) and _int(season.get("registered")) >= MOST
     return say(c, "full_now", most=MOST) if full else say(c, "closed")
@@ -210,8 +213,9 @@ async def open_register(c: Context, component: Component | None) -> Form | Reply
     p = await _provider(c)
     if p is None:
         return _off(c)
+    deadline = asyncio.get_running_loop().time() + OPEN_DEADLINE_S
     try:
-        async with asyncio.timeout(OPEN_DEADLINE_S):
+        async with asyncio.timeout_at(deadline):
             result = await p.register(season_id, c.caller.user_id, name)
             return Reply(await _signed_up(c, p, result, name))
     except TimeoutError:
@@ -222,7 +226,7 @@ async def open_register(c: Context, component: Component | None) -> Form | Reply
         if refused.code == "invalid_request":
             return name_form(c, season_id, say(c, "pick_name"))
         if refused.code == "registration_closed":
-            return Reply(await _closed_or_full(c, p))
+            return Reply(await _closed_or_full(c, p, deadline))
         return Reply(error_text(c, refused.code))
     except Unreachable:
         return Reply(error_text(c, None))
