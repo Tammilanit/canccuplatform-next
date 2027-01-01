@@ -35,7 +35,8 @@ function playingView(m: FinalsModel, say: Say): Record<string, unknown> {
   const allNamed = road.length <= NAMED_STEPS;
   const matches = (m.matches ?? []).map((x) => matchView(x, say));
   const through = (m.through ?? []).map((x) => ({
-    text: `${x.name}: ${x.teams.map((t) => teamName(t, say)).join(", ")}`,
+    // A name never breaks inside (TEAM / 7): its own spaces do not break, the line wraps between names.
+    text: `${x.name}: ${x.teams.map((t) => teamName(t, say).replace(/ /g, "\u00a0")).join(", ")}`,
   }));
   const marked = (m.matches ?? []).some((x) => x.teams.some((t) => t.mark === "through" || t.mark === "again")); // prettier-ignore
   return {

@@ -58,7 +58,8 @@ describe("the small box's view-model", () => {
       { label: "Match 3", note: null, teams: [{ name: "Team 3", mark: "through", mark_text: "Win" }, { name: "Team 2", mark: "out", mark_text: null }, { name: "Team 5", mark: "out", mark_text: null }] }, // prettier-ignore
       { label: "Match 4", note: "to play", teams: [{ name: "Team 6", mark: "play", mark_text: null }, { name: "Team 4", mark: "play", mark_text: null }, { name: "Team 8", mark: "play", mark_text: null }] }, // prettier-ignore
     ]);
-    expect(p.through).toEqual([{ text: "Semifinal: Team 1, Team 7, Team 3" }]);
+    // Each name's own spaces do not break: the line wraps only between names.
+    expect(p.through).toEqual([{ text: "Semifinal: Team\u00a01, Team\u00a07, Team\u00a03" }]);
     // Sent beside the through line: the box shows it where that line has no room (finals.css).
     expect(p.legend).toEqual({ gold: "Gold: through.", white: "White: plays again" });
   });
@@ -88,7 +89,9 @@ describe("the small box's view-model", () => {
     const p = finalsFields(model(read(twelve[2] as FinalsRead)), EN)?.playing as { matches: unknown[]; legend: unknown; through: unknown[] }; // prettier-ignore
     expect(p.matches).toHaveLength(3);
     // Round 1's winners go to round 3, which has no matches: they are named as through.
-    expect(p.through).toEqual([{ text: "Round 3: Team 1, Team 2, Team 5, Team 6" }]);
+    expect(p.through).toEqual([
+      { text: "Round 3: Team\u00a01, Team\u00a02, Team\u00a05, Team\u00a06" },
+    ]);
     expect(p.legend).toEqual({ gold: "Gold: through.", white: "White: plays again" });
     expect(finalsFields(model(read(twelve[2] as FinalsRead)), FI)?.playing).toMatchObject({ legend: { gold: "Kulta: jatkoon.", white: "Valkoinen: pelaa uudelleen" } }); // prettier-ignore
   });

@@ -225,6 +225,11 @@ describe.skipIf(browser === undefined)("Finals' small box in Chromium", () => {
       if (name === "three-matches") expect(drawn.foot, `${l}, ${size}`).toHaveLength(1);
       // The legend on one line: short of room, what the gold means alone (Gold: through.).
       for (const f of drawn.foot.filter((x) => x.legend)) expect(f.lines, `${l}, ${size}`).toHaveLength(1); // prettier-ignore
+      // Who is through: the line may wrap between names, never inside one (TEAM / 7).
+      const throughNames = ((view.playing as { through?: { text: string }[] } | null)?.through ?? []).flatMap((x) => x.text.replace(/^[^:]*:\s*/, "").split(", ").map((n) => n.replace(/\s/g, " "))); // prettier-ignore
+      for (const f of drawn.foot.filter((x) => !x.legend)) {
+        for (const n of throughNames) expect(f.lines.some((line) => line.includes(n)), `${l}, ${size}: ${n} in ${JSON.stringify(f.lines)}`).toBe(true); // prettier-ignore
+      }
       // Twelve teams' seven steps: the present one keeps its word where the box has room for it.
       if (name === "three-matches" && size === "high") expect(drawn.road).toEqual(["Round 1"]);
       // Every team of the round is shown on one page or another: paged, never left out.
