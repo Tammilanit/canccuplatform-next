@@ -25,6 +25,7 @@
   "chips.finals.final": "Finaali",
   "chips.finals.full": "Täynnä, odottaa alkua",
   "chips.finals.join": "Mukaan: /finals Discordissa",
+  "chips.finals.join_short": "Mukaan: /finals",
   "chips.finals.label": "The Finals",
   "chips.finals.round": "Kierros {n}",
   "chips.finals.semi": "Välierä",

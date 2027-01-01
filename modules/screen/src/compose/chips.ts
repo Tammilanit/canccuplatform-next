@@ -27,7 +27,7 @@ export interface Chip {
   /** When it happens, for the order. */
   at: string;
   /** Words that take turns in the one chip (Finals' sign-up, #1730); absent: none. */
-  turns?: { text: string }[];
+  turns?: { text: string; short?: string }[];
 }
 
 /** A chip shows from this long before its time (r2-style.md) unless the event sets its own. */

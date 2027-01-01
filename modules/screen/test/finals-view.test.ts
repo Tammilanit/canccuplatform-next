@@ -59,7 +59,8 @@ describe("the small box's view-model", () => {
       { label: "Match 4", note: "to play", teams: [{ name: "Team 6", mark: "play", mark_text: null }, { name: "Team 4", mark: "play", mark_text: null }, { name: "Team 8", mark: "play", mark_text: null }] }, // prettier-ignore
     ]);
     expect(p.through).toEqual([{ text: "Semifinal: Team 1, Team 7, Team 3" }]);
-    expect(p.legend).toBeNull();
+    // Sent beside the through line: the box shows it where that line has no room (finals.css).
+    expect(p.legend).toBe("Gold: through. White: plays again");
   });
 
   it("in Finnish: ottelu, kierros's own name from the app, välierä and finaali on the road", () => {
@@ -82,12 +83,19 @@ describe("the small box's view-model", () => {
     expect(p.road.filter((s) => s.named).map((s) => s.step)).toEqual(["now"]);
   });
 
-  it("three matches with plays-again marks and nobody through further yet: the legend", () => {
+  it("three matches, round 1's winners through to round 3: the through line and the legend", () => {
     const twelve = FIXTURE.formats.twelve as FinalsRead[];
     const p = finalsFields(model(read(twelve[2] as FinalsRead)), EN)?.playing as { matches: unknown[]; legend: string | null; through: unknown[] }; // prettier-ignore
     expect(p.matches).toHaveLength(3);
     // Round 1's winners go to round 3, which has no matches: they are named as through.
     expect(p.through).toEqual([{ text: "Round 3: Team 1, Team 2, Team 5, Team 6" }]);
+    expect(p.legend).toBe("Gold: through. White: plays again");
+    expect(finalsFields(model(read(twelve[2] as FinalsRead)), FI)?.playing).toMatchObject({ legend: "Kulta: jatkoon. Valkoinen: pelaa uudelleen" }); // prettier-ignore
+  });
+
+  it("nobody marked yet: no legend", () => {
+    const p = finalsFields(stage("start"), EN)?.playing as { legend: string | null };
+    expect(p.legend).toBeNull();
   });
 
   it("a series shows each team's wins", () => {
@@ -128,12 +136,17 @@ describe("the tag beside the clock", () => {
     expect(tag?.turns?.map((t) => t.text) ?? null).toEqual(turns);
   });
 
+  it("sign-up's join turn has a short form for a header with no room for the long one", () => {
+    expect(finalsTag(stage("signup"), EN)?.turns?.[0]).toEqual({ text: "Join: /finals in Discord", short: "Join: /finals" }); // prettier-ignore
+    expect(finalsTag(stage("signup"), FI)?.turns?.[0]?.short).toBe("Mukaan: /finals");
+  });
+
   it("the semi-final, and in Finnish", () => {
     const eight = FIXTURE.formats.eight as FinalsRead[];
     expect(finalsTag(model(read(eight[4] as FinalsRead)), EN)?.text).toBe("Semi-final");
     expect(finalsTag(model(read(eight[4] as FinalsRead)), FI)?.text).toBe("Välierä");
     expect(finalsTag(stage("start"), FI)?.text).toBe("Kierros 1");
-    expect(finalsTag(stage("signup"), FI)?.turns).toEqual([{ text: "Mukaan: /finals Discordissa" }, { text: "7 paikkaa jäljellä" }]); // prettier-ignore
+    expect(finalsTag(stage("signup"), FI)?.turns).toEqual([{ text: "Mukaan: /finals Discordissa", short: "Mukaan: /finals" }, { text: "7 paikkaa jäljellä" }]); // prettier-ignore
   });
 
   it("never says live", () => {

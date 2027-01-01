@@ -46,9 +46,10 @@ const ROAD = el("ol", "finals-road", [
   ),
 ]);
 
-// A match as a column: its number (and "to play" while open), then its teams in their marks.
+// A match as a column: its number (and "to play" while open, where it has room on the heading's
+// line: finals-fit.ts), then its teams in their marks.
 const MATCH = el("div", "finals-match", [
-  el("p", "finals-match-label", [f("label"), sec("note", t(" · "), f("note"))]),
+  el("p", "finals-match-label", [f("label"), sec("note", el("span", "finals-match-note", [t(" · "), f("note")]))]), // prettier-ignore
   el("ol", "finals-teams", [
     sec(
       "teams",

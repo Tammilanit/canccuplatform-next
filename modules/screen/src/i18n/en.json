@@ -25,6 +25,7 @@
   "chips.finals.final": "Final",
   "chips.finals.full": "Full, waiting to start",
   "chips.finals.join": "Join: /finals in Discord",
+  "chips.finals.join_short": "Join: /finals",
   "chips.finals.label": "The Finals",
   "chips.finals.round": "Round {n}",
   "chips.finals.semi": "Semi-final",

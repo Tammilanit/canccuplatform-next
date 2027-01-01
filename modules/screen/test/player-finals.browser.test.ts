@@ -23,6 +23,11 @@ const FIXTURE = JSON.parse(
   readFileSync(new URL("fixtures/finals-formats.json", import.meta.url), "utf8"),
 ) as { formats: Record<string, FinalsRead[]>; stages: Record<string, FinalsRead> };
 const NOW = POOL_NOW.getTime();
+/** The layouts' own states, for the whole screens: their hero keeps what it plays. */
+const HEROES = {
+  "Dashboard box": JSON.parse(readFileSync(new URL("fixtures/dashboard-state.json", import.meta.url), "utf8")) as State, // prettier-ignore
+  "Pulse rail": (JSON.parse(readFileSync(new URL("fixtures/pulse-states.json", import.meta.url), "utf8")) as { landscape: State }).landscape, // prettier-ignore
+};
 const SHOTS = process.env.FINALS_SHOTS;
 
 function read(base: FinalsRead, patch: Partial<FinalsRead["season"]> = {}): FinalsRead {
@@ -95,7 +100,58 @@ interface Drawn {
   split: string[];
   /** The road's drawn step names. */
   road: string[];
+  /** Each page's shape (shapeOf). */
+  shapes: Shape[];
+  /** The drawn through line or legend under the matches. */
+  foot: string[];
 }
+
+interface Shape {
+  /** The gold pill's room at its text's nearer end, in its font sizes; null: no pill. */
+  pill: number | null;
+  /** The most lines a drawn road name takes. */
+  roadLines: number;
+  /** The tallest shown team row less the lowest, in px. */
+  rowSpread: number;
+  /** The most that side-by-side columns' first rows start apart, in px. */
+  columnSpread: number;
+  /** How far down the box its text reaches, the foot's pill aside: 0 to 1. */
+  fill: number;
+}
+
+/** What the lead checked by eye (#1730's second fix round), measured on the shown page. */
+const shapeOf = (page: Page): Promise<Shape> =>
+  page.$eval(".lanstage-region--right_now .lanstage-widget--finals", (box) => {
+    const shown = (e: Element) => e.getClientRects().length > 0;
+    const lines = (e: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(e);
+      return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size; // prettier-ignore
+    };
+    const pill = [...box.querySelectorAll(".lanstage-widget__finals-chip")].find(shown);
+    let room: number | null = null;
+    if (pill !== undefined) {
+      const range = document.createRange();
+      range.selectNodeContents(pill);
+      const text = range.getBoundingClientRect();
+      const r = pill.getBoundingClientRect();
+      room = Math.min(text.left - r.left, r.right - text.right) / parseFloat(getComputedStyle(pill).fontSize); // prettier-ignore
+    }
+    const rows = [...box.querySelectorAll(".lanstage-widget__finals-match:not([data-page-away]) .lanstage-widget__finals-team")].map((t) => t.getBoundingClientRect().height); // prettier-ignore
+    const firsts = [...box.querySelectorAll(".lanstage-widget__finals-match:not([data-page-away])")].map((m) => [m.getBoundingClientRect().top, m.querySelector(".lanstage-widget__finals-team")?.getBoundingClientRect().top ?? 0] as const); // prettier-ignore
+    const spread = (xs: number[]) => (xs.length === 0 ? 0 : Math.max(...xs) - Math.min(...xs));
+    const columns = Math.max(0, ...firsts.map(([top]) => spread(firsts.filter(([t]) => Math.abs(t - top) < 2).map(([, f]) => f)))); // prettier-ignore
+    const inner = box.querySelector(".lanstage-widget__finals")?.getBoundingClientRect();
+    const foot = ".lanstage-widget__finals-chip, .lanstage-widget__finals-champ, .lanstage-widget__finals-players, .lanstage-widget__finals-season"; // prettier-ignore
+    const bottom = Math.max(...[...box.querySelectorAll(".lanstage-widget__finals p, .lanstage-widget__finals li")].filter((e) => shown(e) && !e.matches(foot)).map((e) => e.getBoundingClientRect().bottom)); // prettier-ignore
+    return {
+      pill: room,
+      roadLines: Math.max(0, ...[...box.querySelectorAll(".lanstage-widget__finals-road-name")].filter(shown).map(lines)), // prettier-ignore
+      rowSpread: spread(rows),
+      columnSpread: columns,
+      fill: inner === undefined ? 0 : (bottom - inner.top) / inner.height,
+    };
+  });
 
 /** The shown team names that wrap beside their mark rather than stand whole above it. */
 const splitNames = (page: Page) =>
@@ -121,9 +177,12 @@ async function look(page: Page): Promise<Drawn> {
   const problems = judgePage(await page.evaluate(collectSamples));
   const pages: string[][] = [];
   const split: string[] = [];
+  const shapes: Shape[] = [];
+  const foot = await page.$$eval(".lanstage-region--right_now :is(.lanstage-widget__finals-through, .lanstage-widget__finals-legend)", (els) => els.filter((e) => e.getClientRects().length > 0).map((e) => e.textContent)); // prettier-ignore
   const road = await page.$$eval(".lanstage-region--right_now .lanstage-widget__finals-road-name", (els) => els.filter((e) => e.getClientRects().length > 0).map((e) => e.textContent)); // prettier-ignore
   for (let i = 0; i < 3; i += 1) {
     split.push(...(await splitNames(page)));
+    shapes.push(await shapeOf(page));
     pages.push(
       await page.$$eval(
         ".lanstage-region--right_now .lanstage-widget__finals-match:not([data-page-away]) .lanstage-widget__finals-team-name", // prettier-ignore
@@ -132,7 +191,45 @@ async function look(page: Page): Promise<Drawn> {
     );
     await tick(page, 8000);
   }
-  return { whole: m.whole, smallest: Math.min(...m.parts.map((p) => p.size)), problems, pages, split, road }; // prettier-ignore
+  return { whole: m.whole, smallest: Math.min(...m.parts.map((p) => p.size)), problems, pages, split, road, shapes, foot }; // prettier-ignore
+}
+
+/**
+ * The header's chips as drawn at each of eight 8 s turns: each shown chip's shown words (a hidden
+ * chip's innerText is its whole text, so only what is drawn), chips apart by " | ".
+ */
+async function tagTurns(
+  box: "Pulse rail" | "Dashboard box",
+  chips: unknown[],
+  css: string,
+  lang: string,
+  view: Record<string, unknown>,
+  shot: string,
+): Promise<string[]> {
+  return inBox(
+    box,
+    { entry: entry("finals", view) },
+    async (page) => {
+      await entrancesDone(page);
+      // THE FINALS in the mini tourney's own face, not the theme's.
+      const face = await page.$eval(".lanstage-widget__chip--finals > .lanstage-widget__chip-label", (l) => getComputedStyle(l).fontFamily); // prettier-ignore
+      expect(face).toMatch(/^"?lanstage-dinish/);
+      const seen: string[] = [];
+      for (let turn = 0; turn < 8; turn += 1) {
+        seen.push(await page.$eval(".lanstage-widget--clock", (c) => c.hasAttribute("data-chips-none") ? "" : [...c.querySelectorAll(".lanstage-widget__chip:not([data-chip-away])")].map((x) => [...x.querySelectorAll(":scope > *, .lanstage-widget__chip-turn *")].filter((y) => getComputedStyle(y).display !== "none" && y.getClientRects().length > 0 && y.children.length === 0).map((y) => (y as HTMLElement).innerText).join(" ")).join(" | "))); // prettier-ignore
+        if (SHOTS !== undefined && turn < 2) await page.screenshot({ path: `${SHOTS}/${shot}-turn${String(turn)}.png`, clip: { x: 0, y: 0, width: 1920, height: 200 } }); // prettier-ignore
+        await tick(page, 8000);
+      }
+      return seen;
+    },
+    css,
+    (state) => {
+      const header = state.regions.find((r) => (r.widgets as { widget: string }[]).some((x) => x.widget === "clock")); // prettier-ignore
+      const clock = (header?.widgets as { widget: string; view: Record<string, unknown> }[] | undefined)?.find((x) => x.widget === "clock"); // prettier-ignore
+      if (clock !== undefined) clock.view = { ...clock.view, chips };
+      speak(lang)(state);
+    },
+  );
 }
 
 const browser = await start();
@@ -175,6 +272,21 @@ describe.skipIf(browser === undefined)("Finals' small box in Chromium", () => {
       expect(drawn.problems, drawn.problems.join("\n")).toEqual([]);
       expect(drawn.smallest).toBeGreaterThanOrEqual(33);
       expect(drawn.split, "a name stays whole beside its mark, or the mark goes under it").toEqual([]); // prettier-ignore
+      for (const [i, shape] of drawn.shapes.entries()) {
+        const at = `${l}, page ${String(i)}: ${JSON.stringify(shape)}`;
+        // The gold pill has room at both ends of its words (box-sign-up, box-full, box-champions).
+        if (shape.pill !== null) expect(shape.pill, at).toBeGreaterThanOrEqual(0.25);
+        // A step's name on one line: never SIGN-/UP.
+        expect(shape.roadLines, at).toBeLessThanOrEqual(1);
+        // One height for every row and one line for every column's start (box-three-matches), where
+        // no name is long enough to wrap.
+        if (name !== "three-long") expect(shape.rowSpread, at).toBeLessThanOrEqual(1);
+        expect(shape.columnSpread, at).toBeLessThanOrEqual(1);
+        // A roomy box filled, as the one-box drawings are: the type steps up while it fits.
+        if (size === "high" && ["sign-up", "to-play", "final"].includes(name)) expect(shape.fill, at).toBeGreaterThanOrEqual(0.6); // prettier-ignore
+      }
+      // Under the matches, who is through to round 3, or where that has no room what the gold means.
+      if (name === "three-matches") expect(drawn.foot, size).toHaveLength(1);
       // Twelve teams' seven steps: the present one keeps its word where the box has room for it.
       if (name === "three-matches" && size === "high") expect(drawn.road).toEqual(["Round 1"]);
       // Every team of the round is shown on one page or another: paged, never left out.
@@ -207,31 +319,8 @@ describe.skipIf(browser === undefined)("Finals' small box in Chromium", () => {
         // the order and the turns show; at their own size Pulse's header holds one at a time.
         const css = (await (THEMES[theme] as () => Promise<string>)()) + ".lanstage-widget__chip { font-size: 16px !important; }"; // prettier-ignore
         // Pulse's whole header: the Dashboard's half header has room for a short chip only.
-        const texts = await inBox(
-          "Pulse rail",
-          { entry: entry("finals", finalsFields(finalsModel(STATES[name], NOW), say) ?? {}) }, // prettier-ignore
-          async (page) => {
-            await entrancesDone(page);
-            const seen: string[] = [];
-            // THE FINALS in the mini tourney's own face, not the theme's.
-            const face = await page.$eval(".lanstage-widget__chip--finals > .lanstage-widget__chip-label", (l) => getComputedStyle(l).fontFamily); // prettier-ignore
-            expect(face).toMatch(/^"?lanstage-dinish/);
-            for (let turn = 0; turn < 8; turn += 1) {
-              // Only what is drawn: a hidden chip's innerText is its whole text.
-              seen.push(await page.$eval(".lanstage-widget--clock", (c) => c.hasAttribute("data-chips-none") ? "" : [...c.querySelectorAll(".lanstage-widget__chip:not([data-chip-away])")].map((x) => [...x.querySelectorAll(":scope > *, .lanstage-widget__chip-turn")].filter((y) => getComputedStyle(y).display !== "none" && y.children.length === 0).map((y) => (y as HTMLElement).innerText).join(" ")).join(" | "))); // prettier-ignore
-              if (SHOTS !== undefined && turn < 2) await page.screenshot({ path: `${SHOTS}/tag-${name}-${theme}-${lang}-turn${turn}.png`, clip: { x: 0, y: 0, width: 1920, height: 200 } }); // prettier-ignore
-              await tick(page, 8000);
-            }
-            return seen;
-          },
-          css,
-          (state) => {
-            const header = state.regions.find((r) => (r.widgets as { widget: string }[]).some((x) => x.widget === "clock")); // prettier-ignore
-            const clock = (header?.widgets as { widget: string; view: Record<string, unknown> }[] | undefined)?.find((x) => x.widget === "clock"); // prettier-ignore
-            if (clock !== undefined) clock.view = { ...clock.view, chips };
-            speak(lang)(state);
-          },
-        );
+        const view = finalsFields(finalsModel(STATES[name], NOW), say) ?? {};
+        const texts = await tagTurns("Pulse rail", chips, css, lang, view, `tag-${name}-${theme}-${lang}`); // prettier-ignore
         shown.push(...texts);
       }
       const all = shown.join(" / ");
@@ -243,5 +332,66 @@ describe.skipIf(browser === undefined)("Finals' small box in Chromium", () => {
       // One of the sign-up's words at a time, never both.
       for (const s of shown) expect(s.includes(say("chips.finals.join")) && s.includes(say("finals.places_left", { n: 7 })), s).toBe(false); // prettier-ignore
     }
+  });
+
+  // The sign-up tag's main job is how to join (#1730, the lead's finding): at the chip's real size
+  // in Synthwave's wide face, both headers, the short form takes its turn with the places left.
+  it.each([
+    ["Pulse rail", "en"],
+    ["Pulse rail", "fi"],
+    ["Dashboard box", "en"],
+    ["Dashboard box", "fi"],
+  ] as const)(
+    "Synthwave, %s's header, %s: the sign-up tag says how to join and the places left",
+    async (box, lang) => {
+      const say = words(lang);
+      const model = finalsModel(STATES["sign-up"], NOW);
+      const chips = headerChips({ orders: [], items: [], nowMs: NOW, zoneKey: "main", time: () => "20:10", say, finals: finalsTag(model, say) }); // prettier-ignore
+      const css = await (THEMES.synthwave as () => Promise<string>)();
+      const seen = await tagTurns(box, chips, css, lang, finalsFields(model, say) ?? {}, `tag-real-${box === "Pulse rail" ? "pulse" : "dashboard"}-${lang}`); // prettier-ignore
+      const all = seen.join(" / ");
+      expect(
+        seen.some((s) => s.includes("/finals")),
+        all,
+      ).toBe(true);
+      expect(
+        seen.some((s) => s.includes(say("finals.places_left", { n: 7 }))),
+        all,
+      ).toBe(true);
+    },
+  );
+
+  // The whole screen as the hall sees it (the lead's ask): Synthwave, the tag at its real size.
+  it.each([
+    ["Dashboard box", "sign-up"],
+    ["Dashboard box", "to-play"],
+    ["Pulse rail", "sign-up"],
+    ["Pulse rail", "to-play"],
+  ] as const)("Synthwave, the whole %s screen: %s", async (box, name) => {
+    const say = words("en");
+    const model = finalsModel(STATES[name], NOW);
+    const chips = headerChips({ orders: [], items: [], nowMs: NOW, zoneKey: "main", time: () => "20:10", say, finals: finalsTag(model, say) }); // prettier-ignore
+    const css = await (THEMES.synthwave as () => Promise<string>)();
+    const drawn = await inBox(
+      box,
+      { entry: entry("finals", finalsFields(model, say) ?? {}) },
+      async (page) => {
+        await entrancesDone(page);
+        if (SHOTS !== undefined) await page.screenshot({ path: `${SHOTS}/screen-${box === "Pulse rail" ? "pulse" : "dashboard"}-${name}-synthwave.png` }); // prettier-ignore
+        const tag = await page.$eval(".lanstage-widget__chip--finals", (c) => c.getClientRects().length > 0 && !c.hasAttribute("data-chip-away")); // prettier-ignore
+        return { tag, whole: (await measure(page, BOXES[box].id)).whole };
+      },
+      css,
+      (state) => {
+        const header = state.regions.find((r) => (r.widgets as { widget: string }[]).some((x) => x.widget === "clock")); // prettier-ignore
+        const clock = (header?.widgets as { widget: string; view: Record<string, unknown> }[] | undefined)?.find((x) => x.widget === "clock"); // prettier-ignore
+        if (clock !== undefined) clock.view = { ...clock.view, chips };
+        const hero = HEROES[box].regions.find((r) => r.id === "hero");
+        const i = state.regions.findIndex((r) => r.id === "hero");
+        if (hero !== undefined && i >= 0) state.regions[i] = structuredClone(hero);
+      },
+    );
+    expect(drawn.tag, "the Finals tag beside the clock").toBe(true);
+    expect(drawn.whole, "every part of the box inside it").toBe(true);
   });
 });

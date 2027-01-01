@@ -3,8 +3,9 @@
  * gold for who is through, white for who plays again, grey for who is out, italic capitals in
  * DINish (OFL, player/fonts), drawn by us over its own ground, so no theme changes it. The type
  * keeps the screens' steps (type-scale.css): the title at title, rows at row, the rest at meta,
- * never under meta (33 px at 1080p). finals-fit.ts steps the parts down (`data-finals-down`) and
- * pages the matches (`data-finals-per`) before anything is cut.
+ * never under meta (33 px at 1080p). finals-fit.ts steps them all up while everything fits
+ * (`data-finals-up`), so a roomy box is filled as the drawings are; short of room it steps the
+ * parts down (`data-finals-down`) and pages the matches (`data-finals-per`) before anything is cut.
  */
 @font-face {
   font-family: "lanstage-dinish";
@@ -53,7 +54,7 @@
   .lanstage-widget__finals {
     display: flex;
     flex-direction: column;
-    gap: calc(0.8 * var(--lanstage-u));
+    gap: calc(0.8 * var(--lanstage-u) * var(--lanstage-finals-k, 1));
     height: 100%;
     min-height: 0;
     color: #fff;
@@ -93,7 +94,7 @@
   .lanstage-widget__finals-steps {
     display: flex;
     flex-direction: column;
-    gap: calc(0.8 * var(--lanstage-u));
+    gap: calc(0.8 * var(--lanstage-u) * var(--lanstage-finals-k, 1));
     font-size: var(--lanstage-type-row) !important;
   }
 
@@ -136,8 +137,9 @@
     font-size: var(--lanstage-type-row) !important;
   }
 
-  /* The places left, the count, "Champions": a gold tab at the foot. */
-  .lanstage-widget__finals-chip {
+  /* The places left, the count, "Champions": a gold tab at the foot. Two classes: the paragraphs'
+     reset above (and screen.css's) would take its padding. */
+  .lanstage-widget__finals .lanstage-widget__finals-chip {
     align-self: flex-start;
     margin-top: auto !important;
     /* Room for the italic's lean at both ends. */
@@ -163,6 +165,9 @@
     gap: calc(0.6 * var(--lanstage-u));
     min-width: 0;
     color: var(--lanstage-finals-step);
+    /* A step's name on one line (SIGN-/UP broke): with no room for every name, only the present
+       one shows (finals-fit.ts), then none. */
+    white-space: nowrap;
 
     &::before {
       content: "";
@@ -184,14 +189,27 @@
     --lanstage-finals-step: var(--lanstage-finals-gold);
   }
 
-  /* More than five steps: only the present one is named, its word free to run over its bare
-     neighbours' columns (finals-fit.ts keeps it inside the road), towards the middle. */
-  .lanstage-widget__finals-road:has(> :nth-child(6)) .lanstage-widget__finals-road-name {
-    align-self: flex-start;
-    white-space: nowrap;
+  /* More than five steps, or no room for every name (`data-finals-now`): only the present one is
+     named, its word free to run over its bare neighbours' columns (finals-fit.ts keeps it inside
+     the road), towards the middle. */
+  .lanstage-widget--finals[data-finals-now]
+    .lanstage-widget__finals-road-step:not(.lanstage-widget__finals-road-step--now)
+    > .lanstage-widget__finals-road-name {
+    display: none;
   }
 
-  .lanstage-widget__finals-road:has(> :nth-child(6))
+  :is(
+      .lanstage-widget__finals-road:has(> :nth-child(6)),
+      .lanstage-widget--finals[data-finals-now] .lanstage-widget__finals-road
+    )
+    .lanstage-widget__finals-road-name {
+    align-self: flex-start;
+  }
+
+  :is(
+      .lanstage-widget__finals-road:has(> :nth-child(6)),
+      .lanstage-widget--finals[data-finals-now] .lanstage-widget__finals-road
+    )
     > :nth-last-child(-n + 3)
     > .lanstage-widget__finals-road-name {
     align-self: flex-end;
@@ -202,8 +220,14 @@
     display: none;
   }
 
-  /* The last step before a cut: who is through further on gives way (the bracket still says it). */
-  .lanstage-widget--finals[data-finals-lean]
+  /* Who is through further on says what the gold means: the legend only where it is not shown.
+     Short of room the legend takes its place (`data-finals-lean="1"`), and on the last step before
+     a cut both give way (the bracket still says it). */
+  .lanstage-widget--finals:not([data-finals-lean="1"])
+    .lanstage-widget__finals-through
+    ~ .lanstage-widget__finals-legend,
+  .lanstage-widget--finals[data-finals-lean="1"] .lanstage-widget__finals-through,
+  .lanstage-widget--finals[data-finals-lean="2"]
     :is(.lanstage-widget__finals-through, .lanstage-widget__finals-legend) {
     display: none;
   }
@@ -212,7 +236,7 @@
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
-    gap: calc(2 * var(--lanstage-u));
+    gap: calc(2 * var(--lanstage-u) * var(--lanstage-finals-k, 1));
     align-items: start;
   }
 
@@ -231,6 +255,16 @@
     color: var(--lanstage-finals-gold);
   }
 
+  /* "to play" on the heading's line or not at all: a wrapped heading started its column lower
+     than the others (finals-fit.ts drops it in every heading of the round). */
+  .lanstage-widget__finals-match-note {
+    white-space: nowrap;
+  }
+
+  .lanstage-widget--finals[data-finals-noteless] .lanstage-widget__finals-match-note {
+    display: none;
+  }
+
   .lanstage-widget__finals-teams {
     display: flex;
     flex-direction: column;
@@ -238,7 +272,9 @@
     font-size: var(--lanstage-type-row) !important;
   }
 
-  /* Short of room the mark moves under the name, never beside a name broken in two (TEAM WIN / 1). */
+  /* A mark beside its name, never beside a name broken in two (TEAM WIN / 1): where it has no room
+     there it wraps, and finals-fit.ts drops it (`data-finals-mark-away`; the gold says it), so
+     every row keeps one height. */
   .lanstage-widget__finals-team {
     display: flex;
     flex-wrap: wrap;
@@ -262,6 +298,10 @@
     flex: none;
     margin-left: auto;
     font-weight: 800;
+  }
+
+  .lanstage-widget__finals-team[data-finals-mark-away] > .lanstage-widget__finals-mark {
+    display: none;
   }
 
   .lanstage-widget__finals-champ {
@@ -289,6 +329,33 @@
   .lanstage-widget__finals-season {
     color: var(--lanstage-finals-gold);
     font-size: var(--lanstage-type-row) !important;
+  }
+
+  /* Whole steps up while everything fits (finals-fit.ts): the type scale's steps (type-scale.css's
+     numbers) times the step's factor, the gaps with them. */
+  .lanstage-widget--finals[data-finals-up] .lanstage-widget__finals {
+    --lanstage-type-meta: calc(3.4 * var(--lanstage-u) * var(--lanstage-finals-k));
+    --lanstage-type-row: calc(4 * var(--lanstage-u) * var(--lanstage-finals-k));
+    --lanstage-type-band: calc(4.4 * var(--lanstage-u) * var(--lanstage-finals-k));
+    --lanstage-type-title: calc(5.5 * var(--lanstage-u) * var(--lanstage-finals-k));
+    --lanstage-type-number: calc(8 * var(--lanstage-u) * var(--lanstage-finals-k));
+    font-size: var(--lanstage-type-meta) !important;
+  }
+
+  .lanstage-widget--finals[data-finals-up="1"] {
+    --lanstage-finals-k: 1.2;
+  }
+
+  .lanstage-widget--finals[data-finals-up="2"] {
+    --lanstage-finals-k: 1.4;
+  }
+
+  .lanstage-widget--finals[data-finals-up="3"] {
+    --lanstage-finals-k: 1.6;
+  }
+
+  .lanstage-widget--finals[data-finals-up="4"] {
+    --lanstage-finals-k: 1.8;
   }
 
   /* Whole steps down, before the matches page (finals-fit.ts). */

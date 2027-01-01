@@ -68,6 +68,17 @@
     display: none;
   }
 
+  /* A turn's short form, where the long one has no room (header-chips.ts). */
+  .lanstage-widget__chip-short,
+  .lanstage-widget__chip[data-chip-short]
+    .lanstage-widget__chip-long:has(+ .lanstage-widget__chip-short) {
+    display: none;
+  }
+
+  .lanstage-widget__chip[data-chip-short] .lanstage-widget__chip-short {
+    display: inline;
+  }
+
   .lanstage-widget__chip-time {
     color: var(--lanstage-color-status-degraded);
     font-weight: 700;

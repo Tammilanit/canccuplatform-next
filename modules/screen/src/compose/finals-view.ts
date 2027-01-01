@@ -37,7 +37,7 @@ function playingView(m: FinalsModel, say: Say): Record<string, unknown> {
   const through = (m.through ?? []).map((x) => ({
     text: `${x.name}: ${x.teams.map((t) => teamName(t, say)).join(", ")}`,
   }));
-  const marked = (m.matches ?? []).some((x) => x.teams.some((t) => t.mark === "again"));
+  const marked = (m.matches ?? []).some((x) => x.teams.some((t) => t.mark === "through" || t.mark === "again")); // prettier-ignore
   return {
     title: say("finals.being_played", { round: m.round?.name ?? "" }),
     // More than five steps: the other bars bare, the present one keeps its name.
@@ -45,7 +45,8 @@ function playingView(m: FinalsModel, say: Say): Record<string, unknown> {
     matches,
     count: matches.length,
     through,
-    legend: through.length === 0 && marked ? say("finals.legend") : null,
+    // Beside the through line too: the box shows the legend where that line has no room.
+    legend: marked ? say("finals.legend") : null,
   };
 }
 
@@ -78,7 +79,8 @@ export function finalsFields(
 export interface FinalsTag {
   label: string;
   text: string;
-  turns: { text: string }[] | null;
+  /** `short`: the words when `text` has no room in the header (Join: /finals). */
+  turns: { text: string; short?: string }[] | null;
 }
 
 /**
@@ -88,11 +90,12 @@ export interface FinalsTag {
 export function finalsTag(m: FinalsModel | null | undefined, say: Say): FinalsTag | null {
   if (m == null) return null;
   const label = say("chips.finals.label");
-  const tag = (text: string, turns: { text: string }[] | null = null): FinalsTag => ({ label, text, turns }); // prettier-ignore
+  const tag = (text: string, turns: FinalsTag["turns"] = null): FinalsTag => ({ label, text, turns }); // prettier-ignore
   switch (m.state) {
     case "signup": {
-      const join = say("chips.finals.join");
-      return tag("", [{ text: join }, { text: say("finals.places_left", { n: m.places?.left ?? 0 }) }]); // prettier-ignore
+      // How to join is the tag's main job: where its words have no room, a short form says it.
+      const join = { text: say("chips.finals.join"), short: say("chips.finals.join_short") };
+      return tag("", [join, { text: say("finals.places_left", { n: m.places?.left ?? 0 }) }]);
     }
     case "full":
       return tag(say("chips.finals.full"));

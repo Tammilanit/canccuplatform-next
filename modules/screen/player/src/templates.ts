@@ -124,7 +124,8 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
           // Words that take turns in one chip (Finals' sign-up, #1730): header-chips.ts shows one.
           el("strong", "chip-text", [
             f("text"),
-            sec("turns", el("span", "chip-turn", [f("text")])),
+            // A turn's short form shows where the long one has no room (Join: /finals).
+            sec("turns", el("span", "chip-turn", [el("span", "chip-long", [f("text")]), sec("short", el("span", "chip-short", [f("short")]))])), // prettier-ignore
           ]),
           sec("time", el("span", "chip-time", [f("time")])),
           sec("detail", el("span", "chip-detail", [t("· "), f("detail")])),
