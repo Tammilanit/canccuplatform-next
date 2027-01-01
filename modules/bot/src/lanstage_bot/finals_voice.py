@@ -32,6 +32,7 @@ from . import finals_rooms, match_rooms, speech
 from .deps import Deps
 from .finals_settings import command, on
 from .match_rooms import FINALS_RUN, Job
+from .rest import RestError
 from .room_watch import RoomWatch
 
 log = logging.getLogger("lanstage_bot.finals_voice")
@@ -66,6 +67,9 @@ class FinalsVoice:
         for row in rows:
             try:
                 await self.event(row["tenant_id"], str(row["guild_id"]), client.rest)
+            except RestError as exc:
+                # No permission, say: the setup check names the fix; tried again next minute.
+                log.warning("the Finals rooms of %s: Discord refused: %s", row["tenant_id"], exc)
             except Exception:
                 log.exception("the Finals rooms of %s failed", row["tenant_id"])
 

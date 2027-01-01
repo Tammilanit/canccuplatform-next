@@ -14,7 +14,7 @@ from test_purposes import EVERYDAY, MANAGER, create, put, server
 
 from lanstage_bot.perms import (
     ADD_REACTIONS,
-    MOVE_MEMBERS,
+    MANAGE_CHANNELS,
     PIN_MESSAGES,
     SEND_MESSAGES,
     VIEW_CHANNEL,
@@ -316,16 +316,19 @@ async def test_finals_needs_its_channel_only_while_the_finals_switch_is_on(env: 
     assert channel["fix"].startswith("Finals has no channel: pick one on Channels")
     assert category["fix"].startswith("Finals voice has no category: pick one on Channels")
     assert (await create(env)).json()["created"] == ["finals", "finals_voice"]
-    # The bot's role cannot move people: the check says what to fix there, nothing else.
-    gaps = [r for r in feature(await run(env), "finals")["rows"] if not r["ok"]]
-    assert [(r["need"], r["where"]["name"], r["missing"]) for r in gaps] == [
-        ("permission", "Finals voice", ["Move members"])
-    ]
-    assert gaps[0]["fix"] == "Give the bot's role “Move members” in Server settings → Roles."
+    assert feature(await run(env), "finals")["state"] == "ok"
+    # A category of the crew's own where the bot cannot make channels: the check says what to
+    # fix there, nothing else.
     guild = env.discord.guilds[next(iter(env.discord.guilds))]
     role = next(r for r in guild.roles.values() if r["name"] == "Platform Bot")
-    role["permissions"] = str(MANAGER | MOVE_MEMBERS)
-    assert feature(await run(env), "finals")["state"] == "ok"
+    role["permissions"] = str(MANAGER & ~MANAGE_CHANNELS)
+    theirs = env.discord.add_channel(guild.id, "Finals voice", type=4)
+    assert (await put(env, "finals_voice", theirs)).status_code == 200
+    gaps = [r for r in feature(await run(env), "finals")["rows"] if not r["ok"]]
+    assert [(r["need"], r["where"]["name"], r["missing"]) for r in gaps] == [
+        ("permission", "Finals voice", ["Manage channels"])
+    ]
+    assert gaps[0]["fix"] == "Give the bot's role “Manage channels” in Server settings → Roles."
 
 
 async def test_the_intent_rows_name_the_channel_the_feature_is_bound_to(env: Env) -> None:

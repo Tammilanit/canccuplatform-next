@@ -40,7 +40,7 @@ async def test_a_whole_eight_season_has_a_room_per_team_still_playing(w: Voice) 
         (5, [1, 7]),  # the semi-final places two in the final
         (6, [1, 7]),  # the final is a best of three: one game decides nothing
     ]
-    made = {}
+    made: dict[str, str] = {}
     for games, still in stages:
         await w.step(played("eight", games))
         await settle(w)

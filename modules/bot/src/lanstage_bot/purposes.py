@@ -82,13 +82,10 @@ CATALOGUE = (
     ),
     # The mini tourney's news (#1729), while the Finals tab's `/finals` switch is on.
     Purpose("finals", "channel", "finals.enabled", "finals", POST, SEND_MESSAGES),
-    # The Finals teams' voice rooms (#1731), made while the `/finals` switch is on.
+    # The Finals teams' voice rooms (#1731), made while the `/finals` switch is on. Nobody is
+    # moved into them, so no Move members: the invite need not ask for more (bind.py).
     Purpose(
-        "finals_voice",
-        "category",
-        "finals.enabled",
-        "Finals voice",
-        VIEW_CHANNEL | MANAGE_CHANNELS | MOVE_MEMBERS,
+        "finals_voice", "category", "finals.enabled", "Finals voice", VIEW_CHANNEL | MANAGE_CHANNELS
     ),
     Purpose("crew_role", "role", None, "Crew"),
     Purpose("attendee_role", "role", None, "Attendee"),
