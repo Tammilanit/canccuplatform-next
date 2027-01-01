@@ -16,7 +16,7 @@
     "test": "vitest run",
     "test:unit": "vitest run --exclude 'test/**/*.browser.test.ts'",
     "test:browser": "vitest run .browser.test.ts",
-    "build:player": "esbuild player/src/main.ts --bundle --format=esm --target=chrome109 --minify --legal-comments=eof --outfile=dist/player/player.js && esbuild player/sw/sw.ts --bundle --format=iife --target=chrome109 --minify --legal-comments=eof --outfile=dist/player/sw.js"
+    "build:player": "esbuild player/src/main.ts --bundle --format=esm --target=chrome109 --minify --legal-comments=eof --external:*.woff2 --outfile=dist/player/player.js && cp player/fonts/*.woff2 dist/player/ && esbuild player/sw/sw.ts --bundle --format=iife --target=chrome109 --minify --legal-comments=eof --outfile=dist/player/sw.js"
   },
   "dependencies": {
     "@fastify/multipart": "10.1.10",

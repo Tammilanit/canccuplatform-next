@@ -77,9 +77,9 @@ describe("the small box's view-model", () => {
 
   it("more than five steps (9 and 12 teams): only the present one keeps its words", () => {
     const twelve = FIXTURE.formats.twelve as FinalsRead[];
-    const p = finalsFields(model(read(twelve[0] as FinalsRead)), EN)?.playing as { road: { named: boolean; step: string }[]; legend: string | null }; // prettier-ignore
+    const p = finalsFields(model(read(twelve[0] as FinalsRead)), EN)?.playing as { road: { named: boolean; step: string }[] }; // prettier-ignore
     expect(p.road).toHaveLength(7);
-    expect(p.road.filter((s) => s.named).map((s) => s.step)).toEqual(["now"]);
+    expect(p.road.some((s) => s.named)).toBe(false);
   });
 
   it("three matches with plays-again marks and nobody through further yet: the legend", () => {

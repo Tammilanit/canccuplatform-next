@@ -55,6 +55,19 @@
     font-weight: 700;
   }
 
+  /* Finals' tag (#1730): THE FINALS in the mini tourney's red, in its own face (finals.css). */
+  .lanstage-widget__chip--finals > .lanstage-widget__chip-label {
+    --lanstage-chip-colour: #e5203c;
+    color: #fff;
+    font-family: "lanstage-dinish", inherit;
+    font-style: italic;
+  }
+
+  /* Words that take turns in one chip: one shows (header-chips.ts). */
+  .lanstage-widget__chip-turn[data-turn-away] {
+    display: none;
+  }
+
   .lanstage-widget__chip-time {
     color: var(--lanstage-color-status-degraded);
     font-weight: 700;

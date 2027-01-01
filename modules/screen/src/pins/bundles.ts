@@ -14,6 +14,9 @@ import { notFound } from "../http.js";
 export const BUNDLE_FILES = new Map([
   ["player.js", "text/javascript; charset=utf-8"],
   ["player.css", "text/css; charset=utf-8"],
+  // The mini tourney's own face (finals.css, #1730), loaded by player.css beside it.
+  ["dinish-700-italic.woff2", "font/woff2"],
+  ["dinish-800-italic.woff2", "font/woff2"],
 ]);
 
 /** How many of the newest versions are kept besides the held ones. */

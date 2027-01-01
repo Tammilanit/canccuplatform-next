@@ -53,6 +53,8 @@ export async function bundle(): Promise<Bundle> {
     outdir: "out",
     target: "chrome109",
     logLevel: "silent",
+    // The bundle's own fonts stay files beside player.css (finals.css); a test loads them itself.
+    external: ["*.woff2"],
   });
   const text = (ext: string): string => {
     const file = out.outputFiles.find((f) => f.path.endsWith(ext));

@@ -1,0 +1,312 @@
+/*
+ * The mini tourney's own look (#1730, L12; the drawings box-*.jpg of the approved plan): dark red,
+ * gold for who is through, white for who plays again, grey for who is out, italic capitals in
+ * DINish (OFL, player/fonts), drawn by us over its own ground, so no theme changes it. The type
+ * keeps the screens' steps (type-scale.css): the title at title, rows at row, the rest at meta,
+ * never under meta (33 px at 1080p). finals-fit.ts steps the parts down (`data-finals-down`) and
+ * pages the matches (`data-finals-per`) before anything is cut.
+ */
+@font-face {
+  font-family: "lanstage-dinish";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("dinish-700-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "lanstage-dinish";
+  font-style: italic;
+  font-weight: 800;
+  font-display: swap;
+  src: url("dinish-800-italic.woff2") format("woff2");
+}
+
+@layer lanstage-base {
+  .lanstage-region > .lanstage-widget--finals {
+    --lanstage-finals-gold: #f7b733;
+    /* Each text colour reads at 4.5:1 on the ground's lightest red (the readability check). */
+    --lanstage-finals-pink: #ff8fa6;
+    --lanstage-finals-out: rgb(255 255 255 / 62%);
+    --lanstage-finals-later: rgb(255 255 255 / 62%);
+    --lanstage-finals-bar: rgb(255 255 255 / 25%);
+    --lanstage-finals-night: #1c0307;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .lanstage-widget__finals-ground {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: calc(0.25 * var(--lanstage-u)) solid var(--lanstage-finals-pink);
+    border-radius: inherit;
+    background: radial-gradient(
+      120% 90% at 25% 12%,
+      #8f1428 0%,
+      #4d0913 52%,
+      var(--lanstage-finals-night) 100%
+    );
+  }
+
+  .lanstage-widget__finals {
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.8 * var(--lanstage-u));
+    height: 100%;
+    min-height: 0;
+    color: #fff;
+    font-family: "lanstage-dinish", var(--lanstage-font-heading, sans-serif);
+    font-style: italic;
+    font-weight: 700;
+    line-height: 1.08;
+    text-transform: uppercase;
+    /* A name wraps between its words, never inside one: one too long steps the box down. */
+    overflow-wrap: normal;
+
+    & p,
+    & ol {
+      margin: 0;
+      padding: 0;
+    }
+
+    & ol {
+      list-style: none;
+    }
+  }
+
+  .lanstage-widget__finals-head {
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .lanstage-widget__finals-kicker {
+    color: var(--lanstage-finals-pink);
+  }
+
+  .lanstage-widget__finals-title {
+    font-size: var(--lanstage-type-title) !important;
+    font-weight: 800;
+  }
+
+  .lanstage-widget__finals-steps {
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.8 * var(--lanstage-u));
+    font-size: var(--lanstage-type-row) !important;
+  }
+
+  .lanstage-widget__finals-step {
+    display: flex;
+    align-items: center;
+    gap: calc(1.2 * var(--lanstage-u));
+  }
+
+  .lanstage-widget__finals-n {
+    flex: none;
+    min-width: 1.4em;
+    padding: 0.1em 0.2em;
+    border-radius: 0.2em;
+    background: var(--lanstage-finals-gold);
+    color: var(--lanstage-finals-night);
+    text-align: center;
+  }
+
+  .lanstage-widget__finals-code {
+    padding: 0.05em 0.3em;
+    border: 0.08em solid var(--lanstage-finals-gold);
+    border-radius: 0.2em;
+    background: var(--lanstage-finals-night);
+    font-family: inherit;
+    text-transform: none;
+  }
+
+  .lanstage-widget__finals-line {
+    font-size: var(--lanstage-type-row) !important;
+  }
+
+  .lanstage-widget__finals-note,
+  .lanstage-widget__finals-legend,
+  .lanstage-widget__finals-through {
+    color: var(--lanstage-finals-gold);
+  }
+
+  .lanstage-widget__finals--full .lanstage-widget__finals-note {
+    font-size: var(--lanstage-type-row) !important;
+  }
+
+  /* The places left, the count, "Champions": a gold tab at the foot. */
+  .lanstage-widget__finals-chip {
+    align-self: flex-start;
+    margin-top: auto !important;
+    /* Room for the italic's lean at both ends. */
+    padding: 0.1em 0.5em;
+    border-radius: 0.25em;
+    background: var(--lanstage-finals-gold);
+    color: var(--lanstage-finals-night);
+    font-weight: 800;
+  }
+
+  /* The road: a bar per step, done white, the present gold, the rest faint; names under them. */
+  .lanstage-widget__finals-road {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: calc(0.8 * var(--lanstage-u));
+  }
+
+  .lanstage-widget__finals-road-step {
+    --lanstage-finals-step: var(--lanstage-finals-later);
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.6 * var(--lanstage-u));
+    min-width: 0;
+    color: var(--lanstage-finals-step);
+
+    &::before {
+      content: "";
+      height: calc(1 * var(--lanstage-u));
+      border-radius: calc(0.5 * var(--lanstage-u));
+      background: var(--lanstage-finals-step);
+    }
+  }
+
+  .lanstage-widget__finals-road-step--later::before {
+    background: var(--lanstage-finals-bar);
+  }
+
+  .lanstage-widget__finals-road-step--done {
+    --lanstage-finals-step: #fff;
+  }
+
+  .lanstage-widget__finals-road-step--now {
+    --lanstage-finals-step: var(--lanstage-finals-gold);
+  }
+
+  /* Short of room the bars go bare (finals-fit.ts): the title above them names the present one. */
+  .lanstage-widget--finals[data-finals-bare] .lanstage-widget__finals-road-name {
+    display: none;
+  }
+
+  /* The last step before a cut: who is through further on gives way (the bracket still says it). */
+  .lanstage-widget--finals[data-finals-lean]
+    :is(.lanstage-widget__finals-through, .lanstage-widget__finals-legend) {
+    display: none;
+  }
+
+  .lanstage-widget__finals-matches {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: calc(2 * var(--lanstage-u));
+    align-items: start;
+  }
+
+  /* A tall box stacks the matches (finals-fit.ts tries it): narrow columns would break names. */
+  .lanstage-widget--finals[data-finals-rows] .lanstage-widget__finals-matches {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+  }
+
+  .lanstage-widget__finals-match[data-page-away] {
+    display: none;
+  }
+
+  .lanstage-widget__finals-match-label {
+    margin-bottom: calc(0.3 * var(--lanstage-u)) !important;
+    color: var(--lanstage-finals-gold);
+  }
+
+  .lanstage-widget__finals-teams {
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.25 * var(--lanstage-u));
+    font-size: var(--lanstage-type-row) !important;
+  }
+
+  .lanstage-widget__finals-team {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4em;
+    padding: 0.04em 0.3em;
+    border-radius: 0.2em;
+  }
+
+  .lanstage-widget__finals-team--through {
+    background: var(--lanstage-finals-gold);
+    color: var(--lanstage-finals-night);
+  }
+
+  .lanstage-widget__finals-team--out {
+    color: var(--lanstage-finals-out);
+  }
+
+  .lanstage-widget__finals-mark {
+    flex: none;
+    font-weight: 800;
+  }
+
+  .lanstage-widget__finals-champ {
+    display: flex;
+    align-items: center;
+    gap: calc(1.5 * var(--lanstage-u));
+    margin-top: auto !important;
+    font-size: var(--lanstage-type-number) !important;
+    font-weight: 800;
+  }
+
+  /* A gold cup, drawn: no emoji font on a kiosk. */
+  .lanstage-widget__finals-cup {
+    flex: none;
+    width: 0.9em;
+    height: 0.9em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23f7b733' d='M16 6h32v6h10v8c0 9-6 15-14 16-2 5-5 8-9 9v7h9v6H20v-6h9v-7c-4-1-7-4-9-9C12 35 6 29 6 20v-8h10V6zm-4 12v2c0 5 3 9 7 10-2-4-3-8-3-12h-4zm36 0c0 4-1 8-3 12 4-1 7-5 7-10v-2h-4z'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+
+  .lanstage-widget__finals-players {
+    font-size: var(--lanstage-type-band) !important;
+  }
+
+  .lanstage-widget__finals-season {
+    color: var(--lanstage-finals-gold);
+    font-size: var(--lanstage-type-row) !important;
+  }
+
+  /* Whole steps down, before the matches page (finals-fit.ts). */
+  .lanstage-widget--finals[data-finals-down="1"] {
+    & .lanstage-widget__finals-title,
+    & .lanstage-widget__finals-players {
+      font-size: var(--lanstage-type-band) !important;
+    }
+
+    & .lanstage-widget__finals-champ {
+      font-size: var(--lanstage-type-title) !important;
+    }
+  }
+
+  .lanstage-widget--finals[data-finals-down="2"] {
+    & .lanstage-widget__finals-title,
+    & .lanstage-widget__finals-champ {
+      font-size: var(--lanstage-type-row) !important;
+    }
+
+    &
+      :is(
+        .lanstage-widget__finals-steps,
+        .lanstage-widget__finals-teams,
+        .lanstage-widget__finals-line,
+        .lanstage-widget__finals-note,
+        .lanstage-widget__finals-players,
+        .lanstage-widget__finals-season
+      ) {
+      font-size: var(--lanstage-type-meta) !important;
+    }
+  }
+
+  .lanstage-widget--finals[data-finals-down="3"] .lanstage-widget__finals :is(p, ol) {
+    font-size: var(--lanstage-type-meta) !important;
+  }
+}

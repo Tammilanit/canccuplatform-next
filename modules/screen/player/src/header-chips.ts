@@ -46,6 +46,28 @@ function crowded(clock: HTMLElement, chips: HTMLElement[]): boolean {
   });
 }
 
+const TURN_AWAY = "data-turn-away";
+
+/** Which of a chip's turns shows: its longest or shortest for the fit, else the clock's. */
+type TurnMode = "longest" | "shortest" | "clock";
+
+/**
+ * A chip whose words take turns (Finals' sign-up: how to join, then the places left; #1730) shows
+ * one of them each time the chip shows: with `pages` pages of chips it shows every `pages` turns,
+ * so its words turn at that pace, never the same words at each showing. The fit measures its
+ * longest; where even one chip of it has no room, only its shortest shows, as a detail gives way.
+ */
+function turnWords(chips: HTMLElement[], now: number, mode: TurnMode, pages = 1): void {
+  for (const chip of chips) {
+    const turns = [...chip.querySelectorAll<HTMLElement>(".lanstage-widget__chip-turn")];
+    if (turns.length === 0) continue;
+    const len = (t: HTMLElement) => t.textContent.length;
+    const pick = (longer: boolean) => turns.reduce((a, b) => (len(b) > len(a) === longer ? b : a));
+    const on = mode === "clock" ? pageAt(now, pageMs(CHIP_MS) * pages, turns.length) : turns.indexOf(pick(mode === "longest")); // prettier-ignore
+    turns.forEach((t, i) => t.toggleAttribute(TURN_AWAY, i !== on));
+  }
+}
+
 /** Shows the `page`th `per` chips, the rest away. */
 function show(chips: HTMLElement[], per: number, page: number): void {
   chips.forEach((c, i) => c.toggleAttribute(AWAY, Math.floor(i / per) !== page));
@@ -73,13 +95,23 @@ export function syncHeaderChips(root: ParentNode, now: number): void {
     // Two whole, two without their detail, one whole, one without its detail, the same with a
     // smaller time, then none: the same for every turn, so the header keeps its shape.
     const tries: [number, ...string[]][] = [[AT_ONCE], [AT_ONCE, LEAN], [1], [1, LEAN], [1, LEAN, SMALL]]; // prettier-ignore
-    const fit = tries.find(([n, ...marks]) => {
+    const fits = ([n, ...marks]: [number, ...string[]]) => {
       for (const mark of [LEAN, SMALL]) clock.toggleAttribute(mark, marks.includes(mark));
       return fitsEvery(clock, chips, n);
-    });
+    };
+    turnWords(chips, now, "longest");
+    let fit = tries.find(fits);
+    const turning = chips.some((c) => c.querySelector(".lanstage-widget__chip-turn") !== null);
+    const shortest = fit === undefined && turning;
+    if (shortest) {
+      turnWords(chips, now, "shortest");
+      fit = tries.find(fits);
+    }
     if (fit === undefined) for (const mark of [LEAN, SMALL]) clock.removeAttribute(mark);
     const per = fit?.[0] ?? 1;
     clock.toggleAttribute("data-chips-none", fit === undefined);
-    show(chips, per, pageAt(now, pageMs(CHIP_MS), Math.ceil(chips.length / per)));
+    const pages = Math.ceil(chips.length / per);
+    show(chips, per, pageAt(now, pageMs(CHIP_MS), pages));
+    turnWords(chips, now, shortest && fit !== undefined ? "shortest" : "clock", pages);
   }
 }

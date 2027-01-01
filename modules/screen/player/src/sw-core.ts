@@ -73,7 +73,13 @@ export class ScreenCache {
 
   private bundleFiles(): string[] {
     const base = `/screen/b/${encodeURIComponent(this.env.version)}`;
-    return [`${base}/player.js`, `${base}/player.css`];
+    // The fonts player.css names beside it (finals.css), so an offline screen draws Finals in its face.
+    return [
+      `${base}/player.js`,
+      `${base}/player.css`,
+      `${base}/dinish-700-italic.woff2`,
+      `${base}/dinish-800-italic.woff2`,
+    ];
   }
 
   /**

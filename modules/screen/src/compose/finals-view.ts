@@ -40,11 +40,8 @@ function playingView(m: FinalsModel, say: Say): Record<string, unknown> {
   const marked = (m.matches ?? []).some((x) => x.teams.some((t) => t.mark === "again"));
   return {
     title: say("finals.being_played", { round: m.round?.name ?? "" }),
-    road: road.map((s) => ({
-      name: stepName(s.name, s.kind, say),
-      step: s.step,
-      named: named || s.step === "now",
-    })),
+    // More than five steps: the bars bare; the title above them names the present one.
+    road: road.map((s) => ({ name: stepName(s.name, s.kind, say), step: s.step, named })),
     matches,
     count: matches.length,
     through,
