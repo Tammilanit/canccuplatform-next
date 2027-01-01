@@ -32,7 +32,7 @@ function matchView(m: ModelMatch, say: Say): Record<string, unknown> {
 
 function playingView(m: FinalsModel, say: Say): Record<string, unknown> {
   const road = m.road ?? [];
-  const named = road.length <= NAMED_STEPS;
+  const allNamed = road.length <= NAMED_STEPS;
   const matches = (m.matches ?? []).map((x) => matchView(x, say));
   const through = (m.through ?? []).map((x) => ({
     text: `${x.name}: ${x.teams.map((t) => teamName(t, say)).join(", ")}`,
@@ -40,8 +40,8 @@ function playingView(m: FinalsModel, say: Say): Record<string, unknown> {
   const marked = (m.matches ?? []).some((x) => x.teams.some((t) => t.mark === "again"));
   return {
     title: say("finals.being_played", { round: m.round?.name ?? "" }),
-    // More than five steps: the bars bare; the title above them names the present one.
-    road: road.map((s) => ({ name: stepName(s.name, s.kind, say), step: s.step, named })),
+    // More than five steps: the other bars bare, the present one keeps its name.
+    road: road.map((s) => ({ name: stepName(s.name, s.kind, say), step: s.step, named: allNamed || s.step === "now" })), // prettier-ignore
     matches,
     count: matches.length,
     through,

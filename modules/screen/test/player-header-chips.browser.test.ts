@@ -190,6 +190,17 @@ describe.skipIf(browser === undefined)("the header's chips", { timeout: 120_000 
     }
   });
 
+  // A Finals tag with no room never takes the timed chips with it (#1730): it gives way alone.
+  it("keeps the food chip in the Dashboard's half header beside a Finals tag with no room", async () => {
+    const champions = { kind: "finals", label: "The Finals", text: "Champions: Kettujen Kuningaskunta 7", time: "", detail: null, at: "" }; // prettier-ignore
+    for (const ms of [0, 8000, 16000]) {
+      const drawn = await header([chip("Pizza order 2", "closes 14:55"), champions], [1920, 1080], ms, "", DASHBOARD); // prettier-ignore
+      expect(drawn.shown, String(ms)).toEqual(["Pizza order 2"]);
+      expect(drawn.date).toBe(true);
+      expect(drawn.overlaps).toBe(false);
+    }
+  });
+
   // Synthwave's wide display face (the lead's pvb-header-chips shot, #1088): the half header
   // shows a chip, the date and the time together, as every frame does; the date never gives way.
   // (Its time alone is taller than the header's content box, chips or none, so the one-line check

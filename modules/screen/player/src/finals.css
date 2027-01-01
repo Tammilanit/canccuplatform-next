@@ -184,6 +184,19 @@
     --lanstage-finals-step: var(--lanstage-finals-gold);
   }
 
+  /* More than five steps: only the present one is named, its word free to run over its bare
+     neighbours' columns (finals-fit.ts keeps it inside the road), towards the middle. */
+  .lanstage-widget__finals-road:has(> :nth-child(6)) .lanstage-widget__finals-road-name {
+    align-self: flex-start;
+    white-space: nowrap;
+  }
+
+  .lanstage-widget__finals-road:has(> :nth-child(6))
+    > :nth-last-child(-n + 3)
+    > .lanstage-widget__finals-road-name {
+    align-self: flex-end;
+  }
+
   /* Short of room the bars go bare (finals-fit.ts): the title above them names the present one. */
   .lanstage-widget--finals[data-finals-bare] .lanstage-widget__finals-road-name {
     display: none;
@@ -225,8 +238,10 @@
     font-size: var(--lanstage-type-row) !important;
   }
 
+  /* Short of room the mark moves under the name, never beside a name broken in two (TEAM WIN / 1). */
   .lanstage-widget__finals-team {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: 0.4em;
@@ -245,6 +260,7 @@
 
   .lanstage-widget__finals-mark {
     flex: none;
+    margin-left: auto;
     font-weight: 800;
   }
 

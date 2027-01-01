@@ -6,7 +6,7 @@
  * check: the frames show chip, date and time together): short of room the chips drop their
  * detail first, then the second chip goes (one at a time, turning, its detail back if it fits),
  * then the time steps down to the band step (in the half header at 1920 a wide face left no room
- * for the one chip), and with no room at all none shows.
+ * for the one chip), then a Finals tag goes (#1730), and with no room at all none shows.
  */
 import { pageAt } from "./fit-cascade.js";
 import { measureEpoch } from "./fit.js";
@@ -19,6 +19,7 @@ const AT_ONCE = 2;
 const AWAY = "data-chip-away";
 const LEAN = "data-chips-lean";
 const SMALL = "data-chips-small";
+const FINALS = "lanstage-widget__chip--finals";
 
 /** Whether two rectangles sit on one line: they share half the smaller one's height. */
 const sameLine = (a: DOMRect, b: DOMRect): boolean =>
@@ -95,9 +96,10 @@ export function syncHeaderChips(root: ParentNode, now: number): void {
     // Two whole, two without their detail, one whole, one without its detail, the same with a
     // smaller time, then none: the same for every turn, so the header keeps its shape.
     const tries: [number, ...string[]][] = [[AT_ONCE], [AT_ONCE, LEAN], [1], [1, LEAN], [1, LEAN, SMALL]]; // prettier-ignore
+    let shown = chips;
     const fits = ([n, ...marks]: [number, ...string[]]) => {
       for (const mark of [LEAN, SMALL]) clock.toggleAttribute(mark, marks.includes(mark));
-      return fitsEvery(clock, chips, n);
+      return fitsEvery(clock, shown, n);
     };
     turnWords(chips, now, "longest");
     let fit = tries.find(fits);
@@ -107,11 +109,19 @@ export function syncHeaderChips(root: ParentNode, now: number): void {
       turnWords(chips, now, "shortest");
       fit = tries.find(fits);
     }
+    // A Finals tag with no room gives way alone: the food and quiet hours chips keep their places
+    // (#1730), where hiding every chip would take them away for the whole season.
+    const timed = chips.filter((c) => !c.classList.contains(FINALS));
+    if (fit === undefined && timed.length > 0 && timed.length < chips.length) {
+      for (const c of chips) c.toggleAttribute(AWAY, !timed.includes(c));
+      shown = timed;
+      fit = tries.find(fits);
+    }
     if (fit === undefined) for (const mark of [LEAN, SMALL]) clock.removeAttribute(mark);
     const per = fit?.[0] ?? 1;
     clock.toggleAttribute("data-chips-none", fit === undefined);
-    const pages = Math.ceil(chips.length / per);
-    show(chips, per, pageAt(now, pageMs(CHIP_MS), pages));
+    const pages = Math.ceil(shown.length / per);
+    show(shown, per, pageAt(now, pageMs(CHIP_MS), pages));
     turnWords(chips, now, shortest && fit !== undefined ? "shortest" : "clock", pages);
   }
 }

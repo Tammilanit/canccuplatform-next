@@ -12,6 +12,7 @@ import { pageMs } from "./times.js";
 const BOXES =
   '.lanstage-region:not([data-role="header"], [data-role="ticker"]) > .lanstage-widget--finals';
 const MATCH = ".lanstage-widget__finals-match";
+const STEP = ".lanstage-widget__finals-road-step";
 const AWAY = "data-page-away";
 /** A page of matches holds this long, as any paged list's (fit-engine.ts PAGE_MS). */
 const PAGE_MS = 8000;
@@ -36,11 +37,18 @@ const SLACK = 4;
 function over(box: HTMLElement, inner: HTMLElement): boolean {
   if (inner.scrollHeight > inner.clientHeight + SLACK || box.scrollHeight > box.clientHeight + 1) return true; // prettier-ignore
   for (const el of inner.querySelectorAll<HTMLElement>("p, li, span")) {
-    // An inline span has no client box of its own: its block is measured.
-    if (el.offsetWidth === 0 || getComputedStyle(el).display === "inline") continue;
+    // An inline span has no client box of its own: its block is measured. A road step's name may
+    // run over its bare neighbours' columns (finals.css): it is measured against the road below.
+    if (el.offsetWidth === 0 || getComputedStyle(el).display === "inline" || el.matches(STEP)) continue; // prettier-ignore
     if (el.scrollWidth > el.clientWidth + 1) return true;
   }
-  return false;
+  const road = inner.querySelector(".lanstage-widget__finals-road")?.getBoundingClientRect();
+  return [...inner.querySelectorAll(`${STEP} > *`)].some((n) => {
+    const r = n.getBoundingClientRect();
+    return (
+      road !== undefined && r.width > 0 && (r.left < road.left - 1 || r.right > road.right + 1)
+    );
+  });
 }
 
 function showPage(matches: HTMLElement[], per: number, page: number): void {

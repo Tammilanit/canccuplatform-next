@@ -79,7 +79,7 @@ describe("the small box's view-model", () => {
     const twelve = FIXTURE.formats.twelve as FinalsRead[];
     const p = finalsFields(model(read(twelve[0] as FinalsRead)), EN)?.playing as { road: { named: boolean; step: string }[] }; // prettier-ignore
     expect(p.road).toHaveLength(7);
-    expect(p.road.some((s) => s.named)).toBe(false);
+    expect(p.road.filter((s) => s.named).map((s) => s.step)).toEqual(["now"]);
   });
 
   it("three matches with plays-again marks and nobody through further yet: the legend", () => {

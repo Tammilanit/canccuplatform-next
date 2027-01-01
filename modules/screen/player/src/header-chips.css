@@ -59,7 +59,7 @@
   .lanstage-widget__chip--finals > .lanstage-widget__chip-label {
     --lanstage-chip-colour: #e5203c;
     color: #fff;
-    font-family: "lanstage-dinish", inherit;
+    font-family: "lanstage-dinish", var(--lanstage-font-body, sans-serif);
     font-style: italic;
   }
 

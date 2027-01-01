@@ -91,14 +91,39 @@ interface Drawn {
   smallest: number;
   problems: string[];
   pages: string[][];
+  /** Names broken over lines beside their mark ("TEAM WIN" over "1"). */
+  split: string[];
+  /** The road's drawn step names. */
+  road: string[];
 }
+
+/** The shown team names that wrap beside their mark rather than stand whole above it. */
+const splitNames = (page: Page) =>
+  page.$$eval(
+    ".lanstage-region--right_now .lanstage-widget__finals-match:not([data-page-away]) .lanstage-widget__finals-team",
+    (teams) =>
+      // prettier-ignore
+      teams.flatMap((t) => {
+      const name = t.querySelector(".lanstage-widget__finals-team-name");
+      const mark = t.querySelector(".lanstage-widget__finals-mark");
+      if (name === null || mark === null || mark.getClientRects().length === 0) return [];
+      const range = document.createRange();
+      range.selectNodeContents(name);
+      const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+      const below = mark.getBoundingClientRect().top >= name.getBoundingClientRect().bottom - 1;
+      return lines > 1 && !below ? [name.textContent] : [];
+    }),
+  );
 
 /** The box's parts, its smallest type, and the teams each page shows as the pages turn. */
 async function look(page: Page): Promise<Drawn> {
   const m = await measure(page, "right_now");
   const problems = judgePage(await page.evaluate(collectSamples));
   const pages: string[][] = [];
+  const split: string[] = [];
+  const road = await page.$$eval(".lanstage-region--right_now .lanstage-widget__finals-road-name", (els) => els.filter((e) => e.getClientRects().length > 0).map((e) => e.textContent)); // prettier-ignore
   for (let i = 0; i < 3; i += 1) {
+    split.push(...(await splitNames(page)));
     pages.push(
       await page.$$eval(
         ".lanstage-region--right_now .lanstage-widget__finals-match:not([data-page-away]) .lanstage-widget__finals-team-name", // prettier-ignore
@@ -107,7 +132,7 @@ async function look(page: Page): Promise<Drawn> {
     );
     await tick(page, 8000);
   }
-  return { whole: m.whole, smallest: Math.min(...m.parts.map((p) => p.size)), problems, pages };
+  return { whole: m.whole, smallest: Math.min(...m.parts.map((p) => p.size)), problems, pages, split, road }; // prettier-ignore
 }
 
 const browser = await start();
@@ -149,6 +174,9 @@ describe.skipIf(browser === undefined)("Finals' small box in Chromium", () => {
       expect(drawn.whole, `${BOXES[box].id}: every part inside the box`).toBe(true);
       expect(drawn.problems, drawn.problems.join("\n")).toEqual([]);
       expect(drawn.smallest).toBeGreaterThanOrEqual(33);
+      expect(drawn.split, "a name stays whole beside its mark, or the mark goes under it").toEqual([]); // prettier-ignore
+      // Twelve teams' seven steps: the present one keeps its word where the box has room for it.
+      if (name === "three-matches" && size === "high") expect(drawn.road).toEqual(["Round 1"]);
       // Every team of the round is shown on one page or another: paged, never left out.
       const teams = new Set(drawn.pages.flat());
       const expected = ((view.playing as { matches?: { teams: { name: string }[] }[] } | null)?.matches ?? []).flatMap((x) => x.teams.map((t) => t.name)); // prettier-ignore
@@ -185,6 +213,9 @@ describe.skipIf(browser === undefined)("Finals' small box in Chromium", () => {
           async (page) => {
             await entrancesDone(page);
             const seen: string[] = [];
+            // THE FINALS in the mini tourney's own face, not the theme's.
+            const face = await page.$eval(".lanstage-widget__chip--finals > .lanstage-widget__chip-label", (l) => getComputedStyle(l).fontFamily); // prettier-ignore
+            expect(face).toMatch(/^"?lanstage-dinish/);
             for (let turn = 0; turn < 8; turn += 1) {
               // Only what is drawn: a hidden chip's innerText is its whole text.
               seen.push(await page.$eval(".lanstage-widget--clock", (c) => c.hasAttribute("data-chips-none") ? "" : [...c.querySelectorAll(".lanstage-widget__chip:not([data-chip-away])")].map((x) => [...x.querySelectorAll(":scope > *, .lanstage-widget__chip-turn")].filter((y) => getComputedStyle(y).display !== "none" && y.children.length === 0).map((y) => (y as HTMLElement).innerText).join(" ")).join(" | "))); // prettier-ignore
