@@ -80,13 +80,14 @@ async def stored(d: Deps, tenant: str) -> dict[str, Any] | None:
 async def state(d: Deps, tenant: str) -> dict[str, Any] | None:
     async with d.db.tenant(tenant) as conn:
         row = await conn.fetchrow(
-            "SELECT view, checked_at, answered_at, failing_since, failure, last_activity_at"
-            " FROM bot_finals_state"
+            "SELECT view, checked_at, answered_at, failing_since, failure, last_activity_at,"
+            " calls FROM bot_finals_state"
         )
     if row is None:
         return None
     found = dict(row)
     found["view"] = None if row["view"] is None else json.loads(row["view"])  # jsonb is text here
+    found["calls"] = json.loads(row["calls"])
     return found
 
 
@@ -167,6 +168,7 @@ async def put_connection(request: Request) -> Response:
             await conn.execute("DELETE FROM bot_finals_state")
             await conn.execute("DELETE FROM bot_finals_told")
             await conn.execute("DELETE FROM bot_finals_posts")
+            await conn.execute("DELETE FROM bot_finals_calls")
         elif rekeyed:  # the marks were digested with the old key: they compare with nothing
             await conn.execute("UPDATE bot_finals_state SET marks = 'null'::jsonb")
         await conn.execute(
@@ -207,6 +209,7 @@ async def delete_connection(request: Request) -> Response:
         await conn.execute("DELETE FROM bot_finals_state")
         await conn.execute("DELETE FROM bot_finals_told")
         await conn.execute("DELETE FROM bot_finals_posts")
+        await conn.execute("DELETE FROM bot_finals_calls")
         await conn.execute("DELETE FROM bot_finals_routes WHERE tenant_id = $1", tenant)
     if gone is not None:
         await audit(d, tenant, session.user_id, "bot.finals.connection.cleared", {}, "finals")
@@ -243,6 +246,8 @@ async def connection_view(d: Deps, tenant: str) -> dict[str, Any]:
         "checked_at": _iso(seen.get("checked_at")),
         "answered_at": _iso(seen.get("answered_at")),
         "failing_since": _iso(seen.get("failing_since")),
+        # Whether the app answers the players read the match messages need (#1733).
+        "players": (seen.get("calls") or {}).get("players"),
         "season": None
         if season is None
         else {k: season[k] for k in ("id", "name", "state", "capacity", "signed_up")},

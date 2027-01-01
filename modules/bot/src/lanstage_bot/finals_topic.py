@@ -1,8 +1,9 @@
 """Notify's `finals` topic, owned by the bot (contracts/notify.md, Topics and sources; U9 A of the
 Finals brief): "sign-up is open" and the champions, event-wide, for whoever picks it; off for
-everybody until then. The bot tells that news as its own events (finals_news.py), so Notify turns
-it into notifications by this registration alone. Sent at every start by every container
-(idempotent), until Notify answers."""
+everybody until then. Additive (#1733): its personal part, the player's own match message
+(finals_calls.py), on by default. The bot tells that news as its own events (finals_news.py), so
+Notify turns it into notifications by this registration alone. Sent at every start by every
+container (idempotent), until Notify answers."""
 
 from __future__ import annotations
 
@@ -23,6 +24,19 @@ MAX_PAUSE_S = 60.0
 PASSING_REFUSALS = frozenset({401, 404, 408, 429})
 HALF_A_DAY = 12 * 60
 """A notification held back by quiet hours or the cap is no news after this."""
+AN_HOUR = 60
+"""The match message: the bot holds it through quiet hours itself and sends it only while the
+match is open, so one Notify holds back (the cap) is no news after this."""
+NUMBERED = {"field": "data.match.number", "op": "exists"}
+A_SERIES = {"field": "data.match.number", "op": "eq", "value": None}
+READY_BODY = (
+    "You are in {data.team.name}: {data.players}. Against {data.against}."
+    " The lobby code: /finals in Discord."
+)
+READY_BODY_FI = (
+    "Olet joukkueessa {data.team.name}: {data.players}. Vastassa {data.against}."
+    " Aulan koodi: /finals Discordissa."
+)
 
 # Exactly the contract's JSON block; tests/test_finals_topic.py holds the two together. A change
 # here is a contract change (adding is additive, removing is breaking).
@@ -36,7 +50,13 @@ FINALS: dict[str, Any] = {
             "scope": "event",
             "channels": ["push", "discord_dm"],
             "defaults": {"push": False, "discord_dm": False},
-        }
+        },
+        # Additive (#1733): the player's own match message, on by default (they signed up).
+        "personal": {
+            "scope": "user",
+            "channels": ["push", "discord_dm"],
+            "defaults": {"push": True, "discord_dm": False},
+        },
     },
     "triggers": [
         {
@@ -64,6 +84,25 @@ FINALS: dict[str, Any] = {
             },
             "expires_after_minutes": HALF_A_DAY,
         },
+        *(
+            {
+                "event": "bot.finals.match_ready",
+                "part": "personal",
+                "recipients": {"user_field": "data.user_id"},
+                "where": [where],
+                "title": "Your match is ready: {data.round.name}" + match,
+                "body": READY_BODY,
+                "fi": {
+                    "title": "Ottelusi on valmis: {data.round.name}" + ottelu,
+                    "body": READY_BODY_FI,
+                },
+                "expires_after_minutes": AN_HOUR,
+            }
+            for where, match, ottelu in (
+                (NUMBERED, ", match {data.match.number}", ", ottelu {data.match.number}"),
+                (A_SERIES, "", ""),
+            )
+        ),
     ],
 }
 

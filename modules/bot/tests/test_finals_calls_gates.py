@@ -44,7 +44,7 @@ async def test_the_app_away_two_hours_sends_nothing_about_a_match_that_is_over(e
     c.w.app.down = False
     await c.step(played("eight", 2))  # back: round 1 is over, round 2 open
     titles = c.titles(played("eight", 0))
-    assert titles["P1b"] == titles["P5b"] == []  # round 1 only: never told
+    assert "P1b" not in titles and "P5b" not in titles  # round 1 only: never told
     assert titles["P2b"] == ["Your match is ready: Round 2, match 1"]
 
 

@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import httpx
-
 import json
 from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Any
 
+import httpx
 from lanstage_kit import AdminError
 from lanstage_kit.testing import discord as fake_discord
 

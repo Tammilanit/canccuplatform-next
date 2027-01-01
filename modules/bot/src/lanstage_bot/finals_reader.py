@@ -26,7 +26,15 @@ import logging
 from datetime import timedelta
 from typing import Any
 
-from . import finals_crew, finals_news, finals_posts, finals_undo, finals_view
+from . import (
+    finals_calls,
+    finals_calls_send,
+    finals_crew,
+    finals_news,
+    finals_posts,
+    finals_undo,
+    finals_view,
+)
 from .deps import Deps
 from .finals_app import FinalsError
 from .finals_connection import PROVIDER
@@ -70,7 +78,7 @@ async def _connection(d: Deps, tenant: str) -> Any:
     async with d.db.tenant(tenant) as conn:
         return await conn.fetchrow(
             "SELECT c.address, c.revision, c.tested_at, k.secret, s.view, s.marks, s.answered_at,"
-            " s.crew"
+            " s.crew, s.calls"
             " FROM bot_finals_connections c"
             " LEFT JOIN bot_provider_secrets k ON k.provider = $1"
             " LEFT JOIN bot_finals_state s ON true",
@@ -92,6 +100,8 @@ async def read(d: Deps, tenant: str) -> None:
             await conn.execute("DELETE FROM bot_finals_routes WHERE tenant_id = $1", tenant)
         return
     if not on(ctx):
+        async with d.db.tenant(tenant) as conn:  # archived, say: no player is kept
+            await conn.execute("DELETE FROM bot_finals_calls")
         await _next(d, tenant, QUIET)
         return
     stamp = (row["revision"], row["tested_at"])
@@ -115,6 +125,8 @@ async def read(d: Deps, tenant: str) -> None:
     played = seen is not None and finals_view.active_changed(seen, marks)
     minutes = (await screens(d, tenant))["champions_minutes"]
     now = d.now()
+    memory = {} if row["calls"] is None else json.loads(row["calls"])
+    found, memory = await finals_calls.players(d, tenant, (row["address"], key), v, memory, now)
     async with d.db.tenant(tenant) as conn:
         if not await _unchanged(conn, stamp):
             return  # another connection was saved meanwhile: its own first read keeps its state
@@ -134,6 +146,8 @@ async def read(d: Deps, tenant: str) -> None:
         disputes = [] if raw is None else finals_view.disputes(raw)
         await _tell(d, conn, v, first, minutes, now)
         await _crew(conn, finals_crew.crew(v, disputes, crew, now, first), now)
+        await conn.execute("UPDATE bot_finals_state SET calls = $1::jsonb", json.dumps(memory))
+        await finals_calls.write(conn, v, found, first, now)
     await d.outbox.flush(tenant)
     await _next(d, tenant, BUSY if _open(v) else QUIET)
 
@@ -214,6 +228,10 @@ async def tick(d: Deps) -> None:
             await finals_posts.send(d, tenant)  # also while the app is away: what is due
         except Exception:
             log.exception("the Finals posts of %s failed", tenant)
+        try:
+            await finals_calls_send.send(d, tenant)
+        except Exception:
+            log.exception("the Finals match messages of %s failed", tenant)
 
 
 async def run(d: Deps) -> None:

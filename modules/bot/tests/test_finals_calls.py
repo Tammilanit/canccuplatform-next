@@ -9,8 +9,8 @@ import re
 
 import pytest
 from conftest import Env
-from test_finals_reader import internal
 from finals_calls_world import READY, calls_world, discord_of, played, start, swapped, user_of
+from test_finals_reader import internal
 
 R1M1, R1M2 = "Your match is ready: Round 1, match 1", "Your match is ready: Round 1, match 2"
 R2M1, R2M2 = "Your match is ready: Round 2, match 1", "Your match is ready: Round 2, match 2"
@@ -35,9 +35,7 @@ async def test_a_whole_eight_season_tells_each_player_each_match_once(env: Env) 
         raw = played("eight", games)
         await c.step(raw)
         await c.step(raw)  # a second read of the same answer tells nothing again
-    expected = {
-        f"P{team}{letter}": titles for team, titles in EIGHT.items() for letter in "abc"
-    }
+    expected = {f"P{team}{letter}": titles for team, titles in EIGHT.items() for letter in "abc"}
     assert c.titles(played("eight", 0)) == expected
     # The first player of each team has an account: Notify took theirs, the bot sent no DM.
     assert c.dms(1, 0) == [] and len(c.dms(1, 1)) == 3
@@ -110,6 +108,7 @@ async def test_a_swap_before_the_message_went_sends_only_the_new_match(env: Env)
     await c.step(start())  # held by quiet hours
     await c.step(swapped(start(), (1, 1), (5, 2)))
     c.agenda.items_ = []
+    c.clock.move(minutes=1)  # a held message is tried again a minute later
     await c.w.step()
     assert [d["embeds"][0]["title"] for d in c.dms(1, 1)] == [R1M2]
     assert [d["embeds"][0]["title"] for d in c.dms(5, 2)] == [R1M1]
@@ -141,6 +140,10 @@ async def test_a_series_tells_its_first_game_only(env: Env) -> None:
     assert titles["P2b"] == [
         "Your match is ready: Cashout, match 1",
         "Your match is ready: Quick Cash Series",
+    ]
+    assert titles["P3b"] == [
+        "Your match is ready: Cashout, match 1",
+        "Your match is ready: Quick Cash Series",
         "Your match is ready: Final",
     ]
 
@@ -158,8 +161,7 @@ async def test_no_discord_id_in_a_log_line_an_event_or_the_internal_read(
     c.clock.move(minutes=2)
     await c.step(played("eight", 1))
     read = await internal(env)
-    snowflake = re.compile(r"\b1000000000000\d{5}\b")
-    assert c.dms(1, 1) and not snowflake.search(caplog.text)
+    snowflake = re.compile(r"\b2000000000000000\d{3}\b")
+    assert c.dms(5, 1) and not snowflake.search(caplog.text)  # match 2 is still open
     assert not snowflake.search(str(env.events("ev-a")))
     assert read.status_code == 200 and not snowflake.search(read.text)
-

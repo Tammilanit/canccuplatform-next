@@ -11,6 +11,7 @@ from typing import Any
 
 from conftest import NOW, Env
 from finals_world import World, played, world
+from lanstage_kit.testing.discord.model import FakeUser
 
 from lanstage_bot import finals_calls
 
@@ -18,8 +19,8 @@ READY = "bot.finals.match_ready"
 
 
 def discord_of(team: int | str, i: int) -> str:
-    """A made-up Discord id (18 digits) of the team's i-th player."""
-    return f"100000000000000{int(team):02d}{i}"
+    """A made-up Discord id (19 digits, apart from the fake's own) of the team's i-th player."""
+    return f"2000000000000000{int(team):02d}{i}"
 
 
 def user_of(team: int | str, i: int) -> str:
@@ -29,10 +30,16 @@ def user_of(team: int | str, i: int) -> str:
 def players_of(raw: dict[str, Any]) -> list[dict[str, Any]]:
     """The app's players read for the season as it stands: each team's players, in order."""
     return [
-        {"discord_user_id": discord_of(t["id"], i), "name": name, "team_id": str(t["id"])}
+        {"discord_user_id": account(name), "name": name, "team_id": str(t["id"])}
         for t in raw["teams"]
-        for i, name in enumerate(t["players"])
+        for name in t["players"]
     ]
+
+
+def account(name: str) -> str:
+    """The Discord id of a built season's player by name (`P7b`): it follows them to a new
+    team."""
+    return discord_of(int(name[1:-1]), "abc".index(name[-1]))
 
 
 def swapped(raw: dict[str, Any], a: tuple[int, int], b: tuple[int, int]) -> dict[str, Any]:
@@ -126,7 +133,9 @@ async def calls_world(env: Env, *, command: bool = True) -> Calls:
     guild = next(iter(env.discord.guilds))
     for team in range(1, 13):
         for i in range(3):
-            env.discord.add_member(guild, discord_of(team, i))
+            uid = discord_of(team, i)
+            env.discord.users[uid] = FakeUser(uid, f"player{team}{i}")
+            env.discord.add_member(guild, uid)
         env.users.discord_ids[user_of(team, 0)] = discord_of(team, 0)
     return Calls(w, clock, agenda)
 
@@ -136,4 +145,4 @@ def start(fmt: str = "eight") -> dict[str, Any]:
     return played(fmt, 0)
 
 
-__all__ = ["start", "played"]
+__all__ = ["played", "start"]

@@ -29,6 +29,7 @@ ABOUT = (
     " report. Connect it once with its address and key, and the platform knows what happens in"
     " it: the screens show sign-up, the teams, the bracket and the champions."
 )
+NEEDS_UPDATE = "Match messages: the mini tourney app needs an update before players get theirs."
 FINALS_WORD = re.compile(r"\bfinals\b", re.IGNORECASE)
 ROWS = (
     ("signup_minutes", "Sign-up open", "How long it stays up"),
@@ -73,10 +74,13 @@ def state_line(view: View, conn: dict[str, Any]) -> str:
         icon, tone = "check-circle", "ok"
         head = f"Connected · checked {_when(view, conn['answered_at'])}"
         sub = _season_line(conn["season"])
+    more = ""
+    if conn.get("players") == "missing":  # #1733: the app has no players read yet
+        more = f'<p class="lanstage-muted">{esc(NEEDS_UPDATE)}</p>'
     return (
         f'<div class="bot-finals__state bot-finals__state--{tone}">{ui.icon(icon)}'
         f'<div><p class="bot-finals__head">{esc(head)}</p>'
-        f'<p class="lanstage-muted">{esc(sub)}</p></div></div>'
+        f'<p class="lanstage-muted">{esc(sub)}</p>{more}</div></div>'
     )
 
 

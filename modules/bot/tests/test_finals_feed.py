@@ -51,6 +51,13 @@ async def test_it_answers_for_its_address_with_its_key() -> None:
         await app.test(ADDRESS, "another-key")
     assert refused.value.code == "unauthorized"
     assert not app.feed.serves("https://finals.example.org")
+    # The players read (#1733): the stage's players, none with a Discord account.
+    season_id = answer["season"]["id"]
+    path = f"/api/provider/seasons/{season_id}/players"
+    status, body = await app.send("GET", ADDRESS, "demo-finals-key", path)
+    names = [p for t in answer["teams"] for p in t["players"]]
+    assert status == 200 and [p["name"] for p in body["players"]] == names
+    assert {p["discord_user_id"] for p in body["players"]} == {None}
 
 
 async def test_the_container_client_refuses_the_platforms_hosts(
