@@ -33,6 +33,7 @@ export const KINDS: Readonly<Record<string, string>> = {
   now_playing: "games",
   top_games: "games",
   hot_game: "games",
+  finals: "tournament",
   stats: "people",
   activity_graph: "people",
   voice_rooms: "people",

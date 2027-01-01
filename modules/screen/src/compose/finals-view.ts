@@ -1,0 +1,111 @@
+/**
+ * Finals' view-models (#1730; contracts/screen.md, Finals): the small box (`finals`) and the tag
+ * beside the clock, both from one state (finals.ts), in the event's words. Only names of teams,
+ * the champions' players, the app's round names and counts reach them (finals.ts copies nothing
+ * else), and every team is spelled out: "Team 3", never a bare number.
+ */
+import type { FinalsModel, ModelMatch, ModelTeam, RoundKind } from "./finals.js";
+import type { Say } from "./words.js";
+
+/** More road than this and only the present step keeps its words (the 9 and 12 team formats). */
+const NAMED_STEPS = 5;
+
+const teamName = (t: ModelTeam, say: Say): string =>
+  t.bare ? say("finals.team", { n: t.name }) : t.name;
+
+const stepName = (name: string, kind: RoundKind | "signup", say: Say): string =>
+  kind === "signup" ? say("finals.road.signup") : kind === "semi" ? say("finals.road.semi") : kind === "final" ? say("finals.road.final") : name; // prettier-ignore
+
+function matchView(m: ModelMatch, say: Say): Record<string, unknown> {
+  const teams = m.teams.map((t) => ({
+    name: teamName(t, say),
+    mark: t.mark,
+    // A series shows each team's wins; a decided game its winner.
+    mark_text: t.wins !== undefined ? say("finals.wins", { n: t.wins }) : t.won ? say("finals.win") : null, // prettier-ignore
+  }));
+  return {
+    label: say("finals.match", { n: m.number }),
+    note: m.open ? say("finals.to_play") : null,
+    teams,
+  };
+}
+
+function playingView(m: FinalsModel, say: Say): Record<string, unknown> {
+  const road = m.road ?? [];
+  const named = road.length <= NAMED_STEPS;
+  const matches = (m.matches ?? []).map((x) => matchView(x, say));
+  const through = (m.through ?? []).map((x) => ({
+    text: `${x.name}: ${x.teams.map((t) => teamName(t, say)).join(", ")}`,
+  }));
+  const marked = (m.matches ?? []).some((x) => x.teams.some((t) => t.mark === "again"));
+  return {
+    title: say("finals.being_played", { round: m.round?.name ?? "" }),
+    road: road.map((s) => ({
+      name: stepName(s.name, s.kind, say),
+      step: s.step,
+      named: named || s.step === "now",
+    })),
+    matches,
+    count: matches.length,
+    through,
+    legend: through.length === 0 && marked ? say("finals.legend") : null,
+  };
+}
+
+/** The `finals` widget's fields; null while Finals shows nothing. */
+export function finalsFields(
+  m: FinalsModel | null | undefined,
+  say: Say,
+): Record<string, unknown> | null {
+  // prettier-ignore
+  if (m == null) return null;
+  const places = m.places;
+  return {
+    state: m.state,
+    kicker: say("finals.kicker"),
+    signup: m.state === "signup" && places !== undefined ? { places_text: say("finals.places_left", { n: places.left }) } : null, // prettier-ignore
+    full: m.state === "full" && places !== undefined ? { count_text: say("finals.count", { n: places.signed_up, capacity: places.capacity }) } : null, // prettier-ignore
+    playing: m.state === "round" || m.state === "final" ? playingView(m, say) : null,
+    champions:
+      m.champions === undefined
+        ? null
+        : {
+            team: teamName(m.champions.team, say),
+            players_text: m.champions.players.join(" · "),
+            season: m.season,
+          },
+  };
+}
+
+/** The tag's words: a `turns` list takes turns in the one tag (the player's header-chips.ts). */
+export interface FinalsTag {
+  label: string;
+  text: string;
+  turns: { text: string }[] | null;
+}
+
+/**
+ * The tag beside the clock, from sign-up's opening to the champions: never "live" (the voice
+ * rooms' issue adds it). Sign-up says how to join and the places left in turns.
+ */
+export function finalsTag(m: FinalsModel | null | undefined, say: Say): FinalsTag | null {
+  if (m == null) return null;
+  const label = say("chips.finals.label");
+  const tag = (text: string, turns: { text: string }[] | null = null): FinalsTag => ({ label, text, turns }); // prettier-ignore
+  switch (m.state) {
+    case "signup": {
+      const join = say("chips.finals.join");
+      return tag("", [{ text: join }, { text: say("finals.places_left", { n: m.places?.left ?? 0 }) }]); // prettier-ignore
+    }
+    case "full":
+      return tag(say("chips.finals.full"));
+    case "round":
+    case "final": {
+      const kind = m.round?.kind ?? "round";
+      if (kind === "round") return tag(say("chips.finals.round", { n: m.round?.number ?? 1 }));
+      return tag(say(kind === "semi" ? "chips.finals.semi" : "chips.finals.final"));
+    }
+    case "champions":
+      return tag(say("chips.finals.champions", { team: m.champions === undefined ? "" : teamName(m.champions.team, say) })); // prettier-ignore
+  }
+}

@@ -49,6 +49,7 @@ import { todayRead } from "./spotlight-claim.js";
 import { LIVING, countedTypes, drawnNow, heldWhy, playsBy, sameDraw, shapeDisplay, shapeFor, shapeInput, withHolds } from "./shape.js"; // prettier-ignore
 import { forgetShape, readShape } from "./shape-store.js";
 import { readTourney, tourneyChangeAt, withTourney } from "./tourney.js";
+import { finalsChangeAt, finalsModel } from "./finals.js";
 import { removedIn, spokenClaim } from "./spoken.js";
 import { struckOfZone } from "./tourney-boxes.js";
 import { viewOf, type ZoneFacts } from "./widgets.js";
@@ -203,7 +204,7 @@ export async function composeZone(
   });
   if (stored === null) return null;
   const read = switched(stored, ctx);
-  const [live, event, agenda, venue, bundle, tourney, lang] = await Promise.all([
+  const [live, event, agenda, venue, bundle, tourney, lang, finals] = await Promise.all([
     themeFor(deps.sources, ctx.tenant_id, read.pin),
     deps.sources.event(host),
     preview.at == null
@@ -213,6 +214,7 @@ export async function composeZone(
     heldBundle(deps.bundles, read.pin.bundle_version),
     readTourney(deps.sources, ctx, deps.kv, real.getTime()),
     eventLanguage(deps.adminSettings),
+    ctx.flags["finals.enabled"] === false ? null : (deps.sources.finals?.(ctx.tenant_id) ?? null),
   ]);
   const { theme, draft } = await lookFor(deps.sources, ctx.tenant_id, live, preview.themeKey);
   const eventName = event?.name ?? ctx.primary_hostname ?? "";
@@ -252,6 +254,7 @@ export async function composeZone(
       names: deps.settings.get("food_holder_names", true) !== false,
     },
     tourney: removedIn(struckOfZone(tourney, all, zoneKey), lang),
+    finals: finalsModel(finals, at.getTime()),
     holds,
     times: display.times,
     ...(preview.sample === true ? { sample: true } : {}),
@@ -357,6 +360,7 @@ export async function composeZone(
     ...claimEnds,
     soundEnds,
     tourneyChangeAt(facts),
+    finalsChangeAt(finals, at.getTime()),
     foodArcTurn(fed, facts), // Moments' content: the food view drops the last call's `stage`.
     milestoneTurn(facts),
     shaped?.changeAt,

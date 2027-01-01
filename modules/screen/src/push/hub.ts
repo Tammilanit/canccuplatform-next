@@ -14,6 +14,7 @@ import type { Feed, StreamDeps } from "./feed.js";
 import { ENDS, RECHECKS, keepCount, rebuilds } from "./hub-events.js";
 import { gamesMoved } from "../compose/games-read.js";
 import { tourneyMoved } from "../compose/sources-tourney.js";
+import { finalsMoved } from "../compose/finals-read.js";
 
 export const COALESCE_MS = 100;
 /**
@@ -95,6 +96,12 @@ export class PushHub {
     const tenant = event.tenant;
     // Before the zones rebuild for it: they read the tournament again (sources-tourney.ts).
     if (tenant !== undefined && event.type.startsWith("tournament.")) tourneyMoved(tenant);
+    // The mini tourney's news (#1730): every zone shown here reads it again for its tag and box.
+    if (tenant !== undefined && event.type.startsWith("bot.finals.")) {
+      finalsMoved(tenant);
+      for (const key of this.zonesOf(tenant)) this.schedule(tenant, key);
+      return;
+    }
     if (tenant !== undefined && (event.source === "bot" || event.source === "notify")) {
       void this.countsMoved(tenant, event);
       return;

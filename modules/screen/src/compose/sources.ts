@@ -17,6 +17,8 @@ import type { AgendaItem, AgendaNow, CheckinCode, VenueInfo } from "./widgets.js
 import type { TourneySource } from "./tourney.js";
 import { tourneyRead } from "./sources-tourney.js";
 import { gamesReads, type GamesSource } from "./games-read.js";
+import { finalsRead } from "./finals-read.js";
+import type { FinalsRead } from "./finals.js";
 
 export interface ThemeNow {
   revision: number;
@@ -107,6 +109,8 @@ export interface Sources extends TourneySource, GamesSource {
   botPlaying(tenantId: string): Promise<BotPlaying | null>;
   botVoice(tenantId: string): Promise<BotVoice | null>;
   botGameHours(tenantId: string): Promise<BotGameHours | null>;
+  /** The mini tourney (finals-read.ts, #1730); null: off or nothing; absent: not read. */
+  finals?(tenantId: string): Promise<FinalsRead | null>;
 }
 
 export interface SourceUrls {
@@ -349,6 +353,7 @@ export function httpSources(urls: SourceUrls, service: ServiceIdentity, log?: So
       return ok ? body : null;
     },
     ...gamesReads((path) => read(urls.games ?? "http://games:8080", path, service.headers("games"))), // prettier-ignore
+    finals: finalsRead((path) => read(urls.bot, path, service.headers("bot"))),
     tournamentScreen: tourneyRead((path) => read(urls.tournament ?? "http://tournament:8080", path, service.headers("tournament"))), // prettier-ignore
     event: async (host) => {
       const body = (await read(urls.tenants, "/api/tenants/current", {

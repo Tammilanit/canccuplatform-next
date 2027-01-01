@@ -11,6 +11,7 @@ export const WIDGET_NAMES_EN = {
   "widget.checkin_qr": "Check-in QR",
   "widget.ticker": "Ticker",
   "widget.hot_game": "Hot game",
+  "widget.finals": "The Finals mini tourney",
   "widget.bracket": "Bracket",
   "widget.tournament_progress": "Tournament progress",
   "widget.finalist_cards": "The finalists",

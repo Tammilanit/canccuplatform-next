@@ -40,6 +40,8 @@ export const POOL: readonly PoolWidget[] = [
   { widget: "now_playing", kind: "games", min: at(480, 360) },
   { widget: "top_games", kind: "games", min: at(480, 360) },
   { widget: "hot_game", kind: "games", min: at(640, 450) },
+  // The mini tourney (#1730): one box, or two wide or high; played while a season is there.
+  { widget: "finals", kind: "tournament", min: at(640, 450) },
   { widget: "stats", kind: "people", min: at(480, 180) },
   // The event's life as several graphs that take turns (#987, sheet 16); each waits under 3 hours.
   { widget: "activity_graph", kind: "people", min: at(640, 360) },
