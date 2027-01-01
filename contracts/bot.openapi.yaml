@@ -739,6 +739,8 @@ paths:
     $ref: "bot/finals.openapi.yaml#/~1api~1bot~1finals~1connection"
   /api/bot/finals/screens:
     $ref: "bot/finals.openapi.yaml#/~1api~1bot~1finals~1screens"
+  /api/bot/finals/discord:
+    $ref: "bot/finals.openapi.yaml#/~1api~1bot~1finals~1discord"
   /internal/bot/finals:
     $ref: "bot/finals.openapi.yaml#/~1internal~1bot~1finals"
   /api/bot/clone:

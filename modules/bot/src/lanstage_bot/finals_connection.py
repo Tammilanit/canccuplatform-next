@@ -29,7 +29,7 @@ from starlette.routing import Route
 from .access import archived, client_ip, deps, tenant_of
 from .deps import Deps
 from .finals_app import FinalsError, origin
-from .finals_settings import HIGH, LOW, MINUTES, SHOW, screens
+from .finals_settings import COMMAND, HIGH, LOW, MINUTES, SHOW, screens
 from .finals_view import Nonsense, view
 from .guild import audit
 from .providers import FINALS, MAX_SECRET, bearer, secret_aad
@@ -255,6 +255,16 @@ async def put_screens(request: Request) -> Response:
     return JSONResponse(await screens(deps(request), ctx["tenant_id"]))
 
 
+async def put_discord(request: Request) -> Response:
+    """The Finals tab's `/finals` switch: one bot at a time in a server (contracts/bot.md)."""
+    _, session = await _session(request, write=True)
+    command = (await _body(request)).get("command")
+    if not isinstance(command, bool):
+        raise KitError("command: true or false", status=400, code="invalid_request")
+    await write_settings(deps(request), {COMMAND: command}, session.user_id)
+    return JSONResponse({"command": command})
+
+
 async def get_connection(request: Request) -> Response:
     ctx, _ = await _session(request, write=False)
     return JSONResponse(await connection_view(deps(request), ctx["tenant_id"]))
@@ -265,4 +275,5 @@ ROUTES = [
     Route("/api/bot/finals/connection", put_connection, methods=["PUT"]),
     Route("/api/bot/finals/connection", delete_connection, methods=["DELETE"]),
     Route("/api/bot/finals/screens", put_screens, methods=["PUT"]),
+    Route("/api/bot/finals/discord", put_discord, methods=["PUT"]),
 ]

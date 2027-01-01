@@ -84,6 +84,7 @@ DONE = {
     "dms_listed": "Saved. On this dev host only the accounts listed get DMs.",
     "finals_saved": "Tested and saved. The bot reads the mini tourney from now on.",
     "finals_screens": "Saved. The screens follow at their next turn.",
+    "finals_discord": "Saved. The Finals posts follow from the next news.",
 }
 ERRORS = {
     "token_invalid": "Discord refused that token. Copy it again from the Developer Portal.",

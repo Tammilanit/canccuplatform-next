@@ -217,8 +217,9 @@ async def finals_tab(request: Request) -> Response:
     if request.query_params.get("state") == "down" and finals["connected"] and shot_states(d):
         finals["failing_since"] = (d.now() - timedelta(minutes=4)).isoformat()
     settings = await finals_settings.screens(d, tenant)
+    command = await finals_settings.command(d, tenant)
     items = None if d.agenda is None else await d.agenda.items(tenant)
-    body = page_finals.body(view, finals, settings, items)
+    body = page_finals.body(view, finals, settings, items, command)
     return _framed(request, view, conn, "/finals", 0, False, body)
 
 
