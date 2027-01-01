@@ -114,6 +114,26 @@ describe.skipIf(browser === undefined)("the guard's line checks", { timeout: 30_
     expect(await found(headerProblems, header("center", level))).toEqual([]);
   });
 
+  /**
+   * A chip as the screen draws it (#1740): a pill with its ground, then words of their own. Its
+   * pill on the line, its words `lift` px above it, as a baseline row put Synthwave's words 3 px
+   * high beside a centred pill.
+   */
+  const chip = (lift: number) =>
+    '<span class="lanstage-widget__chip" style="display:inline-flex;align-self:center;align-items:center;gap:8px">' +
+    '<span class="lanstage-widget__chip-label" style="padding:4px 12px;border-radius:99px;background:#333;font-size:20px">Food</span>' +
+    `<strong class="lanstage-widget__chip-text" style="font-size:40px;position:relative;top:${String(-lift)}px">Order closes</strong>` +
+    '<span class="lanstage-widget__chip-time" style="font-size:40px">20:00</span></span>';
+  const LEVEL =
+    '<p class="lanstage-widget__meta" style="margin:0;font-size:40px">Sat 12 Dec</p><time class="lanstage-widget__big" style="font-size:40px">18:42</time>';
+
+  it("fails a chip's words off the centre line beside a centred pill, and passes them on it", async () => {
+    const high = await found(headerProblems, header("center", chip(6) + LEVEL));
+    expect(checks(high)).toEqual(["centre header"]);
+    expect(high[0]?.element).toContain("Order closes");
+    expect(await found(headerProblems, header("center", chip(0) + LEVEL))).toEqual([]);
+  });
+
   it("judges a portrait screen's header, which stacks its lines, not at all", async () => {
     const portrait = ".lanstage-layout { width: 1080px; height: 1920px; }";
     expect(await found(headerProblems, header("baseline", DATE_TIME), portrait)).toEqual([]);
