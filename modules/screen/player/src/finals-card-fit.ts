@@ -1,7 +1,7 @@
 /**
  * Finals' news cards never cut (#1723: "never cut, 33 px at the least, a page per match when they
  * do not all fit, at most three pages, all inside the card's time"). The card steps its type down
- * a whole step at a time (`data-fcard-step`, finals-card.css) to the meta step, the screens'
+ * a whole step at a time (`data-fcard-step`, finals-card-fit.css) to the meta step, the screens'
  * floor, and then its matches take pages (`data-fcard-per` matches a page, one at the least), each
  * list of matches on its own, turning on the server's clock so every screen of a zone shows the
  * same page. A round has three matches at most, so there are three pages at most, and a page

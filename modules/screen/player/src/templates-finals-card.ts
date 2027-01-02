@@ -102,7 +102,7 @@ export const FINALS_CARD_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>
       [
         el("p", "finals-card-head", [
           el("span", "finals-card-brand", [el("span", "finals-brand", [w("finals.head")]), t(" "), el("span", "finals-kicker", [f("kicker")])]), // prettier-ignore
-          // "1 / 2" while the matches take pages, drawn from the fit's attributes (finals-card.css).
+          // "1 / 2" while the matches take pages, drawn from the fit's attributes (finals-card-fit.css).
           el("span", "finals-card-page", []),
           el("span", "finals-card-chip", [f("chip")]),
         ]),

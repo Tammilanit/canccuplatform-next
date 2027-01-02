@@ -1,0 +1,84 @@
+/*
+ * The Finals card's fit (#1723; finals-card-fit.ts sets the attributes): its type a whole step
+ * down at a time (`data-fcard-step`), a page per match (`data-fcard-per`) with the page mark in
+ * the head, and the last fallback for the smaller main boxes (`data-fcard-bare`). After
+ * finals-card.css, whose sizes these steps override.
+ */
+@layer lanstage-base {
+  .lanstage-widget--finals_card[data-fcard-step="1"] {
+    --lanstage-fcard-k: 1.15;
+  }
+
+  .lanstage-widget--finals_card:is([data-fcard-step="2"], [data-fcard-step="3"]) {
+    --lanstage-fcard-k: 1;
+  }
+
+  /* The last step: the big words at the heading's size, the gaps tighter. */
+  .lanstage-widget--finals_card[data-fcard-step="3"] {
+    --lanstage-fcard-big: calc(5.5 * var(--lanstage-u));
+    --lanstage-fcard-gap: calc(0.8 * var(--lanstage-u));
+  }
+
+  /* A page of one match (9 and 12 teams): its teams two by two across the card's width. */
+  .lanstage-widget--finals_card[data-fcard-per="1"]
+    .lanstage-widget__finals-card--drawn
+    .lanstage-widget__finals-card-rows {
+    display: grid;
+    /* lanstage-grid: fixed screen — the card's own grid: a match's teams two by two */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  /* Which page of the matches shows, beside the gold tab; only while they take pages. */
+  .lanstage-widget__finals-card-page {
+    display: none;
+    margin-left: auto;
+    color: var(--lanstage-finals-gold);
+
+    &[data-pages] {
+      display: inline;
+    }
+
+    &::after {
+      content: attr(data-page) " / " attr(data-pages);
+    }
+  }
+
+  /* The last fallback (finals-card-fit.ts), for the smaller main boxes: the players' names and
+     the notes go (the line under a title too), the big words take the rows' size; the teams stay. */
+  .lanstage-widget--finals_card[data-fcard-bare] {
+    --lanstage-fcard-big: calc(4.4 * var(--lanstage-u));
+    --lanstage-fcard-head: calc(4.4 * var(--lanstage-u));
+
+    & :is(.lanstage-widget__finals-card-players, .lanstage-widget__finals-card-note),
+    & .lanstage-widget__finals-card-title + .lanstage-widget__finals-card-sub {
+      display: none;
+    }
+
+    /* THE FINALS alone, so the head keeps one line beside the page mark and the gold tab. */
+    & .lanstage-widget__finals-kicker {
+      display: none;
+    }
+
+    /* The round done in one column, its teams two by two; once the next round is made, only its
+       matches under the round's title (each result had its own card). */
+    & .lanstage-widget__finals-card-columns {
+      /* lanstage-grid: fixed screen — the card's own grid: the round done in one column */
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--lanstage-fcard-gap);
+    }
+
+    & .lanstage-widget__finals-card-columns .lanstage-widget__finals-card-rows {
+      display: grid;
+      /* lanstage-grid: fixed screen — the card's own grid: a match's teams two by two */
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    &
+      .lanstage-widget__finals-card-columns:has(
+        .lanstage-widget__finals-card-col:last-child .lanstage-widget__finals-card-match
+      )
+      .lanstage-widget__finals-card-results {
+      display: none;
+    }
+  }
+}
