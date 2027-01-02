@@ -68,12 +68,12 @@ const ROUND_DONE = sec(
     el("div", "finals-card-col", [
       label("done"),
       sec("legend", el("p", "finals-card-note", [f("gold"), t(" "), f("white")])),
-      el("div", "finals-card-results", [sec("results", el("ol", "finals-card-match", [sec("teams", RESULT_ROW)]))]), // prettier-ignore
+      el("div", "finals-card-results", [sec("results", el("div", "finals-card-match", [label("label"), el("ol", "finals-card-rows", [sec("teams", RESULT_ROW)])]))]), // prettier-ignore
     ]),
     el("div", "finals-card-col", [
       sec("next", label("next")),
       note("next_note"),
-      el("div", "finals-card-matches", [sec("matches", el("div", "finals-card-match", [el("ol", "finals-card-rows", [sec("teams", ROW)])]))]), // prettier-ignore
+      el("div", "finals-card-matches", [sec("matches", el("div", "finals-card-match", [label("label"), el("ol", "finals-card-rows", [sec("teams", ROW)])]))]), // prettier-ignore
     ]),
   ]),
 );
@@ -102,6 +102,8 @@ export const FINALS_CARD_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>
       [
         el("p", "finals-card-head", [
           el("span", "finals-card-brand", [el("span", "finals-brand", [w("finals.head")]), t(" "), el("span", "finals-kicker", [f("kicker")])]), // prettier-ignore
+          // "1 / 2" while the matches take pages, drawn from the fit's attributes (finals-card.css).
+          el("span", "finals-card-page", []),
           el("span", "finals-card-chip", [f("chip")]),
         ]),
         OPEN,

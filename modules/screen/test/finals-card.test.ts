@@ -58,7 +58,8 @@ describe("the teams are drawn", () => {
     const matches = (v?.drawn as { matches: { label: string; note: string; teams: { name: string; players_text: string }[] }[] }).matches; // prettier-ignore
     expect(matches.map((m) => m.label)).toEqual(["Match 1", "Match 2"]);
     expect(matches[0]?.note).toBe("Winner to the semi-final");
-    expect(matches[0]?.teams[0]).toEqual({ name: "Team 1", players_text: "P1a · P1b · P1c" });
+    // A no-break space before each dot: a wrapped name never starts its line with the dot.
+    expect(matches[0]?.teams[0]).toEqual({ name: "Team 1", players_text: "P1a\u00a0· P1b\u00a0· P1c" });
   });
   it("says when some did not fit, with no names", () => {
     const r = { ...at(eight[0]), left_out: 2 };
@@ -77,7 +78,7 @@ describe("results", () => {
       result: {
         label: "Match 1",
         round: "Round 1",
-        winner: { name: "Team 1 wins", players_text: "P1a · P1b · P1c" },
+        winner: { name: "Team 1 wins", players_text: "P1a\u00a0· P1b\u00a0· P1c" },
         where: "Through to the semi-final",
         still: "Match 2 is still to play",
       },
@@ -87,12 +88,15 @@ describe("results", () => {
     const r = at(eight[2]);
     const v = card(r, { news: "result", round: 1, match: "2" });
     expect(v).toMatchObject({ kind: "round_done", chip: "Round 2", round_done: { done: "Round 1 is done", next: "Next: Round 2" } }); // prettier-ignore
-    const rd = v?.round_done as { results: { teams: { mark: string }[] }[]; matches: { teams: { players_text: string }[] }[] }; // prettier-ignore
+    const rd = v?.round_done as { results: { label: string; teams: { mark: string }[] }[]; matches: { label: string; teams: { players_text: string }[] }[] }; // prettier-ignore
+    // Each list under its match's label, so a page of them says which matches it shows.
+    expect(rd.results.map((m) => m.label)).toEqual(rd.results.map((_, i) => `Match ${String(i + 1)}`));
+    expect(rd.matches.every((m) => /^Match \d$/.test(m.label))).toBe(true);
     const marks = rd.results.flatMap((m) => m.teams.map((t) => t.mark));
     expect(marks.filter((m) => m === "through")).toHaveLength(2);
     expect(marks.filter((m) => m === "again")).toHaveLength(6);
     expect(rd.matches).toHaveLength(2);
-    expect(rd.matches[0]?.teams[0]?.players_text).toMatch(/ · /);
+    expect(rd.matches[0]?.teams[0]?.players_text).toMatch(/\u00a0· /);
   });
   it("the semi-final's result: the finalists", () => {
     const v = card(at(eight[5]), { news: "result", round: 3, match: "5" });

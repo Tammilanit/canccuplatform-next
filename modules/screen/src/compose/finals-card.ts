@@ -18,8 +18,9 @@ const text = (v: unknown): string | null => (typeof v === "string" && v !== "" ?
 
 const done = (m: FinalsMatch): boolean => m.status === "done" && m.result !== null;
 const named = (r: FinalsRead, id: string, say: Say): string => teamName(team(r, id, "play"), say);
+// A no-break space before the dot: a name that wraps takes the dot with the name before it.
 const players = (r: FinalsRead, id: string): string =>
-  (r.teams.find((t) => t.id === id)?.players ?? []).join(" · ");
+  (r.teams.find((t) => t.id === id)?.players ?? []).join("\u00a0· ");
 const row = (r: FinalsRead, id: string, say: Say) => ({ name: named(r, id, say), players_text: players(r, id) }); // prettier-ignore
 
 /** "the semi-final", "the final", else the round as the app names it, in the event's words. */
@@ -132,6 +133,7 @@ function roundDone(
   const results = slots.map((slot) => {
     const m = round.matches.find((x) => x.slot === slot) as FinalsMatch;
     return {
+      label: say("finals.match", { n: numberOf(r, round, slot) }),
       teams: (m.result ?? [])
         .concat(m.teams.filter((id) => !(m.result ?? []).includes(id)))
         .map((id) => ({
