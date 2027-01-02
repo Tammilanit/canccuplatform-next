@@ -137,7 +137,11 @@
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
 
-    & .lanstage-widget__finals-card-columns:has(.lanstage-widget__finals-card-col:last-child .lanstage-widget__finals-card-match) .lanstage-widget__finals-card-results {
+    &
+      .lanstage-widget__finals-card-columns:has(
+        .lanstage-widget__finals-card-col:last-child .lanstage-widget__finals-card-match
+      )
+      .lanstage-widget__finals-card-results {
       display: none;
     }
   }

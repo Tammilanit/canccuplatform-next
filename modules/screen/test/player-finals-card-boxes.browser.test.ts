@@ -50,7 +50,7 @@ const BOXES: Record<string, Shape> = {
 /** 16-character names, as real players pick them: the longest a row must hold. */
 const LONG = ["RoihuJaLiekki_88", "NorthernLights42", "KaamosKettu_2026"];
 const long = (c: Case): Case => {
-  const read = structuredClone(c[2]) as FinalsRead;
+  const read = structuredClone<FinalsRead>(c[2]);
   read.teams = read.teams.map((t) => ({ ...t, players: LONG }));
   return [c[0], `${c[1]} long names`, read, c[3]];
 };

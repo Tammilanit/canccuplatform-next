@@ -59,7 +59,10 @@ describe("the teams are drawn", () => {
     expect(matches.map((m) => m.label)).toEqual(["Match 1", "Match 2"]);
     expect(matches[0]?.note).toBe("Winner to the semi-final");
     // A no-break space before each dot: a wrapped name never starts its line with the dot.
-    expect(matches[0]?.teams[0]).toEqual({ name: "Team 1", players_text: "P1a\u00a0· P1b\u00a0· P1c" });
+    expect(matches[0]?.teams[0]).toEqual({
+      name: "Team 1",
+      players_text: "P1a\u00a0· P1b\u00a0· P1c",
+    });
   });
   it("says when some did not fit, with no names", () => {
     const r = { ...at(eight[0]), left_out: 2 };
@@ -90,7 +93,9 @@ describe("results", () => {
     expect(v).toMatchObject({ kind: "round_done", chip: "Round 2", round_done: { done: "Round 1 is done", next: "Next: Round 2" } }); // prettier-ignore
     const rd = v?.round_done as { results: { label: string; teams: { mark: string }[] }[]; matches: { label: string; teams: { players_text: string }[] }[] }; // prettier-ignore
     // Each list under its match's label, so a page of them says which matches it shows.
-    expect(rd.results.map((m) => m.label)).toEqual(rd.results.map((_, i) => `Match ${String(i + 1)}`));
+    expect(rd.results.map((m) => m.label)).toEqual(
+      rd.results.map((_, i) => `Match ${String(i + 1)}`),
+    );
     expect(rd.matches.every((m) => /^Match \d$/.test(m.label))).toBe(true);
     const marks = rd.results.flatMap((m) => m.teams.map((t) => t.mark));
     expect(marks.filter((m) => m === "through")).toHaveLength(2);

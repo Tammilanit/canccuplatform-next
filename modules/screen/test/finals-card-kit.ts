@@ -122,7 +122,8 @@ function details() {
         const at = (a: number) => { const r = document.createRange(); r.setStart(n, a); r.setEnd(n, a + 1); return r.getBoundingClientRect(); }; // prettier-ignore
         let before = i - 1;
         while (before > 0 && /\s/.test(s[before] ?? "")) before -= 1;
-        if (Math.abs(at(i).top - at(before).top) > at(i).height / 2) dotsFirst.push(s.slice(i, i + 20));
+        if (Math.abs(at(i).top - at(before).top) > at(i).height / 2)
+          dotsFirst.push(s.slice(i, i + 20));
       }
     }
   }
@@ -201,4 +202,3 @@ export function expectWhole(drawn: Drawn, at: string, view: View): void {
   expect(drawn.wins.gap, `${at}: the wins box flush with the row`).toBeLessThan(1);
   expect(drawn.dotsFirst, `${at}: no dot first on a line`).toEqual([]);
 }
-

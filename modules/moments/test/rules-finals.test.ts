@@ -58,29 +58,32 @@ run("the sign-up card's time is the Finals tab's", async () => {
   expect(onAirFor(started(fw)[0])).toBe(300);
 });
 
-run("the teams are drawn: their own card, 3 minutes, in place of a sign-up card on air", async () => {
-  fw = await finalsWorld(T);
-  fw.read = REGISTER;
-  await fw.deliver(news.opened(T));
-  await fw.later(60);
-  fw.read = READ;
-  await fw.deliver(news.drawn(plus(1)));
-  await fw.later(10); // airtime's gap between two hero holders
-  // One card a season: news of another kind ends the card on air and starts its own, with its own
-  // rule, time and cue (the start plays it), never the sign-up card's.
-  const [open, drawn] = await fw.running();
-  expect(open).toMatchObject({ rule_id: "finals_open", end_reason: "preempted" });
-  expect(drawn).toMatchObject({ rule_id: "finals_drawn", end_reason: null });
-  expect(drawn?.content).toMatchObject({ news: "drawn", season: "4" });
-  const starts = started(fw);
-  expect(starts).toHaveLength(2);
-  expect(starts[1]?.effect).not.toBeNull();
-  expect(onAirFor(starts[1])).toBe(180);
-  await fw.later(170);
-  expect((await fw.running())[1]?.end_reason).toBeNull();
-  await fw.later(20);
-  expect((await fw.running())[1]?.end_reason).toBe("expired");
-});
+run(
+  "the teams are drawn: their own card, 3 minutes, in place of a sign-up card on air",
+  async () => {
+    fw = await finalsWorld(T);
+    fw.read = REGISTER;
+    await fw.deliver(news.opened(T));
+    await fw.later(60);
+    fw.read = READ;
+    await fw.deliver(news.drawn(plus(1)));
+    await fw.later(10); // airtime's gap between two hero holders
+    // One card a season: news of another kind ends the card on air and starts its own, with its own
+    // rule, time and cue (the start plays it), never the sign-up card's.
+    const [open, drawn] = await fw.running();
+    expect(open).toMatchObject({ rule_id: "finals_open", end_reason: "preempted" });
+    expect(drawn).toMatchObject({ rule_id: "finals_drawn", end_reason: null });
+    expect(drawn?.content).toMatchObject({ news: "drawn", season: "4" });
+    const starts = started(fw);
+    expect(starts).toHaveLength(2);
+    expect(starts[1]?.effect).not.toBeNull();
+    expect(onAirFor(starts[1])).toBe(180);
+    await fw.later(170);
+    expect((await fw.running())[1]?.end_reason).toBeNull();
+    await fw.later(20);
+    expect((await fw.running())[1]?.end_reason).toBe("expired");
+  },
+);
 
 run("a result after the teams card: its own card, 90 s, no cue", async () => {
   fw = await finalsWorld(T);
