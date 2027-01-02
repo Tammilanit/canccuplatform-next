@@ -6,7 +6,7 @@
  */
 import { afterEach, expect, it } from "vitest";
 import { DATABASE_URL } from "./helpers.js";
-import { finalsWorld, news } from "./finals-kit.js";
+import { READ, REGISTER, finalsWorld, news } from "./finals-kit.js";
 import type { FinalsWorld } from "./finals-kit.js";
 import { event } from "./fixtures.js";
 
@@ -49,8 +49,11 @@ run(
     ];
     // The final's first game starts when the semi-final is decided and the finalists' card is over.
     const firstGame = Date.parse("2027-01-09T19:45:00Z");
+    // The season is in sign-up until its teams are drawn.
+    fw.read = REGISTER;
     for (const [at, e] of steps) {
       await fw.until(at);
+      if (at !== steps[0]?.[0]) fw.read = READ;
       await fw.deliver(e());
     }
     await fw.until("2027-01-09T23:00:00Z");

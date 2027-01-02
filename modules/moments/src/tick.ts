@@ -157,14 +157,19 @@ interface TickDeps {
  * Finals' cards (#1723) every 10 s while one runs or waits: the bot is read only then, outside
  * the transaction, so a slow bot holds no rows.
  */
-async function finalsCheck(deps: TickDeps, ticker: SceneTicker, tenant: string): Promise<void> {
+async function finalsCheck(
+  deps: TickDeps,
+  ticker: SceneTicker,
+  tenant: string,
+  on: boolean,
+): Promise<void> {
   const now = deps.now();
   if (now.getTime() - (ticker.last.get(tenant) ?? Number.NEGATIVE_INFINITY) < SCENES_EVERY_MS)
     return;
   ticker.last.set(tenant, now.getTime());
   if (!(await deps.db.tenant((c) => finalsDue(c)))) return;
   const read = await deps.finalsNow?.(tenant).catch(() => undefined);
-  await deps.db.tenant((c) => finalsTick(c, deps.engine, now, read));
+  await deps.db.tenant((c) => finalsTick(c, deps.engine, now, read, on));
 }
 
 /** Time conditions and holds move by the clock alone: the zones' scenes are decided again. */
@@ -225,7 +230,7 @@ export async function tickAll(deps: TickDeps): Promise<void> {
         await deps.engine.language();
         await deps.db.tenant((c) => tickTenant(c, deps.engine, deps.now(), deps.log, on));
         if (deps.scenes !== undefined && on) await sceneTick(deps, deps.scenes, tenant);
-        if (deps.finals !== undefined) await finalsCheck(deps, deps.finals, tenant);
+        if (deps.finals !== undefined) await finalsCheck(deps, deps.finals, tenant, on);
         await deps.flush();
       });
     } catch (err) {

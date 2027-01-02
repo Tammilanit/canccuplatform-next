@@ -51,8 +51,13 @@ export const READ: FinalsNow = {
   screens: { signup_minutes: 3, teams_minutes: 3, result_seconds: 90 },
 };
 
+/** The bot's read while the season is in sign-up (before its teams are drawn). */
+export const REGISTER: FinalsNow = { ...READ, season: { id: "4", state: "register" } };
+
 export interface FinalsWorld {
   w: World;
+  /** The event's flag `moments.enabled`. */
+  on: boolean;
   /** The bot's read: null while Finals is off; undefined while the bot does not answer. */
   read: FinalsNow | null | undefined;
   at(iso: string): void;
@@ -100,6 +105,7 @@ export async function finalsWorld(start: string): Promise<FinalsWorld> {
     );
   const fw: FinalsWorld = {
     w,
+    on: true,
     read: READ,
     pool,
     onAir,
@@ -128,7 +134,7 @@ export async function finalsWorld(start: string): Promise<FinalsWorld> {
     async deliver(e) {
       await w.tx("demo", async () => {
         await handleTenantEvent(
-          { db: w.db, engine: w.engine, flush: () => w.outbox.flush(), now: () => w.now, finalsNow: () => Promise.resolve(fw.read) }, // prettier-ignore
+          { db: w.db, engine: w.engine, flush: () => w.outbox.flush(), now: () => w.now, finalsNow: () => Promise.resolve(fw.read), momentsOn: () => Promise.resolve(fw.on) }, // prettier-ignore
           e,
         );
       });
@@ -139,8 +145,8 @@ export async function finalsWorld(start: string): Promise<FinalsWorld> {
       const step = seconds > 600 ? 60 : 10;
       for (let t = step; t <= seconds; t += step) {
         w.now = new Date(w.now.getTime() + step * 1000);
-        await w.tx("demo", (c) => tickTenant(c, w.engine, w.now));
-        await w.tx("demo", (c) => finalsTick(c, w.engine, w.now, fw.read));
+        await w.tx("demo", (c) => tickTenant(c, w.engine, w.now, undefined, fw.on));
+        await w.tx("demo", (c) => finalsTick(c, w.engine, w.now, fw.read, fw.on));
         await place();
         for (const o of live()) {
           if (o.template === "finals_card" && (o.regions as string[]).includes("hero")) {

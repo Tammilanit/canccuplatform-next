@@ -7,7 +7,7 @@
 import { afterEach, expect, it } from "vitest";
 import { DATABASE_URL } from "./helpers.js";
 import { tickLoop } from "../src/tick.js";
-import { READ, finalsWorld, news } from "./finals-kit.js";
+import { READ, REGISTER, finalsWorld, news } from "./finals-kit.js";
 import type { FinalsWorld } from "./finals-kit.js";
 
 const run = DATABASE_URL ? it : it.skip;
@@ -34,6 +34,7 @@ const onAirFor = (o: Record<string, unknown> | undefined) =>
 
 run("a new season opens for sign-up: how to join, in the hero alone, 3 minutes", async () => {
   fw = await finalsWorld(T);
+  fw.read = REGISTER;
   await fw.deliver(news.opened(T));
   const [card] = started(fw);
   expect(card).toMatchObject({
@@ -59,8 +60,10 @@ run("the sign-up card's time is the Finals tab's", async () => {
 
 run("the teams are drawn: their card, 3 minutes, in place of a sign-up card on air", async () => {
   fw = await finalsWorld(T);
+  fw.read = REGISTER;
   await fw.deliver(news.opened(T));
   await fw.later(60);
+  fw.read = READ;
   await fw.deliver(news.drawn(plus(1)));
   const cards = await fw.running();
   // One card a season: the sign-up card became the teams card, on air where it was.
@@ -250,9 +253,54 @@ run("the 1 s tick reads the bot for a running card once in 10 s, not every pass"
   expect(reads).toBe(2);
 });
 
+run("a sign-up card ends once the season is out of sign-up, on air or kept aside", async () => {
+  fw = await finalsWorld(T);
+  fw.read = REGISTER;
+  await fw.deliver(news.opened(T));
+  await fw.later(30);
+  expect((await fw.running())[0]?.end_reason).toBeNull();
+  // Sign-up closed in the app (the teams not drawn yet): the card ends at the next check.
+  fw.read = { ...READ, season: { id: "4", state: "active" } };
+  await fw.later(10);
+  expect((await fw.running())[0]?.end_reason).toBe("source_ended");
+  await fw.pool.end();
+  fw = await finalsWorld(T);
+  await fw.item("tournament", plus(-5), plus(10));
+  fw.read = REGISTER;
+  await fw.deliver(news.opened(T));
+  fw.read = READ;
+  await fw.later(12 * 60);
+  expect(await fw.running()).toEqual([]);
+  // News of a sign-up the bot no longer reads as open brings no card at all.
+  await fw.deliver(news.opened(plus(12)));
+  expect(await fw.running()).toEqual([]);
+});
+
+run("Moments off: no Finals card starts, and one kept aside is dropped", async () => {
+  fw = await finalsWorld(T);
+  fw.on = false;
+  await fw.deliver(news.decided(T, "11"));
+  expect(await fw.running()).toEqual([]);
+  fw.on = true;
+  await fw.item("tournament", plus(-5), plus(5));
+  await fw.deliver(news.decided(plus(1 / 6), "12"));
+  // The 1 s tick sees Moments off: the card kept for the window's end is gone.
+  const f = fw;
+  const pass = tickLoop(
+    { db: f.w.db, engine: f.w.engine, flush: () => f.w.outbox.flush(), now: () => f.w.now, finalsNow: () => Promise.resolve(f.read), momentsOn: () => Promise.resolve(false) }, // prettier-ignore
+    (err) => {
+      throw err;
+    },
+  );
+  await pass();
+  await fw.later(6 * 60);
+  expect(await fw.running()).toEqual([]);
+});
+
 run("a card that waits for the tournament's window longer than 30 minutes is gone", async () => {
   fw = await finalsWorld(T);
   await fw.item("tournament", plus(-5), plus(45));
+  fw.read = REGISTER;
   await fw.deliver(news.opened(T));
   await fw.later(50 * 60);
   expect(await fw.running()).toEqual([]);

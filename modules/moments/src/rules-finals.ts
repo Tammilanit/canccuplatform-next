@@ -172,8 +172,15 @@ function asideOf(m: MomentRow): Card {
 }
 
 const staleMs = async (c: SqlClient) => (await loadOrders(c)).air.stale_after_ms.finals;
-const untrue = (read: FinalsNow | null | undefined, season: string | null) =>
-  read === null || (read !== undefined && (read.season === null || read.season.id !== season || read.season.state === "cancelled")); // prettier-ignore
+/**
+ * Finals off, another season or a cancelled one; and a sign-up card once sign-up is over, so it
+ * never holds the main spot for news nobody can act on.
+ */
+function untrue(read: FinalsNow | null | undefined, season: string | null, news: unknown): boolean {
+  if (read === undefined) return false;
+  if (read === null || read.season === null || read.season.id !== season) return true;
+  return read.season.state === "cancelled" || (news === "open" && read.season.state !== "register");
+}
 
 /** A `bot.finals.*` event: a card, a deferred one, one ended, or nothing. */
 export async function finalsMoments(
@@ -200,7 +207,7 @@ export async function finalsMoments(
   // After a break (a restart, a replay, the app's return) old news is no news: past the time a
   // card may wait, it would have gone stale waiting anyway.
   if (!(now.getTime() - Date.parse(e.time) < (await staleMs(c)))) return;
-  if (read !== undefined && untrue(read, season)) return;
+  if (untrue(read, season, n.news)) return;
   const items = await agendaItems(c);
   if (runs(items, "quiet_hours", now.getTime())) return;
   const card = cardOf(e, n, season, lang);
@@ -226,20 +233,22 @@ export async function finalsDue(c: SqlClient): Promise<boolean> {
  * Every 10 s while a card runs or waits: one no longer true ends (Finals off, another season,
  * cancelled); quiet hours end a card not yet on air; the tournament's window puts one not yet on
  * air aside, and a card set aside starts once the window is over, unless it waited past the
- * class's stale_after.
+ * class's stale_after. While Moments is off (`moments.enabled`) a card kept aside is dropped: it
+ * would be old news once Moments is on again.
  */
 export async function finalsTick(
   c: SqlClient,
   engine: Engine,
   now: Date,
   read: FinalsNow | null | undefined,
+  on = true,
   rules?: readonly (RuleSettings & { rule_id: string })[],
 ): Promise<void> {
   const items = await agendaItems(c);
   const quiet = runs(items, "quiet_hours", now.getTime());
   const inWindow = runs(items, "tournament", now.getTime());
   for (const m of await runningMoments(c, `rule_id = ANY($1)`, [FINALS_RULE_IDS], "skip")) {
-    if (untrue(read, m.source.ref ?? null)) {
+    if (untrue(read, m.source.ref ?? null, m.content.news)) {
       await engine.end(c, m, "source_ended", null, now);
       continue;
     }
@@ -264,7 +273,7 @@ export async function finalsTick(
     const card = row.data as Card;
     const s = all.find((r) => r.rule_id === card.rule);
     const old = !(now.getTime() - Date.parse(card.at) < stale);
-    if (old || quiet || untrue(read, season) || s === undefined || !s.enabled)
+    if (old || quiet || !on || untrue(read, season, card.news) || s === undefined || !s.enabled)
       await keep(c, season, null); // prettier-ignore
     else if (!inWindow) {
       await keep(c, season, null);
