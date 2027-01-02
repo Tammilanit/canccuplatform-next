@@ -73,7 +73,10 @@ run("a change on the Finals tab while it runs takes effect at once", async () =>
   await fw.later(60);
   fw.read = minutes(10);
   await fw.later(10);
-  const changed = fw.overrides().filter((o) => o.type === "moments.override.changed").at(-1);
+  const changed = fw
+    .overrides()
+    .filter((o) => o.type === "moments.override.changed")
+    .at(-1);
   // Nine minutes left: ten on the bar, a tenth of it drained.
   const drain = (changed?.content as { drain: { at: string; end: string } }).drain;
   expect((Date.parse(drain.end) - Date.parse(drain.at)) / 1000).toBe(600);
@@ -130,56 +133,72 @@ it.each([
   60_000,
 );
 
-run("decided in quiet hours: the whole screen when they end", async () => {
-  fw = await finalsWorld("2027-01-09T03:00:00Z");
-  fw.read = FINISHED;
-  await fw.item("quiet_hours", "2027-01-09T01:00:00Z", "2027-01-09T08:00:00Z");
-  await fw.deliver(news.champions("2027-01-09T03:00:00Z"));
-  await fw.until("2027-01-09T07:59:00Z");
-  expect(started(fw)).toHaveLength(0);
-  await fw.later(120);
-  const [o] = started(fw);
-  expect(o).toBeDefined();
-  expect((Date.parse(o?.expires_at as string) - Date.parse(o?.starts_at as string)) / 1000).toBe(180); // prettier-ignore
-  await fw.later(240);
-  expect((await champion(fw))[0]?.end_reason).toBe("expired");
-  expect(aired(fw)).toBeGreaterThanOrEqual(180);
-}, 60_000);
+run(
+  "decided in quiet hours: the whole screen when they end",
+  async () => {
+    fw = await finalsWorld("2027-01-09T03:00:00Z");
+    fw.read = FINISHED;
+    await fw.item("quiet_hours", "2027-01-09T01:00:00Z", "2027-01-09T08:00:00Z");
+    await fw.deliver(news.champions("2027-01-09T03:00:00Z"));
+    await fw.until("2027-01-09T07:59:00Z");
+    expect(started(fw)).toHaveLength(0);
+    await fw.later(120);
+    const [o] = started(fw);
+    expect(o).toBeDefined();
+    expect((Date.parse(o?.expires_at as string) - Date.parse(o?.starts_at as string)) / 1000).toBe(180); // prettier-ignore
+    await fw.later(240);
+    expect((await champion(fw))[0]?.end_reason).toBe("expired");
+    expect(aired(fw)).toBeGreaterThanOrEqual(180);
+  },
+  60_000,
+);
 
-run("decided in quiet hours, a new season opened before they end: no whole screen", async () => {
-  fw = await finalsWorld("2027-01-09T03:00:00Z");
-  fw.read = FINISHED;
-  await fw.item("quiet_hours", "2027-01-09T01:00:00Z", "2027-01-09T08:00:00Z");
-  await fw.deliver(news.champions("2027-01-09T03:00:00Z"));
-  await fw.until("2027-01-09T06:00:00Z");
-  fw.read = { ...REGISTER, season: { id: "5", state: "register" } };
-  await fw.until("2027-01-09T08:30:00Z");
-  expect(started(fw)).toHaveLength(0);
-}, 60_000);
+run(
+  "decided in quiet hours, a new season opened before they end: no whole screen",
+  async () => {
+    fw = await finalsWorld("2027-01-09T03:00:00Z");
+    fw.read = FINISHED;
+    await fw.item("quiet_hours", "2027-01-09T01:00:00Z", "2027-01-09T08:00:00Z");
+    await fw.deliver(news.champions("2027-01-09T03:00:00Z"));
+    await fw.until("2027-01-09T06:00:00Z");
+    fw.read = { ...REGISTER, season: { id: "5", state: "register" } };
+    await fw.until("2027-01-09T08:30:00Z");
+    expect(started(fw)).toHaveLength(0);
+  },
+  60_000,
+);
 
-run("decided in quiet hours that end 12 hours later or more: no whole screen", async () => {
-  fw = await finalsWorld("2027-01-09T03:00:00Z");
-  fw.read = FINISHED;
-  await fw.item("quiet_hours", "2027-01-09T01:00:00Z", "2027-01-09T15:30:00Z");
-  await fw.deliver(news.champions("2027-01-09T03:00:00Z"));
-  await fw.until("2027-01-09T16:00:00Z");
-  expect(started(fw)).toHaveLength(0);
-}, 60_000);
+run(
+  "decided in quiet hours that end 12 hours later or more: no whole screen",
+  async () => {
+    fw = await finalsWorld("2027-01-09T03:00:00Z");
+    fw.read = FINISHED;
+    await fw.item("quiet_hours", "2027-01-09T01:00:00Z", "2027-01-09T15:30:00Z");
+    await fw.deliver(news.champions("2027-01-09T03:00:00Z"));
+    await fw.until("2027-01-09T16:00:00Z");
+    expect(started(fw)).toHaveLength(0);
+  },
+  60_000,
+);
 
-run("one waiting when quiet hours begin comes after them", async () => {
-  fw = await finalsWorld(T);
-  fw.read = FINISHED;
-  fw.hide = true;
-  await fw.deliver(news.champions(T));
-  await fw.item("quiet_hours", plus(5), plus(65));
-  await fw.later(10 * 60);
-  fw.hide = false;
-  await fw.until(plus(64));
-  expect(aired(fw)).toBe(0);
-  await fw.until(plus(70));
-  expect(started(fw)).toHaveLength(2);
-  expect(aired(fw)).toBeGreaterThanOrEqual(180);
-}, 60_000);
+run(
+  "one waiting when quiet hours begin comes after them",
+  async () => {
+    fw = await finalsWorld(T);
+    fw.read = FINISHED;
+    fw.hide = true;
+    await fw.deliver(news.champions(T));
+    await fw.item("quiet_hours", plus(5), plus(65));
+    await fw.later(10 * 60);
+    fw.hide = false;
+    await fw.until(plus(64));
+    expect(aired(fw)).toBe(0);
+    await fw.until(plus(70));
+    expect(started(fw)).toHaveLength(2);
+    expect(aired(fw)).toBeGreaterThanOrEqual(180);
+  },
+  60_000,
+);
 
 run("a result undone ends it at once on air; the corrected champions get their own", async () => {
   fw = await finalsWorld(T);
@@ -197,16 +216,20 @@ run("a result undone ends it at once on air; the corrected champions get their o
   expect(all[1]?.end_reason).toBeNull();
 });
 
-run("a result undone while it waits after quiet hours: it never comes", async () => {
-  fw = await finalsWorld("2027-01-09T03:00:00Z");
-  fw.read = FINISHED;
-  await fw.item("quiet_hours", "2027-01-09T01:00:00Z", "2027-01-09T08:00:00Z");
-  await fw.deliver(news.champions("2027-01-09T03:00:00Z"));
-  fw.read = READ;
-  await fw.deliver(news.undone("2027-01-09T04:00:00Z", "f1", 4));
-  await fw.until("2027-01-09T08:30:00Z");
-  expect(started(fw)).toHaveLength(0);
-}, 60_000);
+run(
+  "a result undone while it waits after quiet hours: it never comes",
+  async () => {
+    fw = await finalsWorld("2027-01-09T03:00:00Z");
+    fw.read = FINISHED;
+    await fw.item("quiet_hours", "2027-01-09T01:00:00Z", "2027-01-09T08:00:00Z");
+    await fw.deliver(news.champions("2027-01-09T03:00:00Z"));
+    fw.read = READ;
+    await fw.deliver(news.undone("2027-01-09T04:00:00Z", "f1", 4));
+    await fw.until("2027-01-09T08:30:00Z");
+    expect(started(fw)).toHaveLength(0);
+  },
+  60_000,
+);
 
 run("a restart in the middle: the rest of its time, not more", async () => {
   fw = await finalsWorld(T);
@@ -221,27 +244,35 @@ run("a restart in the middle: the rest of its time, not more", async () => {
   expect(started(fw)).toHaveLength(1);
 });
 
-run("a restart while it waits for quiet hours to end: it still comes", async () => {
-  fw = await finalsWorld("2027-01-09T03:00:00Z");
-  fw.read = FINISHED;
-  await fw.item("quiet_hours", "2027-01-09T01:00:00Z", "2027-01-09T08:00:00Z");
-  await fw.deliver(news.champions("2027-01-09T03:00:00Z"));
-  await fw.until("2027-01-09T05:00:00Z");
-  fw.w.restart();
-  await fw.until("2027-01-09T08:10:00Z");
-  expect(started(fw)).toHaveLength(1);
-}, 60_000);
+run(
+  "a restart while it waits for quiet hours to end: it still comes",
+  async () => {
+    fw = await finalsWorld("2027-01-09T03:00:00Z");
+    fw.read = FINISHED;
+    await fw.item("quiet_hours", "2027-01-09T01:00:00Z", "2027-01-09T08:00:00Z");
+    await fw.deliver(news.champions("2027-01-09T03:00:00Z"));
+    await fw.until("2027-01-09T05:00:00Z");
+    fw.w.restart();
+    await fw.until("2027-01-09T08:10:00Z");
+    expect(started(fw)).toHaveLength(1);
+  },
+  60_000,
+);
 
-run("a restart while it waits behind a higher full screen: still up to 30 minutes", async () => {
-  fw = await finalsWorld(T);
-  fw.read = FINISHED;
-  fw.hide = true;
-  await fw.deliver(news.champions(T));
-  await fw.later(10 * 60);
-  fw.w.restart();
-  await fw.later(25 * 60);
-  expect((await champion(fw))[0]?.end_reason).toBe("stale");
-}, 60_000);
+run(
+  "a restart while it waits behind a higher full screen: still up to 30 minutes",
+  async () => {
+    fw = await finalsWorld(T);
+    fw.read = FINISHED;
+    fw.hide = true;
+    await fw.deliver(news.champions(T));
+    await fw.later(10 * 60);
+    fw.w.restart();
+    await fw.later(25 * 60);
+    expect((await champion(fw))[0]?.end_reason).toBe("stale");
+  },
+  60_000,
+);
 
 run("the crew end it early from On air, as any rule's moment (End in zone)", async () => {
   fw = await finalsWorld(T);

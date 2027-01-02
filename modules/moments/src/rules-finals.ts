@@ -59,7 +59,7 @@ export const FINALS_RULES = Object.entries(NEWS).map(([type, { rule, news }]) =>
 /** The bot's read (`GET /internal/bot/finals`) as far as the rules use it. */
 export interface FinalsNow {
   season: { id: string; state: string } | null;
-  screens: { signup_minutes?: number; teams_minutes?: number; result_seconds?: number };
+  screens: { signup_minutes?: number; teams_minutes?: number; result_seconds?: number; champions_minutes?: number }; // prettier-ignore
 }
 /** null: Finals is off at the event; undefined: the bot did not answer (nothing is ended then). */
 export type FinalsNowReader = (tenant: string) => Promise<FinalsNow | null | undefined>;

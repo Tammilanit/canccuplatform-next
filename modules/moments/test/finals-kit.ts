@@ -173,7 +173,12 @@ export async function finalsWorld(start: string): Promise<FinalsWorld> {
         await place();
         for (const o of live()) {
           const shown = !fw.unplace && !hidden(o);
-          if (finals(o) && shown && (o.regions as string[]).some((r) => r === "hero" || r === "full")) { // prettier-ignore
+          if (
+            finals(o) &&
+            shown &&
+            (o.regions as string[]).some((r) => r === "hero" || r === "full")
+          ) {
+            // prettier-ignore
             onAir.set(o.id as string, (onAir.get(o.id as string) ?? 0) + step);
             airLog.push({ at: w.now.getTime(), id: o.id as string });
           }
