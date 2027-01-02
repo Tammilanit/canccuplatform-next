@@ -38,6 +38,8 @@ Each piece of news is told once, also across a restart or a second container: it
 | `bot.finals.cancelled` | The season was cancelled |
 | `bot.finals.result_undone` | A result told as decided was undone (additive, #1729; A corrected result) |
 
+**Late news** (additive, #1723): the news of the first good read after the app did not answer for 30 minutes or more (since `failing_since`) carries `late: true` in its `data`; other news has no `late`. It is told as ever, and the bot posts it in Discord as ever, but Moments starts no Finals card for it (the hall hears no old result as new, [moments.md](moments.md#built-in-rules)). `result_undone` and `cancelled` never carry it.
+
 Their `data` is built from the public view only; never a lobby code, a Discord id, the left-out names during sign-up or a link. Notify's `finals` topic takes `signup_opened` and `champions` ([notify.md](notify.md#topics-and-sources)), and the bot posts the news in the event's Discord ([bot.md](bot.md#finals-posts)). A player's own message that their match is ready is no news: it is `bot.finals.match_ready`, personal, for one player with an account here ([bot.md](bot.md#finals-match-messages), additive #1733).
 
 ## A corrected result
