@@ -37,6 +37,11 @@ READY_BODY_FI = (
     "Olet joukkueessa {data.team.name}: {data.players}. Vastassa {data.against}."
     " Aulan koodi: /finals Discordissa."
 )
+# Additive (#1731): the team's voice room, when the bot made one; `room` is null otherwise.
+A_ROOM = {"field": "data.room", "op": "exists"}
+NO_ROOM = {"field": "data.room", "op": "eq", "value": None}
+ROOM = " Your voice room: {data.room.name} {data.room.link}"
+ROOM_FI = " Puhekanavasi: {data.room.name} {data.room.link}"
 
 # Exactly the contract's JSON block; tests/test_finals_topic.py holds the two together. A change
 # here is a contract change (adding is additive, removing is breaking).
@@ -89,12 +94,12 @@ FINALS: dict[str, Any] = {
                 "event": "bot.finals.match_ready",
                 "part": "personal",
                 "recipients": {"user_field": "data.user_id"},
-                "where": [where],
+                "where": [where, room],
                 "title": "Your match is ready: {data.round.name}" + match,
-                "body": READY_BODY,
+                "body": READY_BODY + room_en,
                 "fi": {
                     "title": "Ottelusi on valmis: {data.round.name}" + ottelu,
-                    "body": READY_BODY_FI,
+                    "body": READY_BODY_FI + room_fi,
                 },
                 "expires_after_minutes": AN_HOUR,
             }
@@ -102,6 +107,7 @@ FINALS: dict[str, Any] = {
                 (NUMBERED, ", match {data.match.number}", ", ottelu {data.match.number}"),
                 (A_SERIES, "", ""),
             )
+            for room, room_en, room_fi in ((NO_ROOM, "", ""), (A_ROOM, ROOM, ROOM_FI))
         ),
     ],
 }

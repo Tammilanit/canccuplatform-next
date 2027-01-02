@@ -4,7 +4,8 @@ the screens and Moments, from what the reader last saw; the app is never called 
 `finals` is `null` while Finals is off (no connection, `finals.enabled` or the bot off, the
 event archived, Show Finals off) and once the app has not answered for 10 minutes: Finals then
 leaves the screens quietly. Built from the stored public view, so it never holds a lobby code, a
-Discord id, the left-out names during sign-up or a link."""
+Discord id, the left-out names during sign-up or a link. Additive (#1731): each open match's
+`live`, from how many people are in its teams' voice rooms, counted; never who."""
 
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
+from . import finals_rooms
 from .access import deps
 from .deps import Deps
 from .finals_connection import state, stored
@@ -51,12 +53,30 @@ async def finals(d: Deps, ctx: Any) -> dict[str, Any] | None:
     )
     return {
         **v,
+        "rounds": await _live_rounds(d, tenant, v),
         "being_played": played,
         "last_activity_at": _iso(last),
         "checked_at": _iso(seen["answered_at"]),
         "answering": failing is None,
         "screens": {k: v for k, v in settings.items() if k != "show"},
     }
+
+
+async def _live_rounds(d: Deps, tenant: str, v: dict[str, Any]) -> list[dict[str, Any]]:
+    """The rounds with `live` on each open match: false without rooms or people in them."""
+    people = {}
+    if v["season"]["state"] == "active":
+        people = await finals_rooms.people(d, tenant, v["season"]["id"])
+    live = finals_rooms.live(v, people)
+    return [
+        {
+            **r,
+            "matches": [
+                {**m, "live": live[m["id"]]} if m["id"] in live else m for m in r["matches"]
+            ],
+        }
+        for r in v["rounds"]
+    ]
 
 
 async def internal_finals(request: Request) -> Response:

@@ -82,6 +82,11 @@ CATALOGUE = (
     ),
     # The mini tourney's news (#1729), while the Finals tab's `/finals` switch is on.
     Purpose("finals", "channel", "finals.enabled", "finals", POST, SEND_MESSAGES),
+    # The Finals teams' voice rooms (#1731), made while the `/finals` switch is on. Nobody is
+    # moved into them, so no Move members: the invite need not ask for more (bind.py).
+    Purpose(
+        "finals_voice", "category", "finals.enabled", "Finals voice", VIEW_CHANNEL | MANAGE_CHANNELS
+    ),
     Purpose("crew_role", "role", None, "Crew"),
     Purpose("attendee_role", "role", None, "Attendee"),
     # Alerts in Discord (#1303, D4): the crew's alert channel, and the role mentioned on Down.
@@ -98,8 +103,9 @@ def is_on(purpose: Purpose, ctx: TenantContext) -> bool:
 async def setup_ctx(d: Deps, ctx: TenantContext) -> TenantContext:
     """The context the purposes and the setup check read. `finals.enabled` is on by default at
     every event, but the `finals` channel carries only what the Finals tab's `/finals` switch
-    turns on (#1729): without the switch (or while admin does not answer) Finals counts as off
-    here, so no event without it gets a gap, a readiness warning or an unused #finals."""
+    turns on (#1729), and the `finals_voice` rooms are made only then (#1731): without the
+    switch (or while admin does not answer) Finals counts as off here, so no event without it
+    gets a gap, a readiness warning or an unused #finals."""
     if ctx["flags"].get(FINALS_FLAG) is not True or await command(d, ctx["tenant_id"]) is True:
         return ctx
     return {**ctx, "flags": {**ctx["flags"], FINALS_FLAG: False}}

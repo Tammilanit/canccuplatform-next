@@ -12,7 +12,13 @@ from fakes import FakeSettings
 from lanstage_kit.testing.discord import Intents
 from test_purposes import EVERYDAY, MANAGER, create, put, server
 
-from lanstage_bot.perms import ADD_REACTIONS, PIN_MESSAGES, SEND_MESSAGES, VIEW_CHANNEL
+from lanstage_bot.perms import (
+    ADD_REACTIONS,
+    MANAGE_CHANNELS,
+    PIN_MESSAGES,
+    SEND_MESSAGES,
+    VIEW_CHANNEL,
+)
 
 ON = {"bot.presence": True, "bot.members": True, "pizza.enabled": True}
 
@@ -293,22 +299,36 @@ async def test_a_change_to_the_setup_drops_the_kept_check(env: Env, change: str)
 
 async def test_finals_needs_its_channel_only_while_the_finals_switch_is_on(env: Env) -> None:
     """`finals.enabled` is on by default at every event, but the channel carries only the posts
-    the `/finals` switch turns on: an event without it checks clean and gets no #finals."""
+    the `/finals` switch turns on: an event without it checks clean and gets no #finals, and no
+    Finals voice category either (#1731)."""
     await server(env)
     env.contexts["ev-a"]["flags"] = {**ON, "finals.enabled": True}
     env.deps.settings = FakeSettings()
     made = await create(env)
-    assert "finals" not in made.json()["created"]
-    finals = {p["purpose"]: p["state"] for p in made.json()["purposes"]}["finals"]
-    assert finals == "not_on"
+    assert not {"finals", "finals_voice"} & set(made.json()["created"])
+    states = {p["purpose"]: p["state"] for p in made.json()["purposes"]}
+    assert (states["finals"], states["finals_voice"]) == ("not_on", "not_on")
     body = await run(env)
     assert (body["gaps"], feature(body, "finals")["state"]) == (0, "not_on")
     env.deps.settings.values["finals_command"] = True
-    [row] = feature(await run(env), "finals")["rows"]
-    assert (row["need"], row["ok"]) == ("purpose", False)
-    assert row["fix"].startswith("Finals has no channel: pick one on Channels")
-    assert (await create(env)).json()["created"] == ["finals"]
+    channel, category = feature(await run(env), "finals")["rows"]
+    assert (channel["need"], channel["ok"], category["ok"]) == ("purpose", False, False)
+    assert channel["fix"].startswith("Finals has no channel: pick one on Channels")
+    assert category["fix"].startswith("Finals voice has no category: pick one on Channels")
+    assert (await create(env)).json()["created"] == ["finals", "finals_voice"]
     assert feature(await run(env), "finals")["state"] == "ok"
+    # A category of the crew's own where the bot cannot make channels: the check says what to
+    # fix there, nothing else.
+    guild = env.discord.guilds[next(iter(env.discord.guilds))]
+    role = next(r for r in guild.roles.values() if r["name"] == "Platform Bot")
+    role["permissions"] = str(MANAGER & ~MANAGE_CHANNELS)
+    theirs = env.discord.add_channel(guild.id, "Finals voice", type=4)
+    assert (await put(env, "finals_voice", theirs)).status_code == 200
+    gaps = [r for r in feature(await run(env), "finals")["rows"] if not r["ok"]]
+    assert [(r["need"], r["where"]["name"], r["missing"]) for r in gaps] == [
+        ("permission", "Finals voice", ["Manage channels"])
+    ]
+    assert gaps[0]["fix"] == "Give the bot's role “Manage channels” in Server settings → Roles."
 
 
 async def test_the_intent_rows_name_the_channel_the_feature_is_bound_to(env: Env) -> None:

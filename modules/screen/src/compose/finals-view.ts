@@ -37,7 +37,8 @@ function matchView(m: ModelMatch, say: Say): Record<string, unknown> {
   }));
   return {
     label: say("finals.match", { n: m.number }),
-    note: m.open ? say("finals.to_play") : null,
+    // "live" only from who is in its teams' voice rooms (#1731); "to play" otherwise.
+    note: m.live ? say("finals.live") : m.open ? say("finals.to_play") : null,
     teams,
   };
 }
@@ -98,8 +99,9 @@ export interface FinalsTag {
 }
 
 /**
- * The tag beside the clock, from sign-up's opening to the champions: never "live" (the voice
- * rooms' issue adds it). Sign-up says how to join and the places left in turns.
+ * The tag beside the clock, from sign-up's opening to the champions: never "live" by itself
+ * (plan 6c: the small box says it beside a match, #1731). Sign-up says how to join and the
+ * places left in turns.
  */
 export function finalsTag(m: FinalsModel | null | undefined, say: Say): FinalsTag | null {
   if (m == null) return null;

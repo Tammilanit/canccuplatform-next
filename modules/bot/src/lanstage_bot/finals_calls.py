@@ -228,14 +228,22 @@ def data(v: dict[str, Any], match_id: str, team_id: str) -> dict[str, Any] | Non
     return None
 
 
+def _holds(cond: dict[str, Any], found: dict[str, Any]) -> bool:
+    """A trigger's condition (`exists`, or `eq` with a value) on the message's data, as Notify
+    holds it; a field the data lacks is null."""
+    at: Any = found
+    for part in cond["field"].removeprefix("data.").split("."):
+        at = at.get(part) if isinstance(at, dict) else None
+    return at is not None if cond["op"] == "exists" else bool(at == cond.get("value"))
+
+
 def words(found: dict[str, Any], lang: str) -> tuple[str, str]:
     """(title, body) in `lang`, from the `finals` topic's own triggers: the bot's message to a
     person without an account says what Notify says to one with an account."""
-    number = found["match"]["number"]
     trigger = next(
         t
         for t in FINALS["triggers"]
-        if t["event"] == READY and (t["where"][0]["op"] == "exists") == (number is not None)
+        if t["event"] == READY and all(_holds(c, found) for c in t["where"])
     )
     texts = trigger["fi"] if lang == "fi" else trigger
 

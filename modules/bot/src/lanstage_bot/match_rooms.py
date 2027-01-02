@@ -11,7 +11,11 @@ pending, `channel_id` null, until the room is stored. A room Discord made whose 
 stored is never deleted inline: the retry finds it (`_unstored`) and stores it, so no second room
 is made for the run and key, and a retry that never comes leaves it to the backstop. Only a room
 Discord made after the row was recorded is taken so (#1541): one the crew made by hand before,
-under the same name, is never adopted or deleted."""
+under the same name, is never adopted or deleted.
+
+The Finals teams' rooms (#1731, finals_voice.py) are kept here too, under runs named `finals:`
+and made in the `finals_voice` category: the same machinery, with the Finals tick deciding when a
+room is made and when it goes, so the tournament's backstop leaves them alone."""
 
 from __future__ import annotations
 
@@ -33,6 +37,8 @@ from .texts import text
 log = logging.getLogger("lanstage_bot.match_rooms")
 
 LOBBY = "lobby"
+FINALS_RUN = "finals:"
+"""The prefix of the Finals teams' runs (finals_voice.py); a matches run id is a uuid."""
 BACKSTOP = timedelta(hours=3, minutes=15)
 """A run's rooms go this long after its first one, nobody having released them: the lobby opens
 at about T-15, so about T+3 h (the step 7 plan)."""
@@ -56,6 +62,8 @@ class Job:
     guild_id: str
     rest: Any
     """The client's RestClient: the event's own queue."""
+    run: str | None = None
+    """The run when no matches request names it (the Finals tick)."""
 
     @property
     def data(self) -> dict[str, Any]:
@@ -63,7 +71,7 @@ class Job:
 
     @property
     def run_id(self) -> str:
-        return str(self.data.get("run_id") or "")
+        return self.run or str(self.data.get("run_id") or "")
 
 
 async def rooms_of(d: Deps, tenant: str, run_id: str) -> dict[str, dict[str, Any]]:
@@ -150,14 +158,15 @@ async def make(
     job: Job,
     rooms: list[Any],
     on_made: Callable[[str, dict[str, Any]], Awaitable[None]] | None = None,
+    purpose: str = "match_voice",
 ) -> tuple[list[dict[str, Any]], list[str]] | None:
     """(the answer's channels, the channels made now) for the rooms asked for, each made once
-    per run and key; None without a `match_voice` category to make them in. `on_made(key,
+    per run and key; None without a `purpose` category to make them in. `on_made(key,
     row)` runs right after each room's row is stored, not at the end: a request that fails
     halfway is retried with those rooms already in `have`, so only here are they seen as new."""
-    category = await _purpose(job.d, job.tenant, "match_voice")
+    category = await _purpose(job.d, job.tenant, purpose)
     if category is None:
-        log.warning("rooms for %s not made: no match_voice category is picked", job.tenant)
+        log.warning("rooms for %s not made: no %s category is picked", job.tenant, purpose)
         return None
     have = await rooms_of(job.d, job.tenant, job.run_id)
     pending = await _pending(job.d, job.tenant, job.run_id)
@@ -300,7 +309,12 @@ async def _close_line(d: Deps, tenant: str, rest: Any, run_id: str) -> None:
 
 
 async def remove(
-    d: Deps, tenant: str, rest: Any, run_id: str, channel_ids: list[str] | None
+    d: Deps,
+    tenant: str,
+    rest: Any,
+    run_id: str,
+    channel_ids: list[str] | None,
+    purpose: str = "match_voice",
 ) -> list[str]:
     """Deletes the run's rooms (those named, or all), which drops whoever is in them; the ones
     gone, also those someone deleted by hand. A room Discord keeps stays for the next release."""
@@ -318,7 +332,7 @@ async def remove(
     # After the stored rooms are settled: their rows are gone, so a raise here would lose their
     # answer and their line for good, the next tick no longer knowing them.
     if channel_ids is None:
-        gone += await _remove_pending(d, tenant, rest, run_id)
+        gone += await _remove_pending(d, tenant, rest, run_id, purpose)
     return gone
 
 
@@ -333,7 +347,7 @@ async def _delete(tenant: str, rest: Any, channel: str) -> bool:
     return True
 
 
-async def _remove_pending(d: Deps, tenant: str, rest: Any, run_id: str) -> list[str]:
+async def _remove_pending(d: Deps, tenant: str, rest: Any, run_id: str, purpose: str) -> list[str]:
     """The run's pending rooms, whose retry never came: the room an earlier try made goes, if
     Discord has it, and the row with it; one Discord keeps stays for the next release."""
     names = await _pending(d, tenant, run_id)
@@ -341,7 +355,7 @@ async def _remove_pending(d: Deps, tenant: str, rest: Any, run_id: str) -> list[
         return []
     async with d.db.tenant(tenant) as conn:
         guild = await conn.fetchval("SELECT guild_id FROM bot_bindings")
-    category = await _purpose(d, tenant, "match_voice")
+    category = await _purpose(d, tenant, purpose)
     gone: list[str] = []
     for key, asked in names.items():
         found, where = None, asked.parent or category
@@ -367,10 +381,12 @@ async def _remove_pending(d: Deps, tenant: str, rest: Any, run_id: str) -> list[
 
 
 async def overdue(d: Deps, tenant: str, now: datetime) -> list[str]:
-    """The runs whose rooms the backstop removes now."""
+    """The matches runs whose rooms the backstop removes now; the Finals runs have their own."""
     async with d.db.tenant(tenant) as conn:
         rows = await conn.fetch(
-            "SELECT run_id FROM bot_match_rooms GROUP BY run_id HAVING min(made_at) <= $1",
+            "SELECT run_id FROM bot_match_rooms WHERE NOT starts_with(run_id, $2)"
+            " GROUP BY run_id HAVING min(made_at) <= $1",
             now - BACKSTOP,
+            FINALS_RUN,
         )
     return [r["run_id"] for r in rows]

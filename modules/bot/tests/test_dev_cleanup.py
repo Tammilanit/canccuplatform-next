@@ -167,7 +167,7 @@ async def test_the_cleanup_waits_for_the_events_room_lock(env: Any) -> None:
     waits for it instead of deleting the same rooms at once."""
     w = await match_world(env)
     room = await open_lobby(w)
-    async with w.voice._lock(TENANT):
+    async with w.voice.lock(TENANT):
         cleanup = asyncio.create_task(w.voice.release_runs(TENANT, [RUN]))
         await asyncio.sleep(0.5)  # time for real database round trips
         assert room in w.guild.channels and not cleanup.done()

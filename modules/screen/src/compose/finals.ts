@@ -46,6 +46,8 @@ export interface FinalsMatch {
   teams: string[];
   result: string[] | null;
   targets?: { place: number | "rest"; round: number; slot?: number | null }[];
+  /** An open match being played: two of its teams in their voice rooms (#1731). */
+  live?: boolean;
 }
 
 /** Gold: through. White: plays again, or plays now. Grey: out. */
@@ -67,6 +69,8 @@ export interface ModelMatch {
   /** Its number across the season's rounds, a series counting once. */
   number: number;
   open: boolean;
+  /** Open and being played, by the people in its teams' voice rooms (#1731). */
+  live: boolean;
   series: boolean;
   teams: ModelTeam[];
 }
@@ -175,7 +179,8 @@ function seriesMatch(
   const decided = !open && (r.live_round === null ? r.season.state === "finished" : r.live_round > round.round); // prettier-ignore
   const on = laterTeams(r, round.round);
   const mark = (id: string): TeamMark => (!decided ? "play" : on.has(id) ? "through" : "out");
-  return { number: n, open, series: true, teams: ids.map((id) => team(r, id, mark(id), false, wins(id))) }; // prettier-ignore
+  const live = games.some((g) => g.live === true);
+  return { number: n, open, live, series: true, teams: ids.map((id) => team(r, id, mark(id), false, wins(id))) }; // prettier-ignore
 }
 
 /** The round's matches in slot order, each numbered across the season (a series counts once). */
@@ -192,6 +197,7 @@ function matchesOf(r: FinalsRead, round: FinalsRound): ModelMatch[] {
     return {
       number: before + i + 1,
       open,
+      live: open && m.live === true,
       series: false,
       teams: m.teams.map((id) => (open ? team(r, id, "play") : team(r, id, markOf(m, id), m.result?.[0] === id))), // prettier-ignore
     };

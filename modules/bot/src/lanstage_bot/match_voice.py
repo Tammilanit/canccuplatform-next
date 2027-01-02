@@ -74,11 +74,12 @@ class MatchVoice:
             return
         guild, app_id, client = held
         job = Job(self._d, event, tenant, ctx, guild, client.rest)
-        async with self._lock(tenant), lifecycle.first(self._d, event) as claimed:
+        async with self.lock(tenant), lifecycle.first(self._d, event) as claimed:
             if claimed:
                 await handler(job, app_id)
 
-    def _lock(self, tenant: str) -> asyncio.Lock:
+    def lock(self, tenant: str) -> asyncio.Lock:
+        """The event's lock, shared with the Finals rooms (finals_voice.py): the same table."""
         return self._locks.setdefault(tenant, asyncio.Lock())
 
     async def _answer(self, job: Job, type: str, data: dict[str, Any]) -> None:
@@ -130,7 +131,7 @@ class MatchVoice:
         `cancelled`, `ref` naming the run, as the backstop's); how many. Only the holder of the
         event's client can do it."""
         # Counted under the lock: a request that holds it may not have stored its room yet.
-        async with self._lock(tenant):
+        async with self.lock(tenant):
             standing = 0
             for run_id in run_ids:
                 standing += await match_rooms.standing(self._d, tenant, run_id)
@@ -169,7 +170,7 @@ class MatchVoice:
                 log.exception("the backstop of %s failed", tenant)
 
     async def _backstop(self, tenant: str, rest: Any) -> None:
-        async with self._lock(tenant):
+        async with self.lock(tenant):
             for run in await match_rooms.overdue(self._d, tenant, self._d.now()):
                 gone = await match_rooms.remove(self._d, tenant, rest, run, None)
                 await self._removed(tenant, run, gone, "backstop")
