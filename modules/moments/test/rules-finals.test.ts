@@ -6,6 +6,7 @@
  */
 import { afterEach, expect, it } from "vitest";
 import { DATABASE_URL } from "./helpers.js";
+import { tickLoop } from "../src/tick.js";
 import { READ, finalsWorld, news } from "./finals-kit.js";
 import type { FinalsWorld } from "./finals-kit.js";
 
@@ -184,6 +185,69 @@ run("the event's own tournament keeps the main spot in its window; the card wait
   await fw.later(2 * 60);
   const [card] = await fw.running();
   expect(card?.content).toMatchObject({ news: "result", match: "11" });
+});
+
+run(
+  "a card already waiting when the tournament's window starts is kept aside until it ends",
+  async () => {
+    const f = await finalsWorld(T);
+    fw = f;
+    await fw.item("tournament", plus(1), plus(20));
+    // An announcement holds the hero two minutes, so the card waits queued when the window opens.
+    await fw.w.tx("demo", (c) =>
+      f.w.engine.request(
+        c,
+        { class: "announcement", template: "announcement", content: { title: "Doors" }, origin: "crew", rule_id: null, why: "crew", regions: ["hero"], ttl_seconds: 120 }, // prettier-ignore
+        f.w.now,
+      ),
+    );
+    await fw.later(10);
+    await fw.deliver(news.decided(plus(1 / 6), "11"));
+    await fw.later(19 * 60);
+    expect(fw.airLog.filter((a) => a.at < Date.parse(plus(20)))).toEqual([]);
+    await fw.later(2 * 60);
+    expect(fw.airLog.length).toBeGreaterThan(0);
+    const live = (await fw.running()).filter((m) => m.end_reason === null);
+    expect(live.map((m) => m.content)).toEqual([
+      expect.objectContaining({ news: "result", match: "11" }),
+    ]);
+  },
+);
+
+run(
+  "a tournament item with no end keeps the main spot an hour, as the scenes count it",
+  async () => {
+    fw = await finalsWorld(T);
+    await fw.item("tournament", plus(-5), null);
+    await fw.deliver(news.decided(T, "11"));
+    expect(await fw.running()).toEqual([]);
+    await fw.later(50 * 60);
+    expect(await fw.running()).toEqual([]);
+    fw.at(plus(56));
+    await fw.deliver(news.decided(plus(56), "12"));
+    const [card] = await fw.running();
+    expect(card?.content).toMatchObject({ news: "result", match: "12" });
+  },
+);
+
+run("the 1 s tick reads the bot for a running card once in 10 s, not every pass", async () => {
+  fw = await finalsWorld(T);
+  await fw.deliver(news.decided(T, "11"));
+  let reads = 0;
+  const f = fw;
+  const pass = tickLoop(
+    { db: f.w.db, engine: f.w.engine, flush: () => f.w.outbox.flush(), now: () => f.w.now, finalsNow: () => { reads += 1; return Promise.resolve(f.read); } }, // prettier-ignore
+    (err) => {
+      throw err;
+    },
+  );
+  for (let s = 0; s < 10; s += 1) {
+    await pass();
+    f.w.now = new Date(f.w.now.getTime() + 1000);
+  }
+  expect(reads).toBe(1);
+  await pass();
+  expect(reads).toBe(2);
 });
 
 run("a card that waits for the tournament's window longer than 30 minutes is gone", async () => {

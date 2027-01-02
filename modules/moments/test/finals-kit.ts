@@ -59,8 +59,8 @@ export interface FinalsWorld {
   deliver(e: Event): Promise<void>;
   /** The clock moves on by `seconds`, the tick and Screen's placements every 10 s. */
   later(seconds: number): Promise<void>;
-  /** A run-of-show item of `kind` from `from` to `to` (ISO). */
-  item(kind: string, from: string, to: string): Promise<void>;
+  /** A run-of-show item of `kind` from `from` to `to` (ISO; null: no end). */
+  item(kind: string, from: string, to: string | null): Promise<void>;
   overrides(): Record<string, unknown>[];
   running(): Promise<{ id: string; rule_id: string | null; content: Record<string, unknown>; end_reason: string | null; expires_at: Date | null }[]>; // prettier-ignore
   /** Who held the hero when, in seconds of each Finals card on the screen. */

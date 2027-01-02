@@ -32,7 +32,7 @@ import { ValkeyCounters } from "./cues/counters.js";
 import { screenClient } from "./cues/screen.js";
 import { httpFinals } from "./finals-read.js";
 import { Cues } from "./cues/service.js";
-import { SceneTicker, StatusTicker, TICK_MS, tickAll, upkeep } from "./tick.js";
+import { SceneTicker, StatusTicker, TICK_MS, tickLoop, upkeep } from "./tick.js";
 import { httpAgenda, httpKinds, timeZones } from "./agenda.js";
 import { registerTopic } from "./announce/topic.js";
 import { languageReader } from "./language.js";
@@ -203,17 +203,11 @@ async function main(): Promise<void> {
   void registerTopic(process.env.LANSTAGE_NOTIFY_URL ?? "http://notify:8080", service, { log });
 
   const statuses = new StatusTicker(async (t) => (await tenants.byId(t))?.status ?? null);
-  // The tick owns every TTL and patience (E2); one pass at a time, never overlapping itself.
-  let ticking = false;
-  const tick = setInterval(() => {
-    if (ticking) return;
-    ticking = true;
-    tickAll({ ...consumer, log, scenes, statuses, finals: new SceneTicker() })
-      .catch((err: unknown) => {
-        log.warn({ err }, "the moments tick failed");
-      })
-      .finally(() => (ticking = false));
-  }, TICK_MS);
+  // The tick owns every TTL and patience (E2).
+  const pass = tickLoop({ ...consumer, log, scenes, statuses }, (err) => {
+    log.warn({ err }, "the moments tick failed");
+  });
+  const tick = setInterval(() => void pass(), TICK_MS);
   const resend = setInterval(() => {
     outbox.flushAll().catch((err: unknown) => {
       log.warn({ err }, "sending the outbox failed");

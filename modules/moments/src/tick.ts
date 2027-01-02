@@ -235,6 +235,27 @@ export async function tickAll(deps: TickDeps): Promise<void> {
 }
 
 /**
+ * The tick's pass, run every second, one at a time, never overlapping itself. Its pace-keepers live
+ * as long as the loop: one made anew each pass forgets when it last ran (the Finals check then read
+ * the bot every second, #1723).
+ */
+export function tickLoop(deps: TickDeps, failed: (err: unknown) => void): () => Promise<void> {
+  const all = { ...deps, finals: deps.finals ?? new SceneTicker() };
+  let ticking = false;
+  return async () => {
+    if (ticking) return;
+    ticking = true;
+    try {
+      await tickAll(all);
+    } catch (err) {
+      failed(err);
+    } finally {
+      ticking = false;
+    }
+  };
+}
+
+/**
  * Hourly: idempotency keys after 24 hours, once-per-source sounds after 7 days, and an archived
  * event's history and sound log after 30 days.
  */

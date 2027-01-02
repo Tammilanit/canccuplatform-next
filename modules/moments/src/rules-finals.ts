@@ -16,8 +16,10 @@ import { slotsOf } from "./air-store.js";
 import { words } from "./i18n/catalog.js";
 import type { RuleSettings } from "./rules.js";
 import { agendaItems } from "./scene-store.js";
+import { itemRuns } from "./scene-eval.js";
 import type { AgendaItem } from "./scene-eval.js";
 import { loadOrders, lockRunningByKey, runningMoments } from "./store.js";
+import type { MomentRow } from "./store.js";
 
 type News = "open" | "drawn" | "result";
 type Data = Record<string, unknown>;
@@ -69,9 +71,7 @@ const PENDING = "finals_pending";
 function runs(items: readonly AgendaItem[], kind: string, at: number): boolean {
   return items.some((i) => {
     if (i.kind !== kind || i.visibility !== "public" || (i.status ?? "scheduled") !== "scheduled") return false; // prettier-ignore
-    const start = Date.parse(i.starts_at);
-    const end = i.ends_at === null ? Number.POSITIVE_INFINITY : Date.parse(i.ends_at);
-    return start <= at && at < end;
+    return itemRuns(i, at);
   });
 }
 
@@ -159,6 +159,18 @@ async function keep(c: SqlClient, season: string, card: Card | null): Promise<vo
   );
 }
 
+/** A queued moment as the card kept aside; its news is as old as the moment's last fresh news. */
+function asideOf(m: MomentRow): Card {
+  const news = m.content.news as News;
+  return {
+    rule: m.rule_id ?? "",
+    news,
+    at: (m.fresh_at ?? m.starts_at).toISOString(),
+    event_id: m.source.event_id ?? "",
+    content: m.content,
+  };
+}
+
 const staleMs = async (c: SqlClient) => (await loadOrders(c)).air.stale_after_ms.finals;
 const untrue = (read: FinalsNow | null | undefined, season: string | null) =>
   read === null || (read !== undefined && (read.season === null || read.season.id !== season || read.season.state === "cancelled")); // prettier-ignore
@@ -212,8 +224,9 @@ export async function finalsDue(c: SqlClient): Promise<boolean> {
 
 /**
  * Every 10 s while a card runs or waits: one no longer true ends (Finals off, another season,
- * cancelled); quiet hours end a card not yet on air; a card deferred by the tournament's window
- * starts once the window is over, unless it waited past the class's stale_after.
+ * cancelled); quiet hours end a card not yet on air; the tournament's window puts one not yet on
+ * air aside, and a card set aside starts once the window is over, unless it waited past the
+ * class's stale_after.
  */
 export async function finalsTick(
   c: SqlClient,
@@ -224,14 +237,23 @@ export async function finalsTick(
 ): Promise<void> {
   const items = await agendaItems(c);
   const quiet = runs(items, "quiet_hours", now.getTime());
+  const inWindow = runs(items, "tournament", now.getTime());
   for (const m of await runningMoments(c, `rule_id = ANY($1)`, [FINALS_RULE_IDS], "skip")) {
-    if (untrue(read, m.source.ref ?? null)) await engine.end(c, m, "source_ended", null, now);
-    else if (
-      quiet &&
-      (await slotsOf(c, m.id)).every((s) => s.played_ms === 0 && s.on_air_since === null)
-    )
-      // prettier-ignore
-      await engine.end(c, m, "stale", null, now);
+    if (untrue(read, m.source.ref ?? null)) {
+      await engine.end(c, m, "source_ended", null, now);
+      continue;
+    }
+    if (!quiet && !inWindow) continue;
+    // One already on air plays out.
+    const slots = await slotsOf(c, m.id);
+    if (!slots.every((s) => s.played_ms === 0 && s.on_air_since === null)) continue;
+    if (quiet) await engine.end(c, m, "stale", null, now);
+    else {
+      // Queued when the window opened (behind an announcement, say): not on air yet, so it is
+      // kept aside as news that came in the window is, and starts when the window ends.
+      await engine.end(c, m, "preempted", null, now);
+      await keep(c, m.source.ref ?? "", asideOf(m));
+    }
   }
   const { rows } = await c.query(`SELECT ref, data FROM moments_sources WHERE kind = $1`, [PENDING]); // prettier-ignore
   if (rows.length === 0) return;
@@ -244,7 +266,7 @@ export async function finalsTick(
     const old = !(now.getTime() - Date.parse(card.at) < stale);
     if (old || quiet || untrue(read, season) || s === undefined || !s.enabled)
       await keep(c, season, null); // prettier-ignore
-    else if (!runs(items, "tournament", now.getTime())) {
+    else if (!inWindow) {
       await keep(c, season, null);
       await show(c, engine, s, season, card, read ?? undefined, now);
     }
