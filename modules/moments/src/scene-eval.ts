@@ -50,8 +50,11 @@ function zoneItems(items: readonly AgendaItem[], zone: string): AgendaItem[] {
   );
 }
 
-/** As step 3's phase: an item without an end counts an hour; quiet hours without one never run. */
-function runs(i: AgendaItem, at: number): boolean {
+/**
+ * As step 3's phase: an item without an end counts an hour; quiet hours without one never run. The
+ * Finals rules' windows use it too (#1723), so the hall's idea of "running" is one.
+ */
+export function itemRuns(i: AgendaItem, at: number): boolean {
   const start = Date.parse(i.starts_at);
   const end =
     i.ends_at !== null ? Date.parse(i.ends_at) : i.kind === "quiet_hours" ? null : start + HOUR_MS;
@@ -90,7 +93,7 @@ function holds(c: Condition, f: SceneFacts, items: readonly AgendaItem[]): boole
     }
     case "agenda": {
       const ofKind = items.filter((i) => c.kinds.includes(i.kind));
-      if (c.starts_within_minutes === undefined) return ofKind.some((i) => runs(i, f.now));
+      if (c.starts_within_minutes === undefined) return ofKind.some((i) => itemRuns(i, f.now));
       const lead = c.starts_within_minutes * 60_000;
       return ofKind.some((i) => {
         const start = Date.parse(i.starts_at);

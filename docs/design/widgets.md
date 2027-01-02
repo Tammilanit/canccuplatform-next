@@ -53,6 +53,7 @@ Text is never cut. A nick still too wide at the floor ends in "…" (tested with
 | `playlist` | Slides, images and video from the scheduler | Current item, next item | Content fills the box | Cross-fade between items; a progress bar; nothing else, so content is never competed with | Offline: plays what is cached |
 | `stats` | How many are here | Members, online, in voice | Numbers 71 px, labels 33 px | Numbers roll; trend arrows nudge when they turn (lively and up); a sparkline of the last hour draws on arrival; a round figure gets a ring burst (party) | Stale: dimmed, "as of" |
 | `match_called`, `winner_card`, `sting` | Moments' own templates | From the claim | Per template | Owned by Moments; Pulse only yields the box | — |
+| `finals_card` | Moments' Finals cards (#1723; drawings card-*.jpg of the Finals plan): a new season, the teams drawn, a result, a round done, the finalists, a final's game | From the claim, filled by Screen from the bot's Finals read | Steps down to the meta step, then a page per match (at most three) | Owned by Moments (`finals_open`, `finals_drawn`, `finals_decided`), hero only | — |
 | `logo` | The event's logo | Theme | 46 px high in the header | None | Missing logo: the event's initials |
 | `embed` | A sandboxed web page | URL | Fills the box | None from the platform | Offline: its last frame or skipped |
 

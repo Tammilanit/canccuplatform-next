@@ -8,6 +8,7 @@
  * of a zone turns together, and a re-plan (a late font, a theme switch) keeps the page.
  */
 import { fitFinals } from "./finals-fit.js";
+import { fitFinalsCards } from "./finals-card-fit.js";
 import { pageAt, planCascade } from "./fit-cascade.js";
 import type { CascadePlan, Measure } from "./fit-cascade.js";
 import { FITTED, profileOf } from "./fit-profiles.js";
@@ -289,4 +290,6 @@ export function fitAll(root: HTMLElement, now: number): void {
   fitLists(root, now);
   // Finals' box steps down, then pages its matches (#1730).
   fitFinals(root, now);
+  // Its news cards in the main spot step down, then page their matches (#1723).
+  fitFinalsCards(root, now);
 }

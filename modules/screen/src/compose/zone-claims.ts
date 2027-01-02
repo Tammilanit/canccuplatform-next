@@ -4,6 +4,7 @@
  * overrides, so every screen of a zone agrees and the rules are tested without a stack.
  */
 import { spotlightClaim } from "./spotlight-claim.js";
+import { finalsClaim } from "./finals-claim.js";
 import { announceClaim, asideOf } from "./announce.js";
 import { buildRegions } from "./build.js";
 import type { BuildInput, RegionView } from "./build.js";
@@ -48,12 +49,15 @@ export function placeZone(
   given: readonly Override[],
   grow: boolean,
 ): ZoneView {
-  const input = withoutRepeatedNews(zoneInput, given);
+  // A Finals card no longer true is not drawn (#1723): Screen reports it unplaced.
+  const shown = given.flatMap((o) => finalsClaim(o, zoneInput.facts) ?? []);
+  const untrue = given.filter((o) => !shown.some((x) => x.id === o.id)).map((o) => o.id);
+  const input = withoutRepeatedNews(zoneInput, shown);
   const mode = grow ? "grow" : "keep";
   const build = (showcase?: "grow" | "keep") =>
     buildRegions({ ...input, ...(showcase === undefined ? {} : { showcase }) });
   const overrides = mainHero(
-    given.map((o) => hotClaim(spotlightClaim(announceClaim(o, input.facts), input.facts), input.facts)), // prettier-ignore
+    shown.map((o) => hotClaim(spotlightClaim(announceClaim(o, input.facts), input.facts), input.facts)), // prettier-ignore
     build,
     input.zone.regions,
   );
@@ -66,7 +70,7 @@ export function placeZone(
     const { layout, regions } = build(showcase);
     const placed = placeClaims(regions, overrides, share === undefined ? {} : { heroShare: share });
     const done = finished(placed.regions, layout, overrides, input.facts);
-    return { layout, ...placed, regions: playingOnRail(done, input.facts) };
+    return { layout, ...placed, unplaced: [...placed.unplaced, ...untrue], regions: playingOnRail(done, input.facts) }; // prettier-ignore
   };
   const plain = once();
   if (!isShowcase(plain.regions)) return plain;

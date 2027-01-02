@@ -202,7 +202,7 @@ describe("a box nothing fills", () => {
       name: "Main",
       aspect: "16:9",
       grid: { columns: 4, rows: 3 },
-      regions: [{ id: "finals", area: { column: 1, row: 1, columns: 2, rows: 1 }, widgets: [{ widget: "finals" }] }], // prettier-ignore
+      regions: [{ id: "finals", area: { column: 1, row: 1, columns: 2, rows: 1 }, widgets: [{ widget: "finals" }, { widget: "finals_card" }] }], // prettier-ignore
     };
     const unknown = checkManifest({ schema_version: 1, name: "T", layouts: [layout] }).filter(
       (p) => p.code === "widget_unknown",

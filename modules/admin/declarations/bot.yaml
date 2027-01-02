@@ -46,7 +46,7 @@ settings:
     label: Sign-up open stays up (minutes)
     short: Sign-up open
     help: "How long the card that says sign-up is open has the main spot."
-    default: 15
+    default: 3
   - key: finals_teams_minutes
     type: integer
     min: 1
@@ -54,15 +54,23 @@ settings:
     label: The teams stay up (minutes)
     short: The teams
     help: "How long the drawn teams have the main spot."
-    default: 10
+    default: 3
   - key: finals_round_minutes
     type: integer
     min: 1
     max: 60
-    label: A new round has the main spot (minutes)
-    short: A new round
-    help: "How long the bracket has the main spot when a round begins."
+    label: A new round (no longer used)
+    short: A new round (unused)
+    help: "Deprecated: nothing reads it. A round's news is a result's card; set A result instead."
     default: 5
+  - key: finals_result_seconds
+    type: integer
+    min: 30
+    max: 600
+    label: A result has the main spot (seconds)
+    short: A result
+    help: "How long each result of the mini tourney has the main spot."
+    default: 90
   - key: finals_champions_minutes
     type: integer
     min: 1
@@ -94,7 +102,7 @@ groups:
   - id: finals
     label: Finals on the screens
     description: Whether Finals shows on the screens, and how long each moment of the mini tourney has the main spot.
-    keys: [finals_show, finals_signup_minutes, finals_teams_minutes, finals_round_minutes, finals_champions_minutes]
+    keys: [finals_show, finals_signup_minutes, finals_teams_minutes, finals_result_seconds, finals_champions_minutes, finals_round_minutes]
   - id: finals_discord
     label: Finals in Discord
     description: Whether this bot answers /finals and posts the mini tourney's news. One bot at a time in a server.

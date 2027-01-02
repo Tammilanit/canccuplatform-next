@@ -30,8 +30,9 @@ import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "./db.js";
 import { Engine } from "./engine.js";
 import { ValkeyCounters } from "./cues/counters.js";
 import { screenClient } from "./cues/screen.js";
+import { httpFinals } from "./finals-read.js";
 import { Cues } from "./cues/service.js";
-import { SceneTicker, StatusTicker, TICK_MS, tickAll, upkeep } from "./tick.js";
+import { SceneTicker, StatusTicker, TICK_MS, tickLoop, upkeep } from "./tick.js";
 import { httpAgenda, httpKinds, timeZones } from "./agenda.js";
 import { registerTopic } from "./announce/topic.js";
 import { languageReader } from "./language.js";
@@ -133,7 +134,10 @@ async function main(): Promise<void> {
   const foodFullMinutes = (tenant: string) => screen.foodFullMinutes(tenant);
   const momentsSwitch = new MomentsSwitch((t) => tenants.byId(t));
   const momentsOn = (tenant: string) => momentsSwitch.on(tenant);
-  const consumer = { db, engine, flush: () => outbox.flush(), now, agenda, timeZoneOf, scenes, foodOn, foodFullMinutes, momentsOn }; // prettier-ignore
+  // The Finals rules' times and truth are the bot's (#1723): read at each Finals news and every
+  // 10 s while a Finals card runs or waits.
+  const finalsNow = httpFinals(process.env.LANSTAGE_BOT_URL ?? "http://bot:8080", service);
+  const consumer = { db, engine, flush: () => outbox.flush(), now, agenda, timeZoneOf, scenes, foodOn, foodFullMinutes, momentsOn, finalsNow }; // prettier-ignore
   const platformSub = platformBus.subscribe(["tenants", "admin"], async (event) => {
     if (event.source === "tenants") tenants.handleEvent(event);
     else rights.handleEvent(event);
@@ -199,17 +203,11 @@ async function main(): Promise<void> {
   void registerTopic(process.env.LANSTAGE_NOTIFY_URL ?? "http://notify:8080", service, { log });
 
   const statuses = new StatusTicker(async (t) => (await tenants.byId(t))?.status ?? null);
-  // The tick owns every TTL and patience (E2); one pass at a time, never overlapping itself.
-  let ticking = false;
-  const tick = setInterval(() => {
-    if (ticking) return;
-    ticking = true;
-    tickAll({ ...consumer, log, scenes, statuses })
-      .catch((err: unknown) => {
-        log.warn({ err }, "the moments tick failed");
-      })
-      .finally(() => (ticking = false));
-  }, TICK_MS);
+  // The tick owns every TTL and patience (E2).
+  const pass = tickLoop({ ...consumer, log, scenes, statuses }, (err) => {
+    log.warn({ err }, "the moments tick failed");
+  });
+  const tick = setInterval(() => void pass(), TICK_MS);
   const resend = setInterval(() => {
     outbox.flushAll().catch((err: unknown) => {
       log.warn({ err }, "sending the outbox failed");

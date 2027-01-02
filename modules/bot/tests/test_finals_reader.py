@@ -136,6 +136,29 @@ async def test_down_keeps_the_last_state_ten_minutes(env: Env, app: FakeApp, clo
     assert (await internal(env)).json()["finals"]["answering"] is True
 
 
+@pytest.mark.parametrize(("away", "late"), [(29, False), (30, True)])
+async def test_the_news_after_half_an_hour_away_is_told_late(
+    env: Env, app: FakeApp, clock: Clock, away: int, late: bool
+) -> None:
+    app.answer = stage("live3")
+    await read(env.deps, "ev-a")
+    before = len(env.events("ev-a"))
+    app.down = True
+    clock.now = NOW + timedelta(minutes=1)
+    await read(env.deps, "ev-a")
+    app.down, app.answer = False, stage("live5")  # results entered while it was away
+    clock.now = NOW + timedelta(minutes=1 + away)
+    await read(env.deps, "ev-a")
+    back = env.events("ev-a")[before:]
+    assert back and all(e["data"].get("late", False) is late for e in back)
+    posts = await env.fetch("ev-a", "SELECT body FROM bot_finals_posts")
+    assert posts and all("late" not in json.loads(p["body"]) for p in posts)  # Discord: as ever
+    app.answer = stage("done")
+    clock.now += timedelta(seconds=30)
+    await read(env.deps, "ev-a")
+    assert all("late" not in e["data"] for e in env.events("ev-a")[before + len(back) :])
+
+
 @pytest.mark.parametrize("how", ["drip", "huge"])
 async def test_an_app_that_never_finishes_its_answer_holds_no_other_event(
     env: Env, app: FakeApp, clock: Clock, how: str

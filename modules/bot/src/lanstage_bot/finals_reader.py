@@ -46,6 +46,9 @@ log = logging.getLogger("lanstage_bot.finals_reader")
 BUSY = timedelta(seconds=30)
 QUIET = timedelta(minutes=5)
 CLAIM = timedelta(minutes=1)
+# Moments' stale_after for the `finals` class: news from behind a longer outage is told `late`, so
+# the screens start no card for it (contracts/finals.md, Events); Discord still gets its posts.
+LATE_AFTER = timedelta(minutes=30)
 TICK_SECONDS = 5.0
 
 
@@ -78,7 +81,7 @@ async def _connection(d: Deps, tenant: str) -> Any:
     async with d.db.tenant(tenant) as conn:
         return await conn.fetchrow(
             "SELECT c.address, c.revision, c.tested_at, k.secret, s.view, s.marks, s.answered_at,"
-            " s.crew, s.calls"
+            " s.crew, s.calls, s.failing_since"
             " FROM bot_finals_connections c"
             " LEFT JOIN bot_provider_secrets k ON k.provider = $1"
             " LEFT JOIN bot_finals_state s ON true",
@@ -126,6 +129,8 @@ async def read(d: Deps, tenant: str) -> list[tuple[str, str]] | None:
     played = seen is not None and finals_view.active_changed(seen, marks)
     minutes = (await screens(d, tenant))["champions_minutes"]
     now = d.now()
+    away = row["failing_since"]
+    late = away is not None and now - away >= LATE_AFTER
     memory = {} if row["calls"] is None else json.loads(row["calls"])
     found, memory = await finals_calls.players(d, tenant, (row["address"], key), v, memory, now)
     async with d.db.tenant(tenant) as conn:
@@ -146,7 +151,7 @@ async def read(d: Deps, tenant: str) -> list[tuple[str, str]] | None:
         )
         crew = {} if row["crew"] is None else json.loads(row["crew"])
         disputes = [] if raw is None else finals_view.disputes(raw)
-        await _tell(d, conn, v, first, minutes, now)
+        await _tell(d, conn, v, (first, late), minutes, now)
         await _crew(conn, finals_crew.crew(v, disputes, crew, now, first), now)
         await conn.execute("UPDATE bot_finals_state SET calls = $1::jsonb", json.dumps(memory))
         await finals_calls.write(conn, v, found, first, now)
@@ -156,10 +161,12 @@ async def read(d: Deps, tenant: str) -> list[tuple[str, str]] | None:
 
 
 async def _tell(
-    d: Deps, conn: Any, v: dict[str, Any] | None, first: bool, minutes: int, now: Any
+    d: Deps, conn: Any, v: dict[str, Any] | None, how: tuple[bool, bool], minutes: int, now: Any
 ) -> None:
     """The news of this read, each told once, with its post; a corrected result first, so what
-    it undid is told again as new in the same read."""
+    it undid is told again as new in the same read. `how`: the app's first read, and the first
+    read after it was away for LATE_AFTER or more."""
+    first, late = how
     if v is None:
         return
     sid = v["season"]["id"]
@@ -192,7 +199,8 @@ async def _tell(
         fresh = kind == "champions" and finals_news.fresh_champions(v, now, minutes)
         if first and not fresh:
             continue  # old news of a newly connected app: kept as told, never told
-        await d.outbox.add(conn, finals_news.PREFIX + kind, data, version=1)
+        told_data = {**data, "late": True} if late else data
+        await d.outbox.add(conn, finals_news.PREFIX + kind, told_data, version=1)
         if kind != "teams_drawn" or v["season"]["state"] == "active":  # not after it ended
             await finals_posts.queue_news(conn, news_key, kind, data, now)
 

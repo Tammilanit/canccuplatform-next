@@ -13,7 +13,7 @@ from lanstage_kit import ui
 from lanstage_kit.settings_rights import may_write_settings
 from lanstage_kit.ui import esc, tooltip
 
-from .finals_settings import HIGH, LOW
+from .finals_settings import HIGH, LOW, RESULT_HIGH, RESULT_LOW
 from .page_web import BASE, View, button, form, time_words
 
 CONNECTION_API = "/api/bot/finals/connection"
@@ -31,10 +31,11 @@ ABOUT = (
 )
 NEEDS_UPDATE = "Match messages: the mini tourney app needs an update before players get theirs."
 FINALS_WORD = re.compile(r"\bfinals\b", re.IGNORECASE)
+# Each card's time in the main spot (#1723); `round_minutes` is deprecated and not shown.
 ROWS = (
-    ("signup_minutes", "Sign-up open", "How long it stays up"),
-    ("teams_minutes", "The teams", "How long they stay up"),
-    ("round_minutes", "A new round", "How long the bracket has the main spot"),
+    ("signup_minutes", "Sign-up open", "How long its card has the main spot"),
+    ("teams_minutes", "The teams", "How long the drawn teams have the main spot"),
+    ("result_seconds", "A result", "How long each result has the main spot"),
     ("champions_minutes", "The champions", "How long they are celebrated"),
 )
 
@@ -147,6 +148,8 @@ def connection(view: View, conn: dict[str, Any]) -> str:
 
 def _stepper(key: str, value: int) -> str:
     fid = f"finals-{key}"
+    seconds = key == "result_seconds"
+    low, high, unit = (RESULT_LOW, RESULT_HIGH, "s") if seconds else (LOW, HIGH, "min")
 
     def step(n: int, words: str, sign: str) -> str:
         return tooltip(
@@ -158,8 +161,8 @@ def _stepper(key: str, value: int) -> str:
 
     control = (
         f'<input class="lanstage-input" id="{fid}" type="number" name="{key}" data-bot-int'
-        f' min="{LOW}" max="{HIGH}" step="1" value="{value}" required>'
-        '<span class="bot-finals__unit">min</span>'
+        f' min="{low}" max="{high}" step="1" value="{value}" required>'
+        f'<span class="bot-finals__unit">{unit}</span>'
     )
     return (
         f'<span class="lanstage-stepper">{step(-1, "Less", "&minus;")}{control}'
@@ -180,7 +183,8 @@ def screens(view: View, settings: dict[str, Any], items: list[dict[str, Any]] | 
     ]
     for key, label, what in ROWS:
         value = settings[key]
-        control = _stepper(key, value) if can else f"<span>{value} min</span>"
+        unit = "s" if key == "result_seconds" else "min"
+        control = _stepper(key, value) if can else f"<span>{value} {unit}</span>"
         rows.append(
             f'<li class="bot-finals__row"><div><p>{esc(label)}</p>'
             f'<p class="lanstage-muted">{esc(what)}</p></div>{control}</li>'

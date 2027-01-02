@@ -233,6 +233,7 @@ services:
       LANSTAGE_SCREEN_URL: http://screen:8080
       LANSTAGE_AGENDA_URL: http://agenda:8080
       LANSTAGE_NOTIFY_URL: http://notify:8080
+      LANSTAGE_BOT_URL: http://bot:8080
       LANSTAGE_SIGNIN_HOSTNAME: ${LANSTAGE_SIGNIN_HOSTNAME:-}
       LANSTAGE_SUPERADMIN_HOSTNAME: ${LANSTAGE_SUPERADMIN_HOSTNAME:-}
       # The demo tenant on the host's IP address; honoured only while LANSTAGE_VERSION is dev.

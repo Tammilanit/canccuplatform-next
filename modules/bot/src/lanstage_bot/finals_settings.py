@@ -16,13 +16,20 @@ log = logging.getLogger("lanstage_bot.finals_settings")
 
 FLAG = "finals.enabled"
 SHOW = "finals_show"
+# #1723: the sign-up and teams cards have the main spot 3 minutes. `finals_round_minutes` is
+# deprecated: no card of its own reads it (a round's news is a result's card), so the tab hides
+# it and a save leaves it as stored.
 MINUTES = {
-    "finals_signup_minutes": 15,
-    "finals_teams_minutes": 10,
+    "finals_signup_minutes": 3,
+    "finals_teams_minutes": 3,
     "finals_round_minutes": 5,
     "finals_champions_minutes": 10,
 }
+DEPRECATED = {"finals_round_minutes"}
 LOW, HIGH = 1, 60
+# A result's card, in seconds: 90 is the platform's shortest normal hold (Moments' floor).
+RESULT = "finals_result_seconds"
+RESULT_DEFAULT, RESULT_LOW, RESULT_HIGH = 90, 30, 600
 
 
 def on(ctx: Any) -> bool:
@@ -32,9 +39,10 @@ def on(ctx: Any) -> bool:
 
 async def screens(d: Deps, tenant: str) -> dict[str, Any]:
     """`{"show": bool, "signup_minutes": …, "teams_minutes": …, "round_minutes": …,
-    "champions_minutes": …}`."""
+    "champions_minutes": …, "result_seconds": …}`."""
     out: dict[str, Any] = {"show": True}
     out |= {k.removeprefix("finals_"): v for k, v in MINUTES.items()}
+    out["result_seconds"] = RESULT_DEFAULT
     if d.settings is None:
         return out
     with tenant_scope(tenant):
@@ -50,6 +58,10 @@ async def screens(d: Deps, tenant: str) -> dict[str, Any]:
             value = d.settings.get(key)
             if isinstance(value, int) and not isinstance(value, bool) and LOW <= value <= HIGH:
                 out[key.removeprefix("finals_")] = value
+        result = d.settings.get(RESULT)
+        if isinstance(result, int) and not isinstance(result, bool):
+            if RESULT_LOW <= result <= RESULT_HIGH:
+                out["result_seconds"] = result
     return out
 
 

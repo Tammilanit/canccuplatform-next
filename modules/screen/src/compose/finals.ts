@@ -12,6 +12,8 @@
 /** The bot's read (`GET /internal/bot/finals`), as far as Screen uses it. */
 export interface FinalsRead {
   season: {
+    /** The app's season id (the news cards name it: #1723). */
+    id?: string;
     name: string;
     state: string;
     format: string;
@@ -25,6 +27,8 @@ export interface FinalsRead {
   live_round: number | null;
   champions: { id: string; name: string; players: string[] } | null;
   last_activity_at?: string | null;
+  /** How many who signed up did not fit in the drawn teams, once started (#1729). */
+  left_out?: number | null;
 }
 
 export interface FinalsRound {
@@ -35,6 +39,7 @@ export interface FinalsRound {
 }
 
 export interface FinalsMatch {
+  id?: string;
   slot: number;
   game?: number;
   status: string;
@@ -105,21 +110,21 @@ const ms = (iso: string | null | undefined): number | null => {
   return Number.isFinite(t) ? t : null;
 };
 
-const lastRound = (r: FinalsRead): number => Math.max(0, ...r.rounds.map((x) => x.round));
+export const lastRound = (r: FinalsRead): number => Math.max(0, ...r.rounds.map((x) => x.round));
 
-function kindOf(r: FinalsRead, round: FinalsRound): RoundKind {
+export function kindOf(r: FinalsRead, round: FinalsRound): RoundKind {
   if (round.round === lastRound(r)) return "final";
   return /semi/i.test(round.name) ? "semi" : "round";
 }
 
-function isSeries(r: FinalsRead, round: FinalsRound): boolean {
+export function isSeries(r: FinalsRead, round: FinalsRound): boolean {
   if (round.round === lastRound(r)) return true;
   if (SERIES_ROUNDS[r.season.format]?.includes(round.round) === true) return true;
   const slots = round.matches.map((m) => m.slot);
   return new Set(slots).size < slots.length;
 }
 
-function team(
+export function team(
   r: FinalsRead,
   id: string,
   mark: TeamMark,
@@ -143,7 +148,7 @@ function team(
  * teams its result lists: the furthest round is through (gold), a nearer one plays again
  * (white), no target is out (grey). No targets at all (an unknown format): the winner is through.
  */
-function markOf(m: FinalsMatch, id: string): TeamMark {
+export function markOf(m: FinalsMatch, id: string): TeamMark {
   const targets = m.targets ?? [];
   const result = m.result ?? [];
   if (targets.length === 0) return result[0] === id ? "through" : "play";
@@ -298,4 +303,13 @@ export function finalsChangeAt(r: FinalsRead | null | undefined, nowMs: number):
   if (at === null) return null;
   const when = at + (r.season.state === "active" ? QUIET_MS : CHAMPIONS_MS);
   return when > nowMs ? when : null;
+}
+
+/** The zone's Finals facts: the small box's and the tag's state, and the read the cards need (#1723). */
+export function finalsFacts(
+  read: FinalsRead | null,
+  nowMs: number,
+): { finals: FinalsModel | null; finalsRead: FinalsRead | null } {
+  // prettier-ignore
+  return { finals: finalsModel(read, nowMs), finalsRead: read };
 }

@@ -119,8 +119,9 @@
     operationId: putFinalsScreens
     summary: Finals on the screens
     description: |
-      The rights of the bot's settings; 409 `event_archived`. Sets the bot's settings `finals_show` and the four
-      `finals_*_minutes` (bot.md, Settings) through admin's settings API, all five each time.
+      The rights of the bot's settings; 409 `event_archived`. Sets the bot's settings `finals_show` and the
+      `finals_*_minutes` (bot.md, Settings) through admin's settings API. Additive (#1723): `result_seconds` sets
+      `finals_result_seconds`; it and the deprecated `round_minutes` may be left out, each then kept as stored.
     requestBody:
       required: true
       content:
@@ -134,13 +135,14 @@
           application/json:
             schema:
               type: object
-              required: [show, signup_minutes, teams_minutes, round_minutes, champions_minutes]
+              required: [show, signup_minutes, teams_minutes, champions_minutes]
               properties:
                 show: {type: boolean}
                 signup_minutes: {type: integer, minimum: 1, maximum: 60}
                 teams_minutes: {type: integer, minimum: 1, maximum: 60}
-                round_minutes: {type: integer, minimum: 1, maximum: 60}
+                round_minutes: {type: integer, minimum: 1, maximum: 60, deprecated: true, description: "Nothing reads it (#1723)."}
                 champions_minutes: {type: integer, minimum: 1, maximum: 60}
+                result_seconds: {type: integer, minimum: 30, maximum: 600, description: "A result's card (#1723); 90 by default."}
       "400":
         $ref: "../bot.openapi.yaml#/components/responses/BadRequest"
       "401":
@@ -288,8 +290,9 @@
                       properties:
                         signup_minutes: {type: integer}
                         teams_minutes: {type: integer}
-                        round_minutes: {type: integer}
+                        round_minutes: {type: integer, deprecated: true}
                         champions_minutes: {type: integer}
+                        result_seconds: {type: integer, description: "Additive (#1723)."}
       "401":
         $ref: "../bot.openapi.yaml#/components/responses/ServiceUnauthenticated"
       "403":

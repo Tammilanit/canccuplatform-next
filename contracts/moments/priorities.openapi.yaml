@@ -99,7 +99,7 @@
         description: The rule.
         schema:
           type: string
-          enum: [match_called, standings, finals_result, pizza, hot_game]
+          enum: [match_called, standings, finals_result, pizza, hot_game, finals_open, finals_drawn, finals_decided]
     requestBody:
       required: true
       content:
