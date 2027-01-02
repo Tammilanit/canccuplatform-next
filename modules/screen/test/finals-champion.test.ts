@@ -43,7 +43,7 @@ function claim(content: Record<string, unknown>): Override {
     source_ref: "1",
     covers: [],
     origin: "rule",
-  } as Override;
+  };
 }
 const facts = (read: FinalsRead | null, lang: "en" | "fi" = "en") =>
   ({ finalsRead: read, lang, now: new Date("2027-01-08T18:01:00Z") }) as unknown as ZoneFacts;

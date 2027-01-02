@@ -124,7 +124,7 @@ describe.skipIf(browser === undefined)("the Finals champions on the whole screen
           await page.waitForTimeout(400);
           await tick(page, 0);
           // The effects' canvas comes with the screen's frame loop.
-          await page.evaluate(() => (window as unknown as { lanstageScreen: { start(): void } }).lanstageScreen.start()); // prettier-ignore
+          await page.evaluate(() => { (window as unknown as { lanstageScreen: { start(): void } }).lanstageScreen.start(); }); // prettier-ignore
           await page.waitForSelector(".lanstage-region--_full .lanstage-widget__fx canvas", { state: "attached" }); // prettier-ignore
           await entrancesDone(page);
           const drawn = await look(page);
@@ -173,9 +173,9 @@ describe.skipIf(browser === undefined)("the Finals champions on the whole screen
       }, NOW);
       const view = finalsChampion(NAMES.drawn, { season: "1" }, words("en")) ?? {};
       await draw(page, stateOf(view, 0, "en"));
-      await page.evaluate(() => (window as unknown as { lanstageScreen: { start(): void } }).lanstageScreen.start()); // prettier-ignore
+      await page.evaluate(() => { (window as unknown as { lanstageScreen: { start(): void } }).lanstageScreen.start(); }); // prettier-ignore
       for (let i = 0; i < 8; i += 1) {
-        await page.evaluate(() => (window as unknown as { lanstageScreen: { tick(): void } }).lanstageScreen.tick()); // prettier-ignore
+        await page.evaluate(() => { (window as unknown as { lanstageScreen: { tick(): void } }).lanstageScreen.tick(); }); // prettier-ignore
         await page.waitForTimeout(1000);
       }
       await context.close();
