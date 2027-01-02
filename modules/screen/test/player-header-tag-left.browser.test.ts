@@ -14,6 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   bundle,
   draw,
+  entrancesDone,
   launch,
   presetCss,
   screenPage,
@@ -63,19 +64,35 @@ const finals = (text: string, extra: Json = {}): Json => ({ kind: "finals", labe
 const quiet = (text: string, time: string): Json => ({ kind: "quiet_hours", label: "Quiet", text, time, detail: null, at: "2026-03-14T22:00:00Z" }); // prettier-ignore
 const food = (text: string, time: string): Json => ({ kind: "food", label: "Food", text, time, detail: "Demo Pizzeria", at: "2026-03-14T20:00:00Z" }); // prettier-ignore
 
-/** The header's cases: which tags, in which language, online or not. */
-const CASES: Record<string, { chips: Json[]; lang: "en" | "fi"; offline?: boolean }> = {
-  "one tag": { chips: [finals("Round 1")], lang: "en" },
-  "two tags": { chips: [quiet("Quiet hours", "from 22:00"), finals("Final")], lang: "en" },
-  // The longest words each chip says in Finnish (i18n/fi.json): the sign-up's turns and food's.
-  Finnish: {
-    chips: [
-      food("Pizzatilaus 12", "sulkeutuu klo 20.10"),
-      finals("", { turns: [{ text: "Mukaan: /finals Discordissa", short: "Mukaan: /finals" }, { text: "7 paikkaa jäljellä" }] }), // prettier-ignore
-    ],
-    lang: "fi",
+/**
+ * The header's cases: which tags, in which language, online or not, and how many tags the Pulse's
+ * and the Dashboard's header show (the portrait header has no room for one beside the date and the
+ * time: there the fallbacks show none, and nothing moves).
+ */
+interface Case {
+  chips: Json[];
+  lang: "en" | "fi";
+  shows: number;
+  offline?: boolean;
+  css?: string;
+}
+/** Finals' sign-up tag, its turns in Finnish: the longest words it says (i18n/fi.json). */
+const signUpFi = finals("", { turns: [{ text: "Mukaan: /finals Discordissa", short: "Mukaan: /finals" }, { text: "7 paikkaa jäljellä" }] }); // prettier-ignore
+const CASES: Record<string, Case> = {
+  "one tag": { chips: [finals("Round 1")], lang: "en", shows: 1 },
+  // Room for two: chips drawn small (as player-header-chips' test), the Pulse's header at 1920 has
+  // room for one at their own size.
+  "two tags": {
+    chips: [quiet("Quiet hours", "from 22:00"), finals("Final")],
+    lang: "en",
+    shows: 2,
+    css: ".lanstage-widget__chip { font-size: 16px !important; }",
   },
-  offline: { chips: [finals("Round 1")], lang: "en", offline: true },
+  "Finnish tag": { chips: [signUpFi], lang: "fi", shows: 1 },
+  // Food's longest Finnish words beside it: no room for either on one line with the date, so none
+  // shows, and nothing wraps or is cut.
+  "Finnish two": { chips: [food("Pizzatilaus 12", "sulkeutuu klo 20.10"), signUpFi], lang: "fi", shows: 0 }, // prettier-ignore
+  offline: { chips: [finals("Round 1")], lang: "en", shows: 1, offline: true },
 };
 
 const browser = await launch();
@@ -166,6 +183,16 @@ async function header(page: Page, state: State, offline: boolean): Promise<Heade
   return page.evaluate(measure);
 }
 
+/** The header's band (every header region), its entrances ended, as a PNG at `path`. */
+async function shot(page: Page, [width]: [number, number], path: string): Promise<void> {
+  await entrancesDone(page);
+  const bottom = await page.evaluate(
+    () =>
+    Math.max(...[...document.querySelectorAll('.lanstage-region[data-role="header"]')].map((r) => r.getBoundingClientRect().bottom)), // prettier-ignore
+  );
+  await page.screenshot({ path, clip: { x: 0, y: 0, width, height: Math.ceil(bottom) + 8 } });
+}
+
 describe.skipIf(browser === undefined)(
   "the header's tags at the left of the clock's box",
   { timeout: 300_000 },
@@ -177,31 +204,34 @@ describe.skipIf(browser === undefined)(
     it.each(Object.keys(THEMES))("%s", async (theme) => {
       if (browser === undefined || code === undefined) throw new Error("no browser");
       const css = (await dinish()) + (await (THEMES[theme] as () => Promise<string>)());
-      let shown = 0;
       for (const [layout, { state: base, size }] of Object.entries(LAYOUTS)) {
         for (const [name, c] of Object.entries(CASES)) {
           const where = `${theme}, ${layout}, ${name}`;
-          const page = await screenPage(browser, code, size, Date.parse(base.time), css);
+          const look = css + (c.css ?? "");
+          const page = await screenPage(browser, code, size, Date.parse(base.time), look);
           const bare = await header(page, withChips(base, [], c.lang), c.offline === true);
           await page.close();
-          const tagged = await screenPage(browser, code, size, Date.parse(base.time), css);
+          const tagged = await screenPage(browser, code, size, Date.parse(base.time), look);
           try {
             const got = await header(tagged, withChips(base, c.chips, c.lang), c.offline === true);
-            if (SHOTS !== undefined)
-            await tagged.locator(".lanstage-region--header").screenshot({ path: `${SHOTS}/${theme}-${layout}-${name.replace(" ", "-")}.png` }); // prettier-ignore
+            if (SHOTS !== undefined) await shot(tagged, size, `${SHOTS}/${theme}-${layout}-${name.replace(" ", "-")}.png`); // prettier-ignore
             const info = `${where}: ${JSON.stringify(got)} bare ${JSON.stringify(bare)}`;
             expect(got.cut, info).toEqual([]);
             expect(got.oneLine, info).toBe(true);
-            // The time stands where it stands with no tag (the date keeps the narrower gap a tag gives,
-            // header-chips.css).
+            expect(got.tags, info).toHaveLength(layout === "portrait" ? 0 : c.shows);
+            // The time stands where it stands with no tag (the date keeps the narrower gap a tag
+            // gives, header-chips.css); offline on a landscape screen the date is hidden.
             expect(Math.abs(got.time.right - bare.time.right), info).toBeLessThanOrEqual(1);
-            if (c.offline !== true && layout !== "portrait") expect(got.date, info).not.toBeNull();
+            expect(got.date === null, info).toBe(c.offline === true && layout !== "portrait");
             const [first] = got.tags;
             const last = got.tags[got.tags.length - 1];
-            if (first === undefined || last === undefined) continue;
-            shown += 1;
-            if (name === "two tags" && layout === "pulse") expect(got.tags, info).toHaveLength(2);
-            // The first tag at the box's inner left edge, the free room after the last one.
+            if (first === undefined || last === undefined) {
+              // With no tag shown nothing in the header moves.
+              expect(Math.abs((got.date?.left ?? 0) - (bare.date?.left ?? 0)), info).toBeLessThanOrEqual(1); // prettier-ignore
+              continue;
+            }
+            // The first tag at the box's inner left edge, the free room after the last one: a gap
+            // before the date clearly wider than the tag's own.
             expect(Math.abs(first.left - got.innerLeft), info).toBeLessThanOrEqual(1);
             const next = got.date ?? got.time;
             expect(next.left - last.right, info).toBeGreaterThan(1.5 * got.tagGap);
@@ -210,8 +240,6 @@ describe.skipIf(browser === undefined)(
           }
         }
       }
-      // Every theme's headers show the tag somewhere: the checks above are not all skipped.
-      expect(shown, theme).toBeGreaterThanOrEqual(6);
     });
   },
 );
