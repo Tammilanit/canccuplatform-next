@@ -150,7 +150,6 @@ def _stepper(key: str, value: int) -> str:
     fid = f"finals-{key}"
     seconds = key == "result_seconds"
     low, high, unit = (RESULT_LOW, RESULT_HIGH, "s") if seconds else (LOW, HIGH, "min")
-    step_by = 10 if seconds else 1
 
     def step(n: int, words: str, sign: str) -> str:
         return tooltip(
@@ -162,7 +161,7 @@ def _stepper(key: str, value: int) -> str:
 
     control = (
         f'<input class="lanstage-input" id="{fid}" type="number" name="{key}" data-bot-int'
-        f' min="{low}" max="{high}" step="{step_by}" value="{value}" required>'
+        f' min="{low}" max="{high}" step="1" value="{value}" required>'
         f'<span class="bot-finals__unit">{unit}</span>'
     )
     return (

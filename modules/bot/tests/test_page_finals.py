@@ -5,6 +5,7 @@ key."""
 from __future__ import annotations
 
 import html
+import re
 from datetime import timedelta
 from typing import Any
 
@@ -84,6 +85,8 @@ async def test_connected_shows_the_state_and_the_screens(env: Env, app: FakeApp)
     assert 'name="signup_minutes"' in text and 'name="teams_minutes"' in text
     assert "A new round" not in text and 'name="round_minutes"' not in text
     assert 'name="result_seconds"' in text and 'min="30" max="600"' in text
+    # Any whole number of seconds, not only tens: the browser refuses 95 with step="10".
+    assert re.search(r'name="result_seconds"[^>]*step="1"', text)
     assert 'value="90"' in text
     assert "In the run of show: THE FINALS, 20:00" in text
     assert "warm-up" not in text
@@ -154,7 +157,7 @@ async def test_the_screens_settings_are_saved(env: Env, app: FakeApp) -> None:
         "show": False,
         "signup_minutes": 20,
         "teams_minutes": 10,
-        "result_seconds": 120,
+        "result_seconds": 95,
         "champions_minutes": 60,
     }
     async with env.client() as c:
@@ -176,9 +179,9 @@ async def test_the_screens_settings_are_saved(env: Env, app: FakeApp) -> None:
         400,
         403,
     )
-    assert ok.json()["show"] is False and ok.json()["result_seconds"] == 120
+    assert ok.json()["show"] is False and ok.json()["result_seconds"] == 95
     assert env.deps.settings.values["finals_champions_minutes"] == 60
-    assert env.deps.settings.values["finals_result_seconds"] == 120
+    assert env.deps.settings.values["finals_result_seconds"] == 95
     # Deprecated (#1723): nothing reads it, so a save without it keeps what is stored.
     assert "finals_round_minutes" not in env.deps.settings.values
 
