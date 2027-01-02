@@ -18,12 +18,13 @@ FLAG = "finals.enabled"
 SHOW = "finals_show"
 # #1723: the sign-up and teams cards have the main spot 3 minutes. `finals_round_minutes` is
 # deprecated: no card of its own reads it (a round's news is a result's card), so the tab hides
-# it and a save leaves it as stored.
+# it and a save leaves it as stored. #1724: the champions' whole screen is 3 minutes, and the reader
+# counts champions as news on a first read only within that time.
 MINUTES = {
     "finals_signup_minutes": 3,
     "finals_teams_minutes": 3,
     "finals_round_minutes": 5,
-    "finals_champions_minutes": 10,
+    "finals_champions_minutes": 3,
 }
 DEPRECATED = {"finals_round_minutes"}
 LOW, HIGH = 1, 60
