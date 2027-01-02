@@ -1311,7 +1311,7 @@ components:
           maxLength: 500
     PurposeName:
       type: string
-      enum: [announcements, now_and_next, food, photos, crew, tournaments, match_voice, crew_role, attendee_role, finals]
+      enum: [announcements, now_and_next, food, photos, crew, tournaments, match_voice, crew_role, attendee_role, finals, finals_voice]
     Purpose:
       type: object
       required: [purpose, kind, flag, state, target_id, target_name, template_name]

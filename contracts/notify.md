@@ -331,7 +331,7 @@ The `game` registration in full, as the games module sends it (D11, U5, U6, L4, 
    "expires_on": {"event": "games.surge.ended", "entity_field": "data.game.id"}}]}
 ```
 
-The `finals` registration in full, as the bot module sends it (additive, #1729; U9 A of [the Finals brief](../docs/briefs/track-finals.md#plan); [finals.md](finals.md#events)). The bot tells the mini tourney's news as its own `bot.finals.*` events, so it owns the topic. The event-wide part is off for everybody until they pick it; no link (the news points to `/finals` in Discord). A push held back by quiet hours or the cap is dropped after 12 hours. Additive (#1733): the personal part, on by default (the person signed up for the tourney themselves), is the message that their match is ready, `bot.finals.match_ready` for one person with an account here ([bot.md](bot.md#finals-match-messages)); one text for a match with a number, one for a series, which has none. The bot holds it through quiet hours itself and sends it only while the match is open, so it is not urgent and is dropped after an hour:
+The `finals` registration in full, as the bot module sends it (additive, #1729; U9 A of [the Finals brief](../docs/briefs/track-finals.md#plan); [finals.md](finals.md#events)). The bot tells the mini tourney's news as its own `bot.finals.*` events, so it owns the topic. The event-wide part is off for everybody until they pick it; no link (the news points to `/finals` in Discord). A push held back by quiet hours or the cap is dropped after 12 hours. Additive (#1733): the personal part, on by default (the person signed up for the tourney themselves), is the message that their match is ready, `bot.finals.match_ready` for one person with an account here ([bot.md](bot.md#finals-match-messages)); one text for a match with a number, one for a series, which has none; additively (#1731), each with the team's voice room named with its Discord link when the bot made one (`data.room`, else null: the one link in the topic). The bot holds it through quiet hours itself and sends it only while the match is open, so it is not urgent and is dropped after an hour:
 
 ```json
 {"key": "finals", "owner": "bot", "title": "Finals",
@@ -354,18 +354,36 @@ The `finals` registration in full, as the bot module sends it (additive, #1729; 
           "body": "{data.champions.name} voitti Finals-miniturnauksen."},
    "expires_after_minutes": 720},
   {"event": "bot.finals.match_ready", "part": "personal", "recipients": {"user_field": "data.user_id"},
-   "where": [{"field": "data.match.number", "op": "exists"}],
+   "where": [{"field": "data.match.number", "op": "exists"},
+             {"field": "data.room", "op": "eq", "value": null}],
    "title": "Your match is ready: {data.round.name}, match {data.match.number}",
    "body": "You are in {data.team.name}: {data.players}. Against {data.against}. The lobby code: /finals in Discord.",
    "fi": {"title": "Ottelusi on valmis: {data.round.name}, ottelu {data.match.number}",
           "body": "Olet joukkueessa {data.team.name}: {data.players}. Vastassa {data.against}. Aulan koodi: /finals Discordissa."},
    "expires_after_minutes": 60},
   {"event": "bot.finals.match_ready", "part": "personal", "recipients": {"user_field": "data.user_id"},
-   "where": [{"field": "data.match.number", "op": "eq", "value": null}],
+   "where": [{"field": "data.match.number", "op": "exists"},
+             {"field": "data.room", "op": "exists"}],
+   "title": "Your match is ready: {data.round.name}, match {data.match.number}",
+   "body": "You are in {data.team.name}: {data.players}. Against {data.against}. The lobby code: /finals in Discord. Your voice room: {data.room.name} {data.room.link}",
+   "fi": {"title": "Ottelusi on valmis: {data.round.name}, ottelu {data.match.number}",
+          "body": "Olet joukkueessa {data.team.name}: {data.players}. Vastassa {data.against}. Aulan koodi: /finals Discordissa. Puhekanavasi: {data.room.name} {data.room.link}"},
+   "expires_after_minutes": 60},
+  {"event": "bot.finals.match_ready", "part": "personal", "recipients": {"user_field": "data.user_id"},
+   "where": [{"field": "data.match.number", "op": "eq", "value": null},
+             {"field": "data.room", "op": "eq", "value": null}],
    "title": "Your match is ready: {data.round.name}",
    "body": "You are in {data.team.name}: {data.players}. Against {data.against}. The lobby code: /finals in Discord.",
    "fi": {"title": "Ottelusi on valmis: {data.round.name}",
           "body": "Olet joukkueessa {data.team.name}: {data.players}. Vastassa {data.against}. Aulan koodi: /finals Discordissa."},
+   "expires_after_minutes": 60},
+  {"event": "bot.finals.match_ready", "part": "personal", "recipients": {"user_field": "data.user_id"},
+   "where": [{"field": "data.match.number", "op": "eq", "value": null},
+             {"field": "data.room", "op": "exists"}],
+   "title": "Your match is ready: {data.round.name}",
+   "body": "You are in {data.team.name}: {data.players}. Against {data.against}. The lobby code: /finals in Discord. Your voice room: {data.room.name} {data.room.link}",
+   "fi": {"title": "Ottelusi on valmis: {data.round.name}",
+          "body": "Olet joukkueessa {data.team.name}: {data.players}. Vastassa {data.against}. Aulan koodi: /finals Discordissa. Puhekanavasi: {data.room.name} {data.room.link}"},
    "expires_after_minutes": 60}]}
 ```
 

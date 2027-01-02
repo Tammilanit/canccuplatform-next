@@ -63,6 +63,7 @@ from .deps import Deps
 from .discord_api import DiscordApi
 from .dms import Dms
 from .feeds import Feeds
+from .finals_voice import FinalsVoice
 from .footage_pickup import FootagePosts, TournamentFootage
 from .interactions import Interactions
 from .lease import ValkeyKeys
@@ -213,6 +214,7 @@ async def serve() -> None:
     bus.subscribe_tenants(["notify"], dms.on_notify)
     watch = RoomWatch(d)
     match_voice = MatchVoice(d, watch)
+    finals_voice = FinalsVoice(d, watch, match_voice.lock)
     bus.subscribe_tenants(["matches"], match_voice.on_matches)
 
     async def on_tournament(event: Event) -> None:
@@ -303,6 +305,7 @@ async def serve() -> None:
         alerts.ready = editor.ready
         alerts.start()
         backstop.append(asyncio.create_task(match_voice.run(application_id)))
+        backstop.append(asyncio.create_task(finals_voice.run(application_id)))
         return client
 
     async def wanted() -> dict[str, str]:

@@ -32,7 +32,8 @@ def test_the_registration_is_the_contracts_block() -> None:
     # The match message (#1733) is on for everybody it names: they signed up themselves.
     assert FINALS["parts"]["personal"]["defaults"] == {"push": True, "discord_dm": False}
     events = [t["event"] for t in FINALS["triggers"]]
-    ready = ["bot.finals.match_ready"] * 2
+    # A match with a number or a series, each with the team's voice room or without (#1731).
+    ready = ["bot.finals.match_ready"] * 4
     assert events == ["bot.finals.signup_opened", "bot.finals.champions", *ready]
     for t in FINALS["triggers"]:
         assert "url" not in t and set(t["fi"]) == {"title", "body"}

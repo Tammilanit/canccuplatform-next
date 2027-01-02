@@ -69,6 +69,7 @@ async def test_the_catalogue_shows_each_purpose_missing_or_not_on(env: Env) -> N
         "tournaments",
         "match_voice",
         "finals",
+        "finals_voice",
         "crew_role",
         "attendee_role",
         "alerts",
@@ -83,6 +84,7 @@ async def test_the_catalogue_shows_each_purpose_missing_or_not_on(env: Env) -> N
         "tournaments": "not_on",  # no tournament module yet: its flag counts as off
         "match_voice": "not_on",
         "finals": "not_on",  # the context carries no finals.enabled: off
+        "finals_voice": "not_on",
         "crew_role": "missing",
         "attendee_role": "missing",
         "alerts": "missing",
@@ -90,6 +92,10 @@ async def test_the_catalogue_shows_each_purpose_missing_or_not_on(env: Env) -> N
     }
     assert found["food"]["flag"] == "pizza.enabled"
     assert (found["match_voice"]["kind"], found["crew_role"]["kind"]) == ("category", "role")
+    assert (found["finals_voice"]["kind"], found["finals_voice"]["flag"]) == (
+        "category",
+        "finals.enabled",
+    )
     assert found["now_and_next"]["template_name"] == "now-and-next"
 
 

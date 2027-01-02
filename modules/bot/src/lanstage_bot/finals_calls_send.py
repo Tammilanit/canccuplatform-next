@@ -25,7 +25,7 @@ from typing import Any
 
 import httpx
 
-from . import speech, store
+from . import finals_rooms, speech, store
 from .deps import Deps
 from .dev_dms import allowed
 from .discord_api import DiscordRefused
@@ -37,6 +37,8 @@ log = logging.getLogger("lanstage_bot.finals_calls_send")
 
 CLAIM = timedelta(minutes=1)
 LATER = timedelta(minutes=1)
+ROOM_WAIT = timedelta(minutes=3)
+"""How long a message waits for its team's voice room, made at the rooms' next tick (#1731)."""
 QUIET = "quiet_hours"
 
 
@@ -79,7 +81,7 @@ async def _claim(d: Deps, tenant: str, tried: list[str]) -> Any:
             " AND due_at <= $1 AND (claimed_until IS NULL OR claimed_until <= $1)"
             " AND NOT (match_id || ':' || discord_user_id = ANY($3::text[]))"
             " ORDER BY due_at, created_at LIMIT 1 FOR UPDATE SKIP LOCKED)"
-            " RETURNING match_id, discord_user_id, season_id",
+            " RETURNING match_id, discord_user_id, season_id, created_at",
             now,
             now + CLAIM,
             tried,
@@ -179,6 +181,11 @@ async def _one(d: Deps, ctx: Any, row: Any, players: list[tuple[str, str]]) -> s
     found = data(view, row["match_id"], team)
     if found is None:
         return "dropped"
+    room = await finals_rooms.room_of(d, tenant, view["season"]["id"], team)
+    if room is None and d.now() - row["created_at"] < ROOM_WAIT:
+        if await finals_rooms.bound(d, tenant):
+            return "wait"  # its room is on the way: the message names it
+    found["room"] = room
     try:
         user_id = await d.users.by_discord(row["discord_user_id"])
     except httpx.HTTPError:
