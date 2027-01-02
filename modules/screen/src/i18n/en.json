@@ -89,7 +89,7 @@
   "finals.name.final": "Final",
   "finals.name.final_bo3": "Final (Best of 3)",
   "finals.name.round": "Round {n}",
-  "finals.name.semi": "Semifinal",
+  "finals.name.semi": "Semi-final",
   "finals.no_team": "No team needed: we draw them",
   "finals.places_left": "{n, plural, =0 {No places left} one {# place left} other {# places left}}",
   "finals.reserve": "Late? Be a reserve:",
