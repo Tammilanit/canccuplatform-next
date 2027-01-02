@@ -13,8 +13,9 @@
 import { pageAt } from "./fit-cascade.js";
 import { measureEpoch } from "./fit.js";
 
+// The champions' whole screen too (#1724): its steps alone, it has no matches to page.
 const CARDS =
-  '.lanstage-region:not([data-role="header"], [data-role="ticker"]) > .lanstage-widget--finals_card';
+  '.lanstage-region:not([data-role="header"], [data-role="ticker"]) > :is(.lanstage-widget--finals_card, .lanstage-widget--finals_champion)';
 const MATCH = ".lanstage-widget__finals-card-match";
 const AWAY = "data-page-away";
 const BARE = "data-fcard-bare";

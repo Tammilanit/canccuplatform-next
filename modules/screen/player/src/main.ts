@@ -86,6 +86,7 @@ import "./hot-game.css";
 import "./finals.css";
 import "./finals-card.css";
 import "./finals-card-fit.css";
+import "./finals-champion.css";
 import "./hot-game-follow.css";
 import "./games-folded.css";
 import "./games-who.css";

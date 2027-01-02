@@ -77,6 +77,7 @@
   "finals.card.wins": "{team} wins",
   "finals.card.wins_final": "{team} wins the final",
   "finals.champions": "Champions",
+  "finals.champion.of": "Champions of {season}",
   "finals.command": "/finals",
   "finals.count": "{n} of {capacity}",
   "finals.full": "Sign-up is full",

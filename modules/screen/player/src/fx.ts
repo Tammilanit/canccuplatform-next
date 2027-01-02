@@ -59,9 +59,15 @@ function lightGround(el: Element): boolean {
   return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0) > 0.5;
 }
 
-/** The theme's primary and accent first, then the library's own colours. */
+/**
+ * The theme's primary and accent first, then the library's own colours; a view in its own look
+ * names all of its colours in `--lanstage-fx-colors` (the Finals champions' gold, red and white,
+ * #1724).
+ */
 function paletteOf(el: Element, light: boolean): string[] {
   const css = getComputedStyle(el);
+  const named = css.getPropertyValue("--lanstage-fx-colors").split(",").map((v) => v.trim()).filter((v) => v !== ""); // prettier-ignore
+  if (named.length > 0) return named;
   const own = ["--lanstage-color-primary", "--lanstage-color-accent"]
     .map((v) => css.getPropertyValue(v).trim())
     .filter((v) => v !== "");

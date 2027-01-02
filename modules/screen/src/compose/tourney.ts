@@ -19,7 +19,7 @@ import { cardOf, phaseView, rounds } from "./tourney-phase.js";
 import { matchName } from "./tourney-words.js";
 import { WINDOW } from "./tourney-window.js";
 import { bleedUntil } from "./tourney-reveal.js";
-import { arcStage, DEFAULT_HOLDS, drainView } from "./arc.js";
+import { arcStage, CHAMPION_FX, DEFAULT_HOLDS, drainView } from "./arc.js";
 import { DEFAULT_TIMES } from "./times.js";
 import type { ArcStage } from "./arc.js";
 import type { GamesSource } from "./games-read.js";
@@ -183,7 +183,7 @@ function fxOf(facts: ZoneFacts): { kinds: string; from: string } | null {
   const phase = facts.tourney?.phase;
   const from = typeof phase?.since === "string" ? phase.since : null;
   if (from === null) return null;
-  if (phase?.kind === "champion") return { kinds: "confetti-fireworks-streamers-sparkles", from };
+  if (phase?.kind === "champion") return { kinds: CHAMPION_FX, from };
   return winnerEnd(facts) === null ? null : { kinds: "confetti-sparkles", from };
 }
 

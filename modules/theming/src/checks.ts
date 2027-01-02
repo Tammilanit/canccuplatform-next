@@ -55,8 +55,10 @@ const WIDGETS = new Set([
   "winner_card",
   "sting",
   "finals",
-  // Moments' Finals cards (#1723): a theme may give the claim's template its own look.
+  // Moments' Finals cards (#1723) and the champions' whole screen (#1724): a theme may give the
+  // claim's template its own look.
   "finals_card",
+  "finals_champion",
 ]);
 
 export const isObject = (v: unknown): v is Record<string, unknown> =>
