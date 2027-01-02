@@ -187,3 +187,21 @@ describe("the claim", () => {
     expect(finalsClaim(claim({ news: "open", season: "4" }), { finalsRead: null, lang: "en" } as never)).toBeNull(); // prettier-ignore
   });
 });
+
+describe("the semi-final's name", () => {
+  // The bot's "Semifinal" in the card's words as its gold tab says it (#1744): the round done's
+  // next round and its tab, the finalists' tab.
+  it("says Semi-final in every English card of every format", () => {
+    const all = Object.values(FIXTURE.formats)
+      .flatMap((steps) =>
+        steps.slice(1).map((r, i) => {
+          const d = decided(steps[i] as FinalsRead, r);
+          return d === null ? "" : JSON.stringify(card(at(r), { news: "result", round: d.round.round, match: d.m.id })); // prettier-ignore
+        }),
+      )
+      .join("\n");
+    expect(all).not.toMatch(/semifinal/i);
+    expect(all).toContain('"chip":"Semi-final"');
+    expect(all).toContain("Semi-final done");
+  });
+});

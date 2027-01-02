@@ -59,7 +59,7 @@ describe("the small box's view-model", () => {
       { label: "Match 4", note: "to play", teams: [{ name: "Team 6", mark: "play", mark_text: null }, { name: "Team 4", mark: "play", mark_text: null }, { name: "Team 8", mark: "play", mark_text: null }] }, // prettier-ignore
     ]);
     // Each name's own spaces do not break: the line wraps only between names.
-    expect(p.through).toEqual([{ text: "Semifinal: Team\u00a01, Team\u00a07, Team\u00a03" }]);
+    expect(p.through).toEqual([{ text: "Semi-final: Team\u00a01, Team\u00a07, Team\u00a03" }]);
     // Sent beside the through line: the box shows it where that line has no room (finals.css).
     expect(p.legend).toEqual({ gold: "Gold: through.", white: "White: plays again" });
   });
@@ -129,7 +129,7 @@ describe("the small box's view-model", () => {
 
   it("in English: the plain names as the app gives them", () => {
     const eight = FIXTURE.formats.eight as FinalsRead[];
-    expect(playing(eight[4] as FinalsRead, EN).title).toBe("Semifinal is being played");
+    expect(playing(eight[4] as FinalsRead, EN).title).toBe("Semi-final is being played");
     expect(playing(eight[5] as FinalsRead, EN).title).toBe("Final (Best of 3) is being played");
     expect(playing((FIXTURE.formats.four as FinalsRead[])[1] as FinalsRead, EN).through).toEqual([{ text: "Final: Team\u00a01" }]); // prettier-ignore
   });

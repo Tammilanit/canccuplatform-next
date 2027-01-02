@@ -313,6 +313,10 @@
     flex-direction: row;
     align-items: stretch;
     padding: 0;
+    /* The win box takes the row's own inner corner (#1744): its own radius, in its larger type,
+       was rounder than the row's inside the border, and the white row showed past it. The fit
+       still sees a name with no room: it reads the row's scroll width (finals-card-fit.ts). */
+    overflow: hidden;
 
     & .lanstage-widget__finals-card-team {
       display: flex;
@@ -337,7 +341,6 @@
     flex: 0 0 2.2em;
     justify-content: center;
     align-items: center;
-    border-radius: 0 0.14em 0.14em 0;
     background: #000;
     color: var(--lanstage-finals-gold);
     font-size: var(--lanstage-fcard-big);

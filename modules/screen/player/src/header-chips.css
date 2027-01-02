@@ -22,9 +22,36 @@
 
   /* With a chip the header holds chip, date and time on one line, as every frame draws them (the
      lead's plan-vs-build check: Synthwave's wide date left no room): the gaps narrower, the date
-     and the time at their size, the box's padding kept (guards.css). */
-  .lanstage-region[data-role="header"] > .lanstage-widget--clock:has(> .lanstage-widget__chip) {
+     and the time at their size, the box's padding kept (guards.css). Not where none shows: with no
+     tag nothing in the header moves (#1744). */
+  .lanstage-region[data-role="header"]
+    > .lanstage-widget--clock:not([data-chips-none]):has(> .lanstage-widget__chip) {
     gap: var(--lanstage-u);
+  }
+
+  /* The tags stand at the box's left edge, the date and the time at its right, the free room
+     between them (#1744, the product owner): beside the date, "Round 1 Sat 14 Mar" read as one
+     line. On a full line the padding keeps a gap before the date half as wide again as the tag's
+     own (0.3em, about the unit): a whole unit more left the Pulse's header at 1920 no room for a
+     food chip. header-chips.ts measures the date with it, so its fallbacks count that gap. Offline
+     (landscape) the date is hidden (widgets.css) and the time takes its place. */
+  .lanstage-region[data-role="header"]
+    > .lanstage-widget--clock:not([data-chips-none])
+    > .lanstage-widget__chip
+    + .lanstage-widget__meta {
+    margin-left: auto;
+    padding-left: calc(0.6 * var(--lanstage-u));
+  }
+
+  @media (orientation: landscape) {
+    body.lanstage-is-offline
+      .lanstage-region[data-role="header"]
+      > .lanstage-widget--clock:not([data-chips-none])
+      > .lanstage-widget__chip
+      ~ .lanstage-widget__big {
+      margin-left: auto;
+      padding-left: calc(0.6 * var(--lanstage-u));
+    }
   }
 
   .lanstage-widget--clock > .lanstage-widget__chip[data-chip-away],
