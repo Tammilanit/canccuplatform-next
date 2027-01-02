@@ -50,6 +50,7 @@ const WHEN: Record<string, string> = {
   finals_open: "When a Finals season opens for sign-up",
   finals_drawn: "When the Finals teams are drawn",
   finals_decided: "When a Finals result comes in",
+  finals_champion: "When the Finals champions are known",
 };
 const whenText = (r: RuleView): string =>
   WHEN[r.rule_id] ?? `When ${r.on.map(eventWords).join(" or ")}`;

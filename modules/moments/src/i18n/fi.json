@@ -78,6 +78,7 @@
   "rule.finals_card.open": "{season}: ilmoittautuminen on auki",
   "rule.finals_card.drawn": "{season}: joukkueet on arvottu",
   "rule.finals_card.result": "{season}: tulos",
+  "rule.finals_card.champions": "{season}: mestarit",
   "rule.finals_result.the_final": "Finaali",
   "rule.standings.title": "Tilanne",
   "rule.standings.collecting": "Tilannetta kootaan…",

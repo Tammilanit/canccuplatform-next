@@ -20,8 +20,9 @@ import { itemRuns } from "./scene-eval.js";
 import type { AgendaItem } from "./scene-eval.js";
 import { loadOrders, lockRunningByKey, runningMoments } from "./store.js";
 import type { MomentRow } from "./store.js";
+import { CHAMPION_RULE, QUIET_KEEP_MS, championContent, retime, unseenZones } from "./rules-finals-champion.js"; // prettier-ignore
 
-type News = "open" | "drawn" | "result";
+type News = "open" | "drawn" | "result" | "champions";
 type Data = Record<string, unknown>;
 const obj = (v: unknown): Data => (typeof v === "object" && v !== null ? (v as Data) : {});
 const str = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
@@ -31,25 +32,42 @@ const NEWS: Readonly<Record<string, { rule: string; news: News }>> = {
   "bot.finals.signup_opened": { rule: "finals_open", news: "open" },
   "bot.finals.teams_drawn": { rule: "finals_drawn", news: "drawn" },
   "bot.finals.match_decided": { rule: "finals_decided", news: "result" },
+  // #1724: the whole screen (rules-finals-champion.ts).
+  "bot.finals.champions": { rule: CHAMPION_RULE, news: "champions" },
 };
 /** What makes a card untrue at once (contracts/finals.md, A corrected result). */
 const ENDS = new Set(["bot.finals.result_undone", "bot.finals.cancelled"]);
 
-export const FINALS_RULE_IDS = ["finals_open", "finals_drawn", "finals_decided"];
+export const FINALS_RULE_IDS = Object.values(NEWS).map((n) => n.rule);
 
-/** The three rules' definitions, for rules.ts's list; their moments are this module's. */
+/**
+ * Each rule's template, chain, time and cue. The time is used only while the bot does not answer:
+ * the Finals tab's times win (FinalsNow.screens). The champions have the tournament's champion's
+ * whole screen without its rail, so a moment never steps down from it (the arbiter's "hero first,
+ * then a smaller box"), and its card's sound.
+ */
+const PRESETS: Readonly<
+  Record<News, { template: string; regions: string[]; ttl: number; cue: string | null }>
+> = {
+  // prettier-ignore
+  open: { template: "finals_card", regions: ["hero"], ttl: 180, cue: "strip.finals_open" },
+  drawn: { template: "finals_card", regions: ["hero"], ttl: 180, cue: "strip.finals_start" },
+  result: { template: "finals_card", regions: ["hero"], ttl: 90, cue: null },
+  champions: { template: "finals_champion", regions: ["full", "hero"], ttl: 180, cue: "tournament.post" }, // prettier-ignore
+};
+
+/** The four rules' definitions, for rules.ts's list; their moments are this module's. */
 export const FINALS_RULES = Object.entries(NEWS).map(([type, { rule, news }]) => ({
   id: rule,
   on: [type],
   ends: [...ENDS],
-  templates: ["finals_card"],
+  templates: [PRESETS[news].template],
   defaults: {
-    template: "finals_card",
+    template: PRESETS[news].template,
     class: "finals" as const,
-    regions: ["hero"],
-    // Used only while the bot does not answer: the Finals tab's times win (FinalsNow.screens).
-    ttl_seconds: news === "result" ? 90 : 180,
-    cue: news === "open" ? "strip.finals_open" : news === "drawn" ? "strip.finals_start" : null,
+    regions: PRESETS[news].regions,
+    ttl_seconds: PRESETS[news].ttl,
+    cue: PRESETS[news].cue,
   },
   ref: (d: Data) => str(obj(d.season).id) ?? "",
   content: () => ({}),
@@ -79,6 +97,7 @@ const TITLES = {
   open: "rule.finals_card.open",
   drawn: "rule.finals_card.drawn",
   result: "rule.finals_card.result",
+  champions: "rule.finals_card.champions",
 } as const;
 
 interface Card {
@@ -87,6 +106,8 @@ interface Card {
   at: string;
   event_id: string;
   content: Data;
+  /** Champions kept for quiet hours' end: they may wait up to 12 hours (#1724). */
+  quiet?: boolean;
 }
 
 function cardOf(e: Event, n: { rule: string; news: News }, season: string, lang: Language): Card {
@@ -104,13 +125,14 @@ function cardOf(e: Event, n: { rule: string; news: News }, season: string, lang:
       // The On air page's and the history's name for it; the screen draws Screen's words.
       title: say(TITLES[n.news], { season: str(obj(e.data.season).name) ?? "" }),
       ...(n.news === "result" ? { round: num(round.round), match: str(match.id), game: num(match.game) } : {}), // prettier-ignore
+      ...(n.news === "champions" ? { wait_from: e.time } : {}),
     },
   };
 }
 
 function ttlOf(c: Card, s: RuleSettings, read: FinalsNow | undefined): number {
   const t = read?.screens;
-  const v = c.news === "open" ? num(t?.signup_minutes) : c.news === "drawn" ? num(t?.teams_minutes) : num(t?.result_seconds); // prettier-ignore
+  const v = c.news === "open" ? num(t?.signup_minutes) : c.news === "drawn" ? num(t?.teams_minutes) : c.news === "champions" ? num(t?.champions_minutes) : num(t?.result_seconds); // prettier-ignore
   if (v === null) return s.ttl_seconds;
   return c.news === "result" ? v : v * 60;
 }
@@ -127,6 +149,9 @@ async function show(
   // News of another kind is a card of its own: its rule, its time and its cue (a renewal would
   // keep the old card's and play no cue). Newer news of the same kind renews the card.
   const was = await lockRunningByKey(c, key(season));
+  const ttl = ttlOf(card, s, read);
+  // The champions' bar spans their hold; after quiet hours their wait starts at their end.
+  const content = card.news === "champions" ? championContent(card.content, ttl, now, card.quiet === true ? now.toISOString() : String(card.content.wait_from)) : card.content; // prettier-ignore
   if (was !== null && was.rule_id !== card.rule) await engine.end(c, was, "preempted", null, now);
   // prettier-ignore
   await engine.request(
@@ -134,12 +159,12 @@ async function show(
     {
       class: s.class,
       template: s.template,
-      content: card.content,
+      content,
       origin: "rule",
       rule_id: card.rule,
       why: `rule: bot.finals (${card.news})`,
       regions: s.regions,
-      ttl_seconds: ttlOf(card, s, read),
+      ttl_seconds: ttl,
       zones: s.zones,
       source: { module: "bot", event_id: card.event_id, ref: season },
       dedupe_key: key(season),
@@ -185,6 +210,7 @@ const staleMs = async (c: SqlClient) => (await loadOrders(c)).air.stale_after_ms
 function untrue(read: FinalsNow | null | undefined, season: string | null, news: unknown): boolean {
   if (read === undefined) return false;
   if (read === null || read.season === null || read.season.id !== season) return true;
+  if (news === "champions" && read.season.state !== "finished") return true;
   return read.season.state === "cancelled" || (news === "open" && read.season.state !== "register");
 }
 
@@ -218,8 +244,12 @@ export async function finalsMoments(
   if (!(now.getTime() - Date.parse(e.time) < (await staleMs(c)))) return;
   if (untrue(read, season, n.news)) return;
   const items = await agendaItems(c);
-  if (runs(items, "quiet_hours", now.getTime())) return;
   const card = cardOf(e, n, season, lang);
+  if (runs(items, "quiet_hours", now.getTime())) {
+    // Champions decided in quiet hours get the whole screen when they end (#1724).
+    if (n.news === "champions") await keep(c, season, { ...card, quiet: true });
+    return;
+  }
   if (runs(items, "tournament", now.getTime())) {
     await keep(c, season, card);
     return;
@@ -236,6 +266,42 @@ export async function finalsDue(c: SqlClient): Promise<boolean> {
     [FINALS_RULE_IDS, PENDING],
   );
   return rows[0]?.due === true;
+}
+
+/**
+ * Not yet on the screen: a card with no on-air time anywhere; the champions never placed on any
+ * zone, since behind a higher full screen they are granted and hidden at once.
+ */
+async function notYetOn(c: SqlClient, m: MomentRow, champion: boolean): Promise<boolean> {
+  if (champion) {
+    const { rows } = await c.query(
+      `SELECT 1 FROM moment_placements WHERE moment_id = $1 AND placed_once LIMIT 1`,
+      [m.id],
+    );
+    return rows.length === 0;
+  }
+  return (await slotsOf(c, m.id)).every((s) => s.played_ms === 0 && s.on_air_since === null);
+}
+
+/**
+ * The champions' own check (#1724): a change on the Finals tab re-times them at once; a zone that
+ * never placed them within stale_after of their wait's start ends them there. True once ended.
+ */
+async function championTick(
+  c: SqlClient,
+  engine: Engine,
+  m: MomentRow,
+  read: FinalsNow | null | undefined,
+  now: Date,
+  stale: number,
+): Promise<boolean> {
+  const minutes = num(read?.screens.champions_minutes);
+  if (minutes !== null) await retime(c, engine, m, minutes * 60, now);
+  const zones = await unseenZones(c, m, now, stale);
+  for (const zone of zones) await engine.end(c, m, "stale", null, now, zone);
+  if (zones.length === 0) return false;
+  const { rows } = await c.query(`SELECT ended_at FROM moments WHERE id = $1`, [m.id]);
+  return rows[0]?.ended_at != null;
 }
 
 /** The Finals cards Screen reports unplaced on some zone. */
@@ -267,6 +333,7 @@ export async function finalsTick(
   const quiet = runs(items, "quiet_hours", now.getTime());
   const inWindow = runs(items, "tournament", now.getTime());
   const unseen = read === undefined ? await unplacedCards(c) : new Set<string>();
+  const stale = await staleMs(c);
   for (const m of await runningMoments(c, `rule_id = ANY($1)`, [FINALS_RULE_IDS], "skip")) {
     if (untrue(read, m.source.ref ?? null, m.content.news)) {
       await engine.end(c, m, "source_ended", null, now);
@@ -278,12 +345,17 @@ export async function finalsTick(
       await engine.end(c, m, "stale", null, now);
       continue;
     }
+    const champion = m.rule_id === CHAMPION_RULE;
+    if (champion && (await championTick(c, engine, m, read, now, stale))) continue;
     if (!quiet && !inWindow) continue;
     // One already on air plays out.
-    const slots = await slotsOf(c, m.id);
-    if (!slots.every((s) => s.played_ms === 0 && s.on_air_since === null)) continue;
-    if (quiet) await engine.end(c, m, "stale", null, now);
-    else {
+    if (!(await notYetOn(c, m, champion))) continue;
+    if (quiet && !champion) await engine.end(c, m, "stale", null, now);
+    else if (quiet) {
+      // Champions not yet on screen when quiet hours begin come after them (#1724).
+      await engine.end(c, m, "preempted", null, now);
+      await keep(c, m.source.ref ?? "", { ...asideOf(m), quiet: true });
+    } else {
       // Queued when the window opened (behind an announcement, say): not on air yet, so it is
       // kept aside as news that came in the window is, and starts when the window ends.
       await engine.end(c, m, "preempted", null, now);
@@ -292,16 +364,25 @@ export async function finalsTick(
   }
   const { rows } = await c.query(`SELECT ref, data FROM moments_sources WHERE kind = $1`, [PENDING]); // prettier-ignore
   if (rows.length === 0) return;
-  const stale = await staleMs(c);
   const all = rules ?? (await (await import("./rules.js")).loadRules(c));
   for (const row of rows) {
     const season = row.ref as string;
     const card = row.data as Card;
     const s = all.find((r) => r.rule_id === card.rule);
-    const old = !(now.getTime() - Date.parse(card.at) < stale);
-    if (old || quiet || !on || untrue(read, season, card.news) || s === undefined || !s.enabled)
+    // Champions wait through quiet hours (kept for them, up to 12 hours), other news does not.
+    const waits = card.news === "champions";
+    const old = !(now.getTime() - Date.parse(card.at) < (card.quiet === true ? QUIET_KEEP_MS : stale)); // prettier-ignore
+    if (
+      old ||
+      (quiet && !waits) ||
+      !on ||
+      untrue(read, season, card.news) ||
+      s === undefined ||
+      !s.enabled
+    )
       await keep(c, season, null); // prettier-ignore
-    else if (!inWindow) {
+    else if (quiet && card.quiet !== true) await keep(c, season, { ...card, quiet: true });
+    else if (!inWindow && !quiet) {
       await keep(c, season, null);
       await show(c, engine, s, season, card, read ?? undefined, now);
     }

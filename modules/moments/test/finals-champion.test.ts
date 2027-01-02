@@ -50,7 +50,9 @@ run("the champions end the final's result card and take the screen at once", asy
   await fw.deliver(news.decided(T, "f1", 4));
   fw.read = FINISHED;
   await fw.deliver(news.champions(T));
-  const [result, champ] = await fw.running();
+  const all = await fw.running();
+  const result = all.find((m) => m.rule_id === "finals_decided");
+  const champ = all.find((m) => m.rule_id === "finals_champion");
   expect(result).toMatchObject({ rule_id: "finals_decided", end_reason: "preempted" });
   expect(champ).toMatchObject({ rule_id: "finals_champion", end_reason: null });
   expect(started(fw)[0]?.effect).not.toBeNull(); // the cue's picture: tournament.post
@@ -140,7 +142,8 @@ run(
     fw.read = FINISHED;
     await fw.item("quiet_hours", "2027-01-09T01:00:00Z", "2027-01-09T08:00:00Z");
     await fw.deliver(news.champions("2027-01-09T03:00:00Z"));
-    await fw.until("2027-01-09T07:59:00Z");
+    fw.at("2027-01-09T07:58:00Z");
+    await fw.later(60);
     expect(started(fw)).toHaveLength(0);
     await fw.later(120);
     const [o] = started(fw);
@@ -160,9 +163,11 @@ run(
     fw.read = FINISHED;
     await fw.item("quiet_hours", "2027-01-09T01:00:00Z", "2027-01-09T08:00:00Z");
     await fw.deliver(news.champions("2027-01-09T03:00:00Z"));
-    await fw.until("2027-01-09T06:00:00Z");
+    fw.at("2027-01-09T06:00:00Z");
+    await fw.later(60);
     fw.read = { ...REGISTER, season: { id: "5", state: "register" } };
-    await fw.until("2027-01-09T08:30:00Z");
+    fw.at("2027-01-09T07:59:00Z");
+    await fw.later(30 * 60);
     expect(started(fw)).toHaveLength(0);
   },
   60_000,
@@ -175,7 +180,8 @@ run(
     fw.read = FINISHED;
     await fw.item("quiet_hours", "2027-01-09T01:00:00Z", "2027-01-09T15:30:00Z");
     await fw.deliver(news.champions("2027-01-09T03:00:00Z"));
-    await fw.until("2027-01-09T16:00:00Z");
+    fw.at("2027-01-09T15:29:00Z");
+    await fw.later(60 * 30);
     expect(started(fw)).toHaveLength(0);
   },
   60_000,
@@ -225,7 +231,8 @@ run(
     await fw.deliver(news.champions("2027-01-09T03:00:00Z"));
     fw.read = READ;
     await fw.deliver(news.undone("2027-01-09T04:00:00Z", "f1", 4));
-    await fw.until("2027-01-09T08:30:00Z");
+    fw.at("2027-01-09T07:59:00Z");
+    await fw.later(30 * 60);
     expect(started(fw)).toHaveLength(0);
   },
   60_000,
@@ -251,9 +258,11 @@ run(
     fw.read = FINISHED;
     await fw.item("quiet_hours", "2027-01-09T01:00:00Z", "2027-01-09T08:00:00Z");
     await fw.deliver(news.champions("2027-01-09T03:00:00Z"));
-    await fw.until("2027-01-09T05:00:00Z");
+    fw.at("2027-01-09T05:00:00Z");
+    await fw.later(60);
     fw.w.restart();
-    await fw.until("2027-01-09T08:10:00Z");
+    fw.at("2027-01-09T07:59:00Z");
+    await fw.later(11 * 60);
     expect(started(fw)).toHaveLength(1);
   },
   60_000,
