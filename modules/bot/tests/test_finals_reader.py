@@ -89,9 +89,7 @@ async def test_a_new_connection_tells_nothing_old(env: Env, app: FakeApp) -> Non
 
 
 # #1724: the champions' time is 3 minutes by default, so 2 minutes after the end is news, 4 is not.
-@pytest.mark.parametrize(
-    ("minutes", "news"), [(2, ["champions"]), (4, []), (60 * 24 * 400, [])]
-)
+@pytest.mark.parametrize(("minutes", "news"), [(2, ["champions"]), (4, []), (60 * 24 * 400, [])])
 async def test_old_champions_are_news_only_within_their_time(
     env: Env, app: FakeApp, clock: Clock, minutes: int, news: list[str]
 ) -> None:
