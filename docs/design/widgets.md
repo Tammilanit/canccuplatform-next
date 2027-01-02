@@ -54,6 +54,7 @@ Text is never cut. A nick still too wide at the floor ends in "…" (tested with
 | `stats` | How many are here | Members, online, in voice | Numbers 71 px, labels 33 px | Numbers roll; trend arrows nudge when they turn (lively and up); a sparkline of the last hour draws on arrival; a round figure gets a ring burst (party) | Stale: dimmed, "as of" |
 | `match_called`, `winner_card`, `sting` | Moments' own templates | From the claim | Per template | Owned by Moments; Pulse only yields the box | — |
 | `finals_card` | Moments' Finals cards (#1723; drawings card-*.jpg of the Finals plan): a new season, the teams drawn, a result, a round done, the finalists, a final's game | From the claim, filled by Screen from the bot's Finals read | Steps down to the meta step, then a page per match (at most three) | Owned by Moments (`finals_open`, `finals_drawn`, `finals_decided`), hero only | — |
+| `finals_champion` | The Finals champions on the whole screen (#1724; drawing champions.jpg of the Finals plan): the team, the season and its players on a gold card, the champion's effects, the bar of the hold | From the claim, filled by Screen from the bot's Finals read | Steps down to the meta step, long names wrap | Owned by Moments (`finals_champion`), full screen, else the hero | — |
 | `logo` | The event's logo | Theme | 46 px high in the header | None | Missing logo: the event's initials |
 | `embed` | A sandboxed web page | URL | Fills the box | None from the platform | Offline: its last frame or skipped |
 

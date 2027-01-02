@@ -42,14 +42,24 @@ export const news = {
       at,
     ),
   cancelled: (at: string) => event("bot.finals.cancelled", { season: SEASON }, at),
+  // #1724: the champions as contracts/bot.md gives them.
+  champions: (at: string, season = SEASON) =>
+    event(
+      "bot.finals.champions",
+      { season, champions: { id: "7", name: "Team 7", players: ["Routa", "Karhu", "Majava"] }, places: [{ team_id: "7", place: 1 }] }, // prettier-ignore
+      at,
+    ),
   other: (type: string, at: string) => event(type, { season: SEASON, teams: [] }, at),
 };
 
-/** The bot's read as the Finals tab leaves it: 3 minutes, 3 minutes, 90 seconds. */
+/** The bot's read as the Finals tab leaves it: 3 minutes, 3 minutes, 90 seconds, 3 minutes. */
 export const READ: FinalsNow = {
   season: { id: "4", state: "active" },
-  screens: { signup_minutes: 3, teams_minutes: 3, result_seconds: 90 },
+  screens: { signup_minutes: 3, teams_minutes: 3, result_seconds: 90, champions_minutes: 3 },
 };
+
+/** The bot's read once the season has its champions (#1724). */
+export const FINISHED: FinalsNow = { ...READ, season: { id: "4", state: "finished" } };
 
 /** The bot's read while the season is in sign-up (before its teams are drawn). */
 export const REGISTER: FinalsNow = { ...READ, season: { id: "4", state: "register" } };
@@ -62,6 +72,8 @@ export interface FinalsWorld {
   read: FinalsNow | null | undefined;
   /** Screen reports every Finals card unplaced (it cannot fill one without the bot's read). */
   unplace: boolean;
+  /** Screen reports the champions hidden: a higher full screen (the tournament's own champion). */
+  hide: boolean;
   at(iso: string): void;
   deliver(e: Event): Promise<void>;
   /** The clock moves on by `seconds`, the tick and Screen's placements every 10 s. */
@@ -98,15 +110,18 @@ export async function finalsWorld(start: string): Promise<FinalsWorld> {
     }
     return [...held.values()];
   };
+  const finals = (o: Record<string, unknown>) => String(o.template).startsWith("finals_");
+  const hidden = (o: Record<string, unknown>) => fw.hide && o.template === "finals_champion";
   // Screen places what it is sent in its first region, as a Pulse zone with a hero does.
   const place = () => {
     const all = live();
-    const out = all.filter((o) => fw.unplace && o.template === "finals_card").map((o) => o.id as string); // prettier-ignore
-    const placed = all.filter((o) => !out.includes(o.id as string));
+    const out = all.filter((o) => fw.unplace && finals(o)).map((o) => o.id as string);
+    const aside = all.filter(hidden).map((o) => o.id as string);
+    const placed = all.filter((o) => !out.includes(o.id as string) && !aside.includes(o.id as string)); // prettier-ignore
     return w.tx(
       "demo",
       (c) =>
-      applyClaims(c, claims("main", placed.map((o) => [o.id as string, ((o.regions as string[])[0] ?? "hero")]), out), w.now, w.engine), // prettier-ignore
+      applyClaims(c, claims("main", placed.map((o) => [o.id as string, ((o.regions as string[])[0] ?? "hero")]), out, aside), w.now, w.engine), // prettier-ignore
     );
   };
   const fw: FinalsWorld = {
@@ -114,6 +129,7 @@ export async function finalsWorld(start: string): Promise<FinalsWorld> {
     on: true,
     read: READ,
     unplace: false,
+    hide: false,
     pool,
     onAir,
     airLog,
@@ -156,7 +172,13 @@ export async function finalsWorld(start: string): Promise<FinalsWorld> {
         await w.tx("demo", (c) => finalsTick(c, w.engine, w.now, fw.read, fw.on));
         await place();
         for (const o of live()) {
-          if (o.template === "finals_card" && (o.regions as string[]).includes("hero")) {
+          const shown = !fw.unplace && !hidden(o);
+          if (
+            finals(o) &&
+            shown &&
+            (o.regions as string[]).some((r) => r === "hero" || r === "full")
+          ) {
+            // prettier-ignore
             onAir.set(o.id as string, (onAir.get(o.id as string) ?? 0) + step);
             airLog.push({ at: w.now.getTime(), id: o.id as string });
           }
@@ -181,7 +203,7 @@ export async function finalsWorld(start: string): Promise<FinalsWorld> {
     running: () =>
       w.tx("demo", async (c) => {
         const { rows } = await c.query(
-          `SELECT id, rule_id, content, end_reason, expires_at FROM moments WHERE template = 'finals_card' ORDER BY starts_at`,
+          `SELECT id, rule_id, content, end_reason, expires_at FROM moments WHERE template LIKE 'finals\\_%' ORDER BY starts_at`,
         );
         return rows as Awaited<ReturnType<FinalsWorld["running"]>>;
       }),

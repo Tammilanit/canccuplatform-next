@@ -78,7 +78,7 @@ settings:
     label: The champions are celebrated (minutes)
     short: The champions
     help: "How long the champions have the main spot. Champions older than this are no news when the mini tourney is first connected."
-    default: 10
+    default: 3
   # The Finals tab's "In Discord" switch (contracts/bot.md, Finals posts; #1729).
   - key: finals_command
     type: boolean

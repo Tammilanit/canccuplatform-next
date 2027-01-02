@@ -193,6 +193,8 @@ async def test_the_cards_times_default_to_three_minutes_and_90_seconds(
 
     got = await screens(env.deps, "ev-a")
     assert (got["signup_minutes"], got["teams_minutes"], got["result_seconds"]) == (3, 3, 90)
+    # #1724: the champions' whole screen, 3 minutes.
+    assert got["champions_minutes"] == 3
 
 
 async def test_the_discord_switch_is_off_until_turned_on_and_says_one_bot_at_a_time(

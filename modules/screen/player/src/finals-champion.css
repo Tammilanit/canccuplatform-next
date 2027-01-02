@@ -1,0 +1,129 @@
+/*
+ * The Finals champions on the whole screen (#1724; the drawing champions.jpg) in the mini
+ * tourney's own look (finals.css, finals-card.css: its reds, gold and DINish): a deep red ground
+ * that darkens to its edges, THE FINALS' head in white and pink, a gold card in a white frame with
+ * a warm glow, the team, "Champions of" the season and the players in black italic capitals
+ * between thin rules, and the bar of the hold in gold under it. The effects' pieces and the bar
+ * take the Finals gold and red (the layer reads the primary and accent colours, fx.ts). Sizes are
+ * the news cards' (`--lanstage-fcard-*`) times the card's step, which finals-card-fit.ts lowers a
+ * whole step at a time, never below the meta step (33 px at 1080p).
+ */
+@layer lanstage-base {
+  .lanstage-region > .lanstage-widget--finals_champion {
+    --lanstage-finals-gold: #f7b733;
+    --lanstage-finals-pink: #ff8fa6;
+    --lanstage-finals-night: #1c0307;
+    --lanstage-color-primary: #f7b733;
+    --lanstage-color-accent: #e8344e;
+    /* The effects' pieces in the drawing's gold, red and white (fx.ts). */
+    --lanstage-fx-colors: #f7b733, #ffd479, #e8344e, #ff8fa6, #ffffff;
+    --lanstage-fcard-k: 1.6;
+    --lanstage-fcard-meta: calc(3.4 * var(--lanstage-u) * var(--lanstage-fcard-k));
+    --lanstage-fcard-row: calc(4.4 * var(--lanstage-u) * var(--lanstage-fcard-k));
+    --lanstage-fcard-head: calc(5.5 * var(--lanstage-u) * var(--lanstage-fcard-k));
+    --lanstage-fcard-big: calc(8 * var(--lanstage-u) * var(--lanstage-fcard-k));
+    --lanstage-fcard-gap: calc(1.2 * var(--lanstage-u) * var(--lanstage-fcard-k));
+    /* No position of its own: the full screen's (claims.css) bleeds it past the screen's gutter. */
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .lanstage-widget__finals-champion-ground {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(
+      90% 80% at 50% 40%,
+      #8f1428 0%,
+      #4d0913 55%,
+      var(--lanstage-finals-night) 100%
+    );
+  }
+
+  /* Centred, as drawn: the news cards' own class sets them left. */
+  .lanstage-widget__finals-card.lanstage-widget__finals-champion {
+    align-items: center;
+    justify-content: center;
+    padding: calc(2 * var(--lanstage-u)) calc(8 * var(--lanstage-u));
+    text-align: center;
+  }
+
+  .lanstage-widget__finals-champion-head {
+    font-size: var(--lanstage-fcard-meta) !important;
+    font-weight: 800;
+  }
+
+  .lanstage-widget__finals-champion-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(100%, calc(140 * var(--lanstage-u)));
+    padding: calc(1.5 * var(--lanstage-u) * var(--lanstage-fcard-k)) calc(5 * var(--lanstage-u));
+    border: calc(0.5 * var(--lanstage-u)) solid #fff;
+    border-radius: calc(2 * var(--lanstage-u));
+    /* The colour too, under the gradient: what the readability check reads the text against. */
+    background: linear-gradient(160deg, #f5b93a 0%, #e2a227 55%, #c9870f 100%) #e2a227;
+    box-shadow: 0 0 calc(6 * var(--lanstage-u)) rgb(247 183 51 / 45%);
+    color: var(--lanstage-finals-night);
+  }
+
+  /* The small box's cup (finals.css) in pale gold with a dark edge: gold on the gold card hides. */
+  .lanstage-widget__finals-champion-card > .lanstage-widget__finals-cup {
+    width: calc(1.2 * var(--lanstage-fcard-big));
+    height: calc(1.2 * var(--lanstage-fcard-big));
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 68 68'%3E%3Cpath fill='%23fff1c2' stroke='%237a4300' stroke-width='2.5' stroke-linejoin='round' d='M16 6h32v6h10v8c0 9-6 15-14 16-2 5-5 8-9 9v7h9v6H20v-6h9v-7c-4-1-7-4-9-9C12 35 6 29 6 20v-8h10V6zm-4 12v2c0 5 3 9 7 10-2-4-3-8-3-12h-4zm36 0c0 4-1 8-3 12 4-1 7-5 7-10v-2h-4z'/%3E%3C/svg%3E");
+    filter: drop-shadow(0 0 calc(0.6 * var(--lanstage-u)) rgb(255 255 255 / 70%));
+  }
+
+  .lanstage-widget__finals-champion-team {
+    font-size: calc(1.2 * var(--lanstage-fcard-big)) !important;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .lanstage-widget__finals-champion-sub {
+    margin-top: calc(0.3 * var(--lanstage-fcard-gap)) !important;
+    font-size: var(--lanstage-fcard-meta) !important;
+    font-weight: 800;
+  }
+
+  /* Each player on a line of its own between thin rules; a long name wraps, never cut. */
+  .lanstage-widget__finals-champion-players {
+    width: 100%;
+    margin-top: var(--lanstage-fcard-gap) !important;
+    font-size: var(--lanstage-fcard-row) !important;
+    font-weight: 800;
+
+    & > li {
+      padding-block: calc(0.35 * var(--lanstage-fcard-gap));
+      border-top: calc(0.15 * var(--lanstage-u)) solid rgb(28 3 7 / 35%);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .lanstage-widget__finals-champion > .lanstage-widget__drain {
+    width: min(100%, calc(140 * var(--lanstage-u)));
+    margin-block: 0;
+  }
+
+  .lanstage-widget__finals-champion .lanstage-widget__drain > .lanstage-widget__bar {
+    height: calc(0.8 * var(--lanstage-u));
+    background:
+      linear-gradient(90deg, var(--lanstage-finals-gold), var(--lanstage-finals-gold)) 0 0 /
+        calc((1 - var(--lanstage-progress, 0)) * 100%) 100% no-repeat,
+      rgb(255 255 255 / 25%);
+  }
+
+  /* The fit's steps (finals-card-fit.ts), as the news cards' (finals-card-fit.css). */
+  .lanstage-widget--finals_champion[data-fcard-step="1"] {
+    --lanstage-fcard-k: 1.3;
+  }
+
+  .lanstage-widget--finals_champion[data-fcard-step="2"] {
+    --lanstage-fcard-k: 1.15;
+  }
+
+  .lanstage-widget--finals_champion[data-fcard-step="3"] {
+    --lanstage-fcard-k: 1;
+  }
+}

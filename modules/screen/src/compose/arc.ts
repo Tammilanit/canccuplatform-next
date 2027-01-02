@@ -35,6 +35,12 @@ export function holdsFrom(t: Times): Holds {
   };
 }
 
+/**
+ * The champion's celebration for its whole hold (#1184, r5-06): the tournament's champion and the
+ * Finals champions (#1724) play the same four effects.
+ */
+export const CHAMPION_FX = "confetti-fireworks-streamers-sparkles";
+
 /** The product owner's defaults (r5-08a; decisions 5 and 7). */
 export const DEFAULT_HOLDS: Holds = holdsFrom(DEFAULT_TIMES);
 
