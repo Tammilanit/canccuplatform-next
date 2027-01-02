@@ -60,6 +60,8 @@ export interface FinalsWorld {
   on: boolean;
   /** The bot's read: null while Finals is off; undefined while the bot does not answer. */
   read: FinalsNow | null | undefined;
+  /** Screen reports every Finals card unplaced (it cannot fill one without the bot's read). */
+  unplace: boolean;
   at(iso: string): void;
   deliver(e: Event): Promise<void>;
   /** The clock moves on by `seconds`, the tick and Screen's placements every 10 s. */
@@ -97,16 +99,21 @@ export async function finalsWorld(start: string): Promise<FinalsWorld> {
     return [...held.values()];
   };
   // Screen places what it is sent in its first region, as a Pulse zone with a hero does.
-  const place = () =>
-    w.tx(
+  const place = () => {
+    const all = live();
+    const out = all.filter((o) => fw.unplace && o.template === "finals_card").map((o) => o.id as string); // prettier-ignore
+    const placed = all.filter((o) => !out.includes(o.id as string));
+    return w.tx(
       "demo",
       (c) =>
-      applyClaims(c, claims("main", live().map((o) => [o.id as string, ((o.regions as string[])[0] ?? "hero")])), w.now, w.engine), // prettier-ignore
+      applyClaims(c, claims("main", placed.map((o) => [o.id as string, ((o.regions as string[])[0] ?? "hero")]), out), w.now, w.engine), // prettier-ignore
     );
+  };
   const fw: FinalsWorld = {
     w,
     on: true,
     read: READ,
+    unplace: false,
     pool,
     onAir,
     airLog,

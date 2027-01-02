@@ -124,6 +124,10 @@ async function show(
   read: FinalsNow | undefined,
   now: Date,
 ): Promise<void> {
+  // News of another kind is a card of its own: its rule, its time and its cue (a renewal would
+  // keep the old card's and play no cue). Newer news of the same kind renews the card.
+  const was = await lockRunningByKey(c, key(season));
+  if (was !== null && was.rule_id !== card.rule) await engine.end(c, was, "preempted", null, now);
   // prettier-ignore
   await engine.request(
     c,
@@ -147,6 +151,7 @@ async function show(
   );
 }
 
+/** The card kept aside for the window; the newer news wins, whichever is kept first. */
 async function keep(c: SqlClient, season: string, card: Card | null): Promise<void> {
   if (card === null) {
     await c.query(`DELETE FROM moments_sources WHERE kind = $1 AND ref = $2`, [PENDING, season]);
@@ -154,7 +159,8 @@ async function keep(c: SqlClient, season: string, card: Card | null): Promise<vo
   }
   await c.query(
     `INSERT INTO moments_sources (kind, ref, data, revision) VALUES ($1, $2, $3, 0)
-     ON CONFLICT (tenant_id, kind, ref) DO UPDATE SET data = EXCLUDED.data`,
+     ON CONFLICT (tenant_id, kind, ref) DO UPDATE SET data = EXCLUDED.data
+     WHERE (moments_sources.data->>'at')::timestamptz <= (EXCLUDED.data->>'at')::timestamptz`,
     [PENDING, season, JSON.stringify(card)],
   );
 }
@@ -204,6 +210,9 @@ export async function finalsMoments(
   const n = NEWS[e.type];
   const s = rules.find((r) => r.rule_id === n?.rule);
   if (n === undefined || s === undefined || !on || !s.enabled) return;
+  // Told after the app was away half an hour or more (contracts/finals.md, Late news): it
+  // happened while nobody could see it, so it is old news however fresh its time.
+  if (e.data.late === true) return;
   // After a break (a restart, a replay, the app's return) old news is no news: past the time a
   // card may wait, it would have gone stale waiting anyway.
   if (!(now.getTime() - Date.parse(e.time) < (await staleMs(c)))) return;
@@ -229,9 +238,19 @@ export async function finalsDue(c: SqlClient): Promise<boolean> {
   return rows[0]?.due === true;
 }
 
+/** The Finals cards Screen reports unplaced on some zone. */
+async function unplacedCards(c: SqlClient): Promise<Set<string>> {
+  const { rows } = await c.query(
+    `SELECT DISTINCT p.moment_id FROM moment_placements p JOIN moments m ON m.id = p.moment_id
+     WHERE p.state = 'unplaced' AND m.ended_at IS NULL AND m.rule_id = ANY($1)`,
+    [FINALS_RULE_IDS],
+  );
+  return new Set(rows.map((r) => r.moment_id as string));
+}
+
 /**
  * Every 10 s while a card runs or waits: one no longer true ends (Finals off, another season,
- * cancelled); quiet hours end a card not yet on air; the tournament's window puts one not yet on
+ * cancelled), and while the bot gives no answer one Screen leaves unplaced; quiet hours end a card not yet on air; the tournament's window puts one not yet on
  * air aside, and a card set aside starts once the window is over, unless it waited past the
  * class's stale_after. While Moments is off (`moments.enabled`) a card kept aside is dropped: it
  * would be old news once Moments is on again.
@@ -247,9 +266,16 @@ export async function finalsTick(
   const items = await agendaItems(c);
   const quiet = runs(items, "quiet_hours", now.getTime());
   const inWindow = runs(items, "tournament", now.getTime());
+  const unseen = read === undefined ? await unplacedCards(c) : new Set<string>();
   for (const m of await runningMoments(c, `rule_id = ANY($1)`, [FINALS_RULE_IDS], "skip")) {
     if (untrue(read, m.source.ref ?? null, m.content.news)) {
       await engine.end(c, m, "source_ended", null, now);
+      continue;
+    }
+    // Screen fills a card from its own read of the bot: while the bot gives no answer, a card
+    // Screen leaves unplaced would hold the main spot unseen until its class's stale_after.
+    if (unseen.has(m.id)) {
+      await engine.end(c, m, "stale", null, now);
       continue;
     }
     if (!quiet && !inWindow) continue;
